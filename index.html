@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cockpit Running</title>
+<meta name="theme-color" content="#FF5F2E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* VOICE everyday, sportif. IDEA un tableau de bord d'app iOS de course.
+   PICTURE la semaine en cours et le calendrier. COLOUR gris clair, encre, orange signal, vert, bleu.
+   TYPE système (SF). LAYOUT barre d'onglets en haut sur ordi, en bas sur téléphone. */
+:root{
+  --bg:#F2F2F7;--surface:#fff;--sunk:#F2F2F7;--ink:#1C1C1E;--muted:#6E6E73;--faint:#AEAEB2;--line:rgba(60,60,67,.12);
+  --accent:#FF5F2E;--accent-soft:rgba(255,95,46,.12);--ok:#30A46C;--ok-soft:rgba(48,164,108,.13);
+  --wait:#E59A00;--wait-soft:rgba(229,154,0,.15);--todo:#0A84FF;--todo-soft:rgba(10,132,255,.12);
+  --idea:#8E8E93;--idea-soft:rgba(142,142,147,.14);--danger:#FF3B30;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);--pop:0 12px 40px rgba(0,0,0,.18);
+  --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --fd:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000;--surface:#1C1C1E;--sunk:#2C2C2E;--ink:#F5F5F7;--muted:#98989D;--faint:#636366;--line:rgba(255,255,255,.1);
+  --accent:#FF7A50;--accent-soft:rgba(255,122,80,.18);--ok:#3CC47F;--ok-soft:rgba(60,196,127,.18);
+  --wait:#FFB83D;--wait-soft:rgba(255,184,61,.18);--todo:#409CFF;--todo-soft:rgba(64,156,255,.18);
+  --idea:#98989D;--idea-soft:rgba(152,152,157,.18);--shadow:0 0 0 1px rgba(255,255,255,.06);--pop:0 12px 40px rgba(0,0,0,.6);color-scheme:dark}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);-webkit-font-smoothing:antialiased;overflow-x:clip}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--todo)}
+.wrap{max-width:1200px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 110px max(16px,env(safe-area-inset-left,0px))}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+h1{font-family:var(--fd);font-size:clamp(28px,5vw,38px);font-weight:700;letter-spacing:-.02em;margin:0}
+h2{font-family:var(--fd);font-size:20px;font-weight:650;margin:0;letter-spacing:-.01em}
+h3{font-family:var(--fd);font-size:17px;font-weight:650;margin:0}
+.sub{color:var(--muted);font-size:14px}
+.sync{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--faint);display:inline-block}
+.sync.ok i{background:var(--ok)}.sync.err i{background:var(--danger)}.sync.busy i{background:var(--wait)}
+.btn{border:0;border-radius:999px;padding:9px 16px;font-weight:600;font-size:14px;background:var(--surface);box-shadow:var(--shadow);color:var(--ink)}
+.btn.primary{background:var(--accent);color:#fff;box-shadow:none}
+.btn.ghost{background:var(--sunk);box-shadow:none}
+.btn.danger{background:none;box-shadow:none;color:var(--danger)}
+.btn:disabled{opacity:.5}
+/* Onglets */
+.tabs{display:flex;gap:2px;background:rgba(118,118,128,.12);border-radius:11px;padding:2px;margin-bottom:20px;overflow-x:auto}
+.tabs a{flex:1;text-align:center;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:9px;white-space:nowrap}
+.tabs a[aria-current=page]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+@media (max-width:700px){
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;border-radius:0;background:var(--surface);box-shadow:0 -1px 0 var(--line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
+  .tabs a{font-size:12px;padding:8px 4px;border-radius:10px}
+  .tabs a[aria-current=page]{background:var(--accent-soft);color:var(--accent);box-shadow:none}
+}
+.view{display:grid;gap:22px}
+.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:16px 18px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 10px;flex-wrap:wrap}
+.sec-h .sub{font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:800px){.grid2{grid-template-columns:1fr}}
+.empty{padding:16px;text-align:center;color:var(--faint);font-size:14px}
+.note{font-size:13px;color:var(--muted);background:var(--sunk);border-radius:12px;padding:10px 14px}
+/* Compte à rebours */
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.goal{background:var(--surface);border-radius:18px;padding:13px 16px;box-shadow:var(--shadow);border:0;text-align:left;width:100%}
+.goal.hero{background:linear-gradient(135deg,var(--accent),#FF2D55);color:#fff}
+.goal .lab{font-size:13px;font-weight:600;color:var(--muted)}.goal.hero .lab,.goal.hero .meta{color:rgba(255,255,255,.85)}
+.goal .big{font-family:var(--fd);font-weight:700;font-size:30px;line-height:1.05;letter-spacing:-.02em;margin-top:2px}
+.goal .big small{font-size:14px;font-weight:600;margin-left:4px;opacity:.75}
+.goal .name{font-size:15px;font-weight:600;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goal .meta{font-size:13px;color:var(--muted)}
+/* Filtres */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:0;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;background:var(--surface);box-shadow:var(--shadow)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* Liste de courses */
+.list{display:grid}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 6px;border:0;background:none;text-align:left;width:100%;border-radius:12px}
+.row+.row{box-shadow:0 -1px 0 var(--line)}
+.row:hover{background:var(--sunk)}
+.datechip{background:var(--sunk);border-radius:12px;text-align:center;padding:5px 0}
+.datechip b{display:block;font-family:var(--fd);font-size:19px;line-height:1.1}
+.datechip span{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase}
+.row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .when{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.month-h{font-family:var(--fd);font-weight:650;font-size:15px;text-transform:capitalize;margin:14px 6px 4px;color:var(--muted)}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;margin-top:3px}
+.st-inscrit{color:var(--ok);background:var(--ok-soft)}.st-attente{color:var(--wait);background:var(--wait-soft)}
+.st-a_inscrire{color:var(--todo);background:var(--todo-soft)}.st-idee{color:var(--idea);background:var(--idea-soft)}
+.st-abandonne{color:var(--idea);background:var(--idea-soft);text-decoration:line-through}
+.objtag{font-size:11px;font-weight:700;color:var(--accent);margin-left:6px}
+/* Plan */
+.wk-now{background:linear-gradient(135deg,var(--accent),#FF2D55);color:#fff;border-radius:20px;padding:18px 20px;display:grid;gap:10px}
+.wk-now .lab{font-size:13px;font-weight:600;color:rgba(255,255,255,.85)}
+.wk-now h3{font-size:24px;font-weight:700;letter-spacing:-.02em}
+.wk-now .bar{height:12px;border-radius:7px;background:rgba(255,255,255,.25);overflow:hidden}
+.wk-now .bar i{display:block;height:100%;background:#fff;border-radius:7px}
+.wk-now .fig{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:600;flex-wrap:wrap}
+.wk-now .blk{background:rgba(255,255,255,.14);border-radius:12px;padding:9px 12px;font-size:14px}
+.wk-now .blk b{display:block;font-size:12px;color:rgba(255,255,255,.85)}
+.wrow{display:grid;grid-template-columns:62px 100px minmax(0,1fr) 92px;gap:12px;align-items:center;padding:10px 8px;border-radius:12px;cursor:pointer}
+.wrow+.wrow{box-shadow:0 -1px 0 var(--line)}
+.wrow:hover{background:var(--sunk)}
+.wrow.cur{background:var(--accent-soft);box-shadow:none}
+.wrow .wn{font-family:var(--fd);font-weight:700;font-size:16px}
+.wrow .wd{font-size:12px;color:var(--muted)}
+.ph{font-size:11px;font-weight:700;border-radius:999px;padding:2px 9px;justify-self:start;white-space:nowrap}
+.ph-Base{color:var(--todo);background:var(--todo-soft)}.ph-Allégée,.ph-Affûtage{color:var(--idea);background:var(--idea-soft)}
+.ph-Construction{color:var(--wait);background:var(--wait-soft)}.ph-Pic{color:var(--accent);background:var(--accent-soft)}.ph-Course{color:var(--ok);background:var(--ok-soft)}
+.wrow .ses{font-size:14px;line-height:1.35}.wrow .ses small{display:block;font-size:12px;color:var(--muted)}
+.wrow .kmc{text-align:right;display:grid;gap:4px}.wrow .kmc b{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.trk{height:6px;border-radius:4px;background:var(--sunk);position:relative;overflow:hidden}
+.trk i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--ok)}
+.wdet{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:6px;cursor:default}
+.wdet .blk{background:var(--surface);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:14px}
+.wdet .blk b{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
+.wdet ul{margin:0;padding-left:18px}
+.wdet .run{display:flex;justify-content:space-between;gap:10px}.wdet .run span{white-space:nowrap;color:var(--muted)}
+@media (max-width:620px){.wrow{grid-template-columns:52px minmax(0,1fr) 78px}.wrow .phc{display:none}}
+/* Graphiques */
+.chart svg{width:100%;height:auto;display:block}
+.chart text{font-size:11px;fill:var(--muted);font-family:var(--f)}
+.chart .val{fill:var(--ink);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--surface);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .v{font-family:var(--fd);font-weight:700;font-size:28px;letter-spacing:-.02em}
+.kpi .l{font-size:13px;color:var(--muted)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px}
+td{padding:8px;box-shadow:0 -1px 0 var(--line)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Formulaires */
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:5px;font-size:12px;color:var(--muted);font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+input[type=text],input[type=date],input[type=url],input[type=number],input[type=password],select,textarea{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;font-size:16px;color:var(--ink)}
+textarea{min-height:76px;resize:vertical}
+.check{display:flex!important;flex-direction:row;align-items:center;gap:10px;font-size:15px!important;color:var(--ink)!important;font-weight:500!important}
+.check input{width:20px;height:20px;accent-color:var(--accent)}
+.result{background:var(--sunk);border-radius:14px;padding:12px 14px}
+.result .big{font-family:var(--fd);font-size:26px;font-weight:700;letter-spacing:-.02em}
+.preds{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.pt{background:var(--sunk);border-radius:14px;padding:10px 12px}
+.pt .k{font-size:12px;font-weight:600;color:var(--muted)}.pt .v{font-family:var(--fd);font-weight:700;font-size:22px}.pt .p{font-size:12px;color:var(--muted)}
+/* Guide */
+details.g{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:4px 16px}
+details.g summary{font-family:var(--fd);font-weight:650;font-size:17px;padding:12px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+details.g summary::after{content:"›";color:var(--muted);transition:transform .15s}
+details.g[open] summary::after{transform:rotate(90deg)}
+dl.kv{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);gap:8px 14px;margin:0 0 14px}
+dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
+@media (max-width:520px){dl.kv{grid-template-columns:1fr}dl.kv dd{margin-bottom:6px}}
+/* Fiche */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
+.sheet{background:var(--surface);width:min(500px,100%);max-height:100%;overflow-y:auto;border-radius:22px;padding:20px;display:grid;gap:12px;box-shadow:var(--pop)}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;box-shadow:var(--pop)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>Cockpit Running</h1><div class="sub" id="subtitle">Tes courses et ton plan, même hors connexion.</div></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span class="sync" id="sync"><i></i><span>Local</span></span>
+      <button class="btn primary" id="addRace" type="button">Ajouter une course</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Sections">
+    <a href="#courses" data-tab="courses">Courses</a>
+    <a href="#plan" data-tab="plan">Plan</a>
+    <a href="#entrainement" data-tab="entrainement">Strava</a>
+    <a href="#outils" data-tab="outils">Outils</a>
+    <a href="#guide" data-tab="guide">Guide</a>
+    <a href="#reglages" data-tab="reglages">Réglages</a>
+  </nav>
+
+  <main class="view" id="v-courses">
+    <section class="goals" id="goals"></section>
+    <section>
+      <div class="sec-h"><h2>Calendrier</h2><div class="chips" id="filters"></div></div>
+      <div class="card list" id="raceList"></div>
+    </section>
+  </main>
+
+  <main class="view" id="v-plan" hidden>
+    <div class="sec-h" style="margin-bottom:0"><select id="planSel" style="max-width:420px"></select><button class="btn ghost" type="button" id="newPlanBtn">Nouveau plan</button></div>
+    <div id="planTop"></div>
+    <section class="card"><div class="sec-h"><h3>Les semaines</h3><span class="sub">Clique sur une semaine pour voir ou modifier son programme</span></div><div id="planWeeks"></div></section>
+  </main>
+
+  <main class="view" id="v-entrainement" hidden>
+    <div id="stravaNote"></div>
+    <div class="kpis" id="trainKpis"></div>
+    <section class="card"><div class="sec-h"><h3>Kilomètres par semaine</h3><span class="sub">Course et trail, 16 dernières semaines</span></div><div class="chart" id="weekChart"></div></section>
+    <div class="grid2">
+      <section class="card"><div class="sec-h"><h3>Dernières sorties</h3></div><div class="tablewrap" id="recent"></div></section>
+      <section class="card"><div class="sec-h"><h3>Chaussures</h3><span class="sub">Repère d'usure à 800 km</span></div><div id="shoes"></div></section>
+    </div>
+  </main>
+
+  <main class="view" id="v-outils" hidden>
+    <section class="card form">
+      <div class="sec-h"><h3>Prédicteur de chrono</h3><span class="sub">D'après tes sorties des 90 derniers jours</span></div>
+      <div class="chips" id="predAdj"></div>
+      <div class="preds" id="preds"></div>
+      <div class="note">Formule de Riegel à partir de tes meilleurs efforts récents, corrigée si tu ne fais ni fractionné ni sortie longue. Au delà du marathon, c'est une estimation grossière.</div>
+    </section>
+    <div class="grid2">
+      <section class="card form">
+        <h3>Allure et temps de passage</h3>
+        <div class="two"><label>Distance (km)<input type="number" id="pcDist" step="0.1" value="42.195"></label><label>Temps visé (h:mm:ss)<input type="text" id="pcTime" value="3:45:00"></label></div>
+        <div class="result" id="pcOut"></div>
+      </section>
+      <section class="card form">
+        <h3>Générateur de plan</h3>
+        <label>Course objectif<select id="gRace"></select></label>
+        <div class="three"><label>Type<select id="gType"><option value="trail">Trail ou ultra</option><option value="marathon">Marathon</option><option value="semi">Semi</option></select></label><label>Km actuels / sem.<input type="number" id="gNow" value="40"></label><label>Pic km / sem.<input type="number" id="gPeak" value="60"></label></div>
+        <div class="two"><label>Début du plan<input type="date" id="gStart"></label><label>Sortie la plus longue (h)<input type="number" id="gLong" step="0.5" value="4.5"></label></div>
+        <div class="result" id="gOut"></div>
+        <button class="btn primary" type="button" id="gSave">Créer ce plan</button>
+      </section>
+    </div>
+  </main>
+
+  <main class="view" id="v-guide" hidden><div id="guide" style="display:grid;gap:12px"></div></main>
+
+  <main class="view" id="v-reglages" hidden>
+    <section class="card form">
+      <h3>Serveur personnel</h3>
+      <div class="note">L'appli marche sans serveur, tout est gardé sur cet appareil. Le serveur sert à synchroniser téléphone et ordi, et à lire Strava. Voir le guide d'installation.</div>
+      <label>Adresse du serveur<input type="url" id="sUrl" placeholder="https://cockpit-running.ton-compte.workers.dev"></label>
+      <label>Code d'accès<input type="password" id="sToken" autocomplete="off"></label>
+      <div class="actions"><span class="sub" id="sMsg"></span><button class="btn primary" type="button" id="sSave">Enregistrer et tester</button></div>
+    </section>
+    <section class="card form">
+      <h3>Strava</h3>
+      <div id="stravaState" class="sub">Pas encore connecté.</div>
+      <div class="actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn primary" type="button" id="stravaConnect">Connecter Strava</button></div>
+    </section>
+    <section class="card form">
+      <h3>Sauvegarde</h3>
+      <div class="actions"><button class="btn ghost" type="button" id="exportBtn">Exporter mes données</button><label class="btn ghost" style="display:inline-block;cursor:pointer">Importer un fichier<input type="file" id="importFile" accept="application/json" hidden></label><button class="btn danger" type="button" id="resetBtn">Revenir aux données de départ</button></div>
+    </section>
+  </main>
+</div>
+
+<div class="sheet-bg" id="sheetBg" hidden>
+  <form class="sheet form" id="sheet" aria-label="Fiche">
+    <h2 id="sheetTitle">Course</h2>
+    <div id="sheetBody" class="form"></div>
+    <div class="sub" id="sheetMsg" role="status"></div>
+    <div class="actions">
+      <button class="btn danger" type="button" id="delBtn">Supprimer</button>
+      <div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="closeBtn">Fermer</button><button class="btn primary" type="submit">Enregistrer</button></div>
+    </div>
+  </form>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="knowledge.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
