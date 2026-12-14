@@ -4,10 +4,10 @@ compatibility_date = "2025-06-01"
 
 # Adresse de ton appli (GitHub Pages). Remplace par la tienne, avec le / final.
 [vars]
-APP_URL = "https://TON-PSEUDO.github.io/cockpit-running/"
+APP_URL = "https://r-malaunay.github.io/cockpit-running/"
 
 # Espace de stockage. Remplace l'id par celui affiché par :
 #   npx wrangler kv namespace create STORE
 [[kv_namespaces]]
 binding = "STORE"
-id = "REMPLACE_PAR_L_ID_DU_KV"
+id = "fd64569d83eb459c99cdfd3183a62ffe"
