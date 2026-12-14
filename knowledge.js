@@ -27,14 +27,16 @@ window.KNOWLEDGE = {
     },
     {
       id: "renfo", title: "Renfo genou (rotule)",
+      intro: "2 séances de 30 à 40 min par semaine. Mouvements lents et contrôlés, genou dans l'axe du pied, jamais de douleur sur la rotule.",
+      exercises: [
+        { fig: "squat", name: "Squat partiel", reps: "3 × 12", cue: "Fesses en arrière comme pour t'asseoir, descente jusqu'à 60° de flexion maximum, genoux au dessus des pieds." },
+        { fig: "fente", name: "Fente arrière", reps: "3 × 10 par jambe", cue: "Grand pas en arrière, le genou arrière descend vers le sol, le genou avant reste au dessus de la cheville." },
+        { fig: "marche", name: "Montée sur marche", reps: "3 × 10 par jambe", cue: "Pousse sur le talon du pied posé sur la marche, sans t'aider de la jambe arrière. Redescends lentement." },
+        { fig: "pont", name: "Pont fessier sur une jambe", reps: "3 × 12", cue: "Monte le bassin en serrant les fessiers, une jambe tendue dans l'alignement. Tiens 2 s en haut." },
+        { fig: "abduction", name: "Abduction couché", reps: "3 × 15 par jambe", cue: "Sur le côté, monte la jambe du dessus tendue, pointe de pied légèrement vers le bas. Possible avec un élastique." },
+        { fig: "gainage", name: "Gainage", reps: "3 × 45 s face et côtés", cue: "Sur les avant bras, corps bien aligné des épaules aux chevilles, ventre serré, sans creuser le dos." }
+      ],
       body: [
-        ["Fréquence", "2 fois 30 à 40 min par semaine."],
-        ["Squats partiels", "Descente à 60° maximum, 3 × 12."],
-        ["Fentes arrière", "3 × 10 par jambe."],
-        ["Montées sur marche", "3 × 10 par jambe."],
-        ["Pont fessier sur une jambe", "3 × 12."],
-        ["Abductions", "Couché ou avec élastique, pour le moyen fessier, 3 × 15."],
-        ["Gainage", "3 × 45 s face et côtés."],
         ["Signe d'alerte", "Douleur sur le côté de la rotule quand tu restes assis genou plié : irritation de l'articulation rotule fémur. Jambe tendue régulièrement, glace, et retour progressif."]
       ]
     },
@@ -110,3 +112,22 @@ window.KNOWLEDGE = {
     }
   }
 };
+
+// Schémas des exercices de renfo : silhouettes simples, couleur du texte, accent orange pour le mouvement.
+window.FIGS = (function () {
+  const L = (pts) => `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const H = (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="currentColor"/>`;
+  const G = `<line x1="6" y1="104" x2="174" y2="104" stroke="currentColor" stroke-width="2" opacity=".25"/>`;
+  const A = (d) => `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>`;
+  const defs = `<defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>`;
+  const wrap = (body, label) => `<svg viewBox="0 0 180 112" role="img" aria-label="${label}">${defs}${G}${body}</svg>`;
+  return {
+    squat: wrap(H(76, 22) + L("74,33 66,62") + L("72,40 100,50") + L("66,62 92,72 86,100 100,100") +
+      `<path d="M78 66 A16 16 0 0 1 98 80" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="4 4"/><text x="104" y="82" font-size="13" font-weight="700" fill="var(--accent)">60°</text>` + A("M44 40 L44 70"), "Squat partiel"),
+    fente: wrap(H(84, 18) + L("84,29 84,60") + L("84,38 84,62") + L("84,60 106,74 106,100 118,100") + L("84,60 66,92 44,100") + A("M40 84 L18 84"), "Fente arrière"),
+    marche: wrap(`<rect x="96" y="78" width="72" height="26" rx="3" fill="currentColor" opacity=".18"/>` + H(84, 16) + L("85,27 88,56") + L("86,36 104,46") + L("88,56 112,60 112,78 124,78") + L("88,56 80,82 76,104") + A("M60 70 L60 36"), "Montée sur marche"),
+    pont: wrap(H(20, 92) + L("30,96 84,70") + L("34,99 62,101") + L("84,70 110,58 116,100 128,100") + L("84,70 158,46") + A("M80 98 L80 80"), "Pont fessier sur une jambe"),
+    abduction: wrap(H(18, 84) + L("28,92 90,94") + L("26,84 20,70") + L("90,94 168,98") + L("90,90 160,58") + A("M168 92 Q178 78 172 62"), "Abduction couché"),
+    gainage: wrap(H(30, 66) + L("42,72 150,92 160,100") + L("44,74 44,100 66,100") + `<line x1="40" y1="56" x2="156" y2="78" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 5"/>`, "Gainage")
+  };
+})();

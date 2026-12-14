@@ -397,7 +397,7 @@ $("gSave").onclick = () => {
 
 /* ---------- Guide ---------- */
 function renderGuide() {
-  $("guide").innerHTML = KNOWLEDGE.guide.map((s, i) => `<details class="g" ${i === 0 ? "open" : ""}><summary>${esc(s.title)}</summary><dl class="kv">${s.body.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`).join("");
+  $("guide").innerHTML = KNOWLEDGE.guide.map((s, i) => `<details class="g" ${i === 0 ? "open" : ""}><summary>${esc(s.title)}</summary>${s.intro ? `<p class="sub" style="margin:0 0 12px">${esc(s.intro)}</p>` : ""}${s.exercises ? `<div class="exs">${s.exercises.map(x => `<div class="ex"><div class="exfig">${(window.FIGS || {})[x.fig] || ""}</div><div><b>${esc(x.name)}</b> <span class="pill st-a_inscrire">${esc(x.reps)}</span><div class="sub" style="margin-top:4px">${esc(x.cue)}</div></div></div>`).join("")}</div>` : ""}<dl class="kv">${s.body.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl></details>`).join("");
 }
 
 /* ---------- Réglages ---------- */
