@@ -41,6 +41,25 @@ window.KNOWLEDGE = {
       ]
     },
     {
+      id: "salle", title: "Renfo en salle (Fitness Park)",
+      intro: "Deux séances à alterner, 40 à 50 min chacune, en plus ou à la place du renfo à la maison. Charges modérées : tu dois finir chaque série avec 2 ou 3 répétitions en réserve. Pas de renfo jambes lourd la veille d'une sortie longue ou d'une séance de piste.",
+      exercises: [
+        { fig: "presse", name: "Presse à cuisses (séance A)", reps: "3 × 10", cue: "Pieds largeur de hanches en milieu de plateau. Descends jusqu'à 90° de genou, pas plus bas, et ne verrouille pas les genoux en haut." },
+        { fig: "legcurl", name: "Leg curl assis (séance A)", reps: "3 × 12", cue: "Ischios : ramène le rouleau sous le siège en 1 s, remonte en 3 s. Ils protègent le genou et la course en descente." },
+        { fig: "abducteur", name: "Machine abducteurs (séance A)", reps: "3 × 15", cue: "Moyen fessier : ouvre les jambes en gardant le dos collé au dossier. C'est lui qui garde ton genou dans l'axe." },
+        { fig: "hipthrust", name: "Hip thrust (séance B)", reps: "3 × 10", cue: "Haut du dos sur le banc, barre ou machine sur les hanches. Monte jusqu'à l'alignement épaules, hanches, genoux et serre les fessiers 2 s." },
+        { fig: "legext", name: "Leg extension en amplitude réduite (séance B)", reps: "3 × 12, charge légère", cue: "Seulement de 90° à 45° de flexion, jamais jambe tendue en fin de course. À arrêter si la rotule tire." },
+        { fig: "mollets", name: "Mollets debout ou à la presse (séance B)", reps: "3 × 15", cue: "Montée rapide sur la pointe, descente lente sous le niveau de la marche. Essentiel pour l'ultra et les descentes." }
+      ],
+      body: [
+        ["Échauffement", "8 à 10 min de vélo ou d'elliptique, puis une série légère par machine."],
+        ["Gainage", "Fin de séance : planche 3 × 45 s, planche latérale 2 × 30 s par côté, ou machine abdominale."],
+        ["Cardio sans choc", "Vélo, elliptique ou tapis incliné à 10 à 15 % en marche rapide : parfait pour ajouter du volume sans taper le genou, ou préparer les côtes de l'EcoTrail."],
+        ["Pendant l'affûtage", "Dernière séance lourde 10 jours avant la course, puis seulement du gainage et de la mobilité."],
+        ["À éviter", ""]
+      ]
+    },
+    {
       id: "nutrition", title: "Nutrition en course",
       body: [
         ["Glucides", "Environ 60 g par heure dès que l'effort dépasse 1h30 : un gel ou une barre toutes les 35 à 45 min."],
@@ -118,16 +137,24 @@ window.FIGS = (function () {
   const L = (pts) => `<polyline points="${pts}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
   const H = (x, y) => `<circle cx="${x}" cy="${y}" r="9" fill="currentColor"/>`;
   const G = `<line x1="6" y1="104" x2="174" y2="104" stroke="currentColor" stroke-width="2" opacity=".25"/>`;
-  const A = (d) => `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#ah)"/>`;
-  const defs = `<defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>`;
-  const wrap = (body, label) => `<svg viewBox="0 0 180 112" role="img" aria-label="${label}">${defs}${G}${body}</svg>`;
+  // Chaque schéma a son propre identifiant de flèche : un identifiant partagé disparaît si la fiche qui le contient est repliée.
+  let MK = "ah0";
+  const A = (d) => `<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#${MK})"/>`;
+  const wrap = (body, label) => `<svg viewBox="0 0 180 112" role="img" aria-label="${label}"><defs><marker id="${MK}" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>${G}${body}</svg>`;
+  const fig = (id, build) => { MK = "ah-" + id; return build(); };
   return {
-    squat: wrap(H(76, 22) + L("74,33 66,62") + L("72,40 100,50") + L("66,62 92,72 86,100 100,100") +
-      `<path d="M78 66 A16 16 0 0 1 98 80" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="4 4"/><text x="104" y="82" font-size="13" font-weight="700" fill="var(--accent)">60°</text>` + A("M44 40 L44 70"), "Squat partiel"),
-    fente: wrap(H(84, 18) + L("84,29 84,60") + L("84,38 84,62") + L("84,60 106,74 106,100 118,100") + L("84,60 66,92 44,100") + A("M40 84 L18 84"), "Fente arrière"),
-    marche: wrap(`<rect x="96" y="78" width="72" height="26" rx="3" fill="currentColor" opacity=".18"/>` + H(84, 16) + L("85,27 88,56") + L("86,36 104,46") + L("88,56 112,60 112,78 124,78") + L("88,56 80,82 76,104") + A("M60 70 L60 36"), "Montée sur marche"),
-    pont: wrap(H(20, 92) + L("30,96 84,70") + L("34,99 62,101") + L("84,70 110,58 116,100 128,100") + L("84,70 158,46") + A("M80 98 L80 80"), "Pont fessier sur une jambe"),
-    abduction: wrap(H(18, 84) + L("28,92 90,94") + L("26,84 20,70") + L("90,94 168,98") + L("90,90 160,58") + A("M168 92 Q178 78 172 62"), "Abduction couché"),
-    gainage: wrap(H(30, 66) + L("42,72 150,92 160,100") + L("44,74 44,100 66,100") + `<line x1="40" y1="56" x2="156" y2="78" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 5"/>`, "Gainage")
+    squat: fig("squat", () => wrap(H(76, 22) + L("74,33 66,62") + L("72,40 100,50") + L("66,62 92,72 86,100 100,100") +
+      `<path d="M78 66 A16 16 0 0 1 98 80" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray="4 4"/><text x="104" y="82" font-size="13" font-weight="700" fill="var(--accent)">60°</text>` + A("M44 40 L44 70"), "Squat partiel")),
+    fente: fig("fente", () => wrap(H(84, 18) + L("84,29 84,60") + L("84,38 84,62") + L("84,60 106,74 106,100 118,100") + L("84,60 66,92 44,100") + A("M40 84 L18 84"), "Fente arrière")),
+    marche: fig("marche", () => wrap(`<rect x="96" y="78" width="72" height="26" rx="3" fill="currentColor" opacity=".18"/>` + H(84, 16) + L("85,27 88,56") + L("86,36 104,46") + L("88,56 112,60 112,78 124,78") + L("88,56 80,82 76,104") + A("M60 70 L60 36"), "Montée sur marche")),
+    pont: fig("pont", () => wrap(H(20, 92) + L("30,96 84,70") + L("34,99 62,101") + L("84,70 110,58 116,100 128,100") + L("84,70 158,46") + A("M80 98 L80 80"), "Pont fessier sur une jambe")),
+    abduction: fig("abduction", () => wrap(H(18, 84) + L("28,92 90,94") + L("26,84 20,70") + L("90,94 168,98") + L("90,90 160,58") + A("M168 92 Q178 78 172 62"), "Abduction couché")),
+    presse: fig("presse", () => wrap(`<line x1="34" y1="100" x2="64" y2="56" stroke="currentColor" stroke-width="5" opacity=".3" stroke-linecap="round"/><line x1="40" y1="100" x2="92" y2="100" stroke="currentColor" stroke-width="5" opacity=".3"/><rect x="136" y="44" width="10" height="48" rx="3" fill="currentColor" opacity=".3" transform="rotate(-20 141 68)"/>` + H(52, 54) + L("56,64 72,92") + L("58,72 80,86") + L("72,92 100,62 132,72") + A("M140 94 L160 102"), "Presse à cuisses")),
+    legcurl: fig("legcurl", () => wrap(`<rect x="44" y="72" width="64" height="10" rx="3" fill="currentColor" opacity=".3"/><line x1="48" y1="72" x2="48" y2="24" stroke="currentColor" stroke-width="5" opacity=".3"/><circle cx="128" cy="92" r="7" fill="currentColor" opacity=".4"/>` + H(62, 22) + L("62,33 64,66") + L("64,66 112,66 116,94") + L("63,42 82,58") + A("M132 104 Q120 108 106 102"), "Leg curl assis")),
+    abducteur: fig("abducteur", () => wrap(`<rect x="66" y="66" width="48" height="10" rx="3" fill="currentColor" opacity=".3"/>` + H(90, 18) + L("90,29 90,64") + L("90,40 72,56") + L("90,40 108,56") + L("84,66 58,74 54,100") + L("96,66 122,74 126,100") + A("M48 70 L30 70") + A("M132 70 L150 70"), "Machine abducteurs")),
+    hipthrust: fig("hipthrust", () => wrap(`<rect x="10" y="70" width="34" height="34" rx="3" fill="currentColor" opacity=".3"/><circle cx="84" cy="56" r="9" fill="var(--accent)" opacity=".85"/>` + H(30, 54) + L("40,62 84,64") + L("84,64 118,62 124,100 136,100") + A("M84 92 L84 76"), "Hip thrust")),
+    legext: fig("legext", () => wrap(`<rect x="44" y="72" width="64" height="10" rx="3" fill="currentColor" opacity=".3"/><line x1="48" y1="72" x2="48" y2="24" stroke="currentColor" stroke-width="5" opacity=".3"/>` + H(62, 22) + L("62,33 64,66") + L("64,66 112,66 140,84") + L("63,42 82,58") + `<line x1="112" y1="66" x2="116" y2="100" stroke="currentColor" stroke-width="4" opacity=".25" stroke-dasharray="4 4"/>` + A("M120 100 Q138 98 146 88") + `<text x="148" y="70" font-size="12" font-weight="700" fill="var(--accent)">90° à 45°</text>`, "Leg extension")),
+    mollets: fig("mollets", () => wrap(`<rect x="70" y="88" width="60" height="16" rx="3" fill="currentColor" opacity=".3"/>` + H(96, 14) + L("96,25 96,58") + L("96,34 112,46") + L("96,58 92,80 84,86 96,88") + L("96,58 100,80 92,86 104,88") + A("M60 96 L60 72"), "Mollets debout")),
+    gainage: fig("gainage", () => wrap(H(30, 66) + L("42,72 150,92 160,100") + L("44,74 44,100 66,100") + `<line x1="40" y1="56" x2="156" y2="78" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="5 5"/>`, "Gainage"))
   };
 })();

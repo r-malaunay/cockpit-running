@@ -235,6 +235,7 @@ dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
         <label>Course objectif<select id="gRace"></select></label>
         <div class="three"><label>Type<select id="gType"><option value="trail">Trail ou ultra</option><option value="marathon">Marathon</option><option value="semi">Semi</option></select></label><label>Km actuels / sem.<input type="number" id="gNow" value="40"></label><label>Pic km / sem.<input type="number" id="gPeak" value="60"></label></div>
         <div class="two"><label>Début du plan<input type="date" id="gStart"></label><label>Sortie la plus longue (h)<input type="number" id="gLong" step="0.5" value="4.5"></label></div>
+        <label>Vélo<select id="gBike"><option value="none">Pas de vélo</option><option value="one">1 sortie vélo en plus par semaine</option><option value="swap">Remplacer 1 footing par du vélo (genou, récupération)</option></select></label>
         <div class="result" id="gOut"></div>
         <button class="btn primary" type="button" id="gSave">Créer ce plan</button>
       </section>
@@ -276,7 +277,7 @@ dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="knowledge.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

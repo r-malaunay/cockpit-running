@@ -114,6 +114,9 @@ async function syncStrava(manual) {
   } catch (e) { if (manual) toast("Strava ne répond pas pour le moment."); }
 }
 const runs = () => ACTS.list.filter(a => a.type === "Run" || a.type === "TrailRun" || a.type === "VirtualRun");
+const rides = () => ACTS.list.filter(a => /Ride/.test(a.type || ""));
+function weekRides(start) { const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7); return rides().filter(r => { const d = pd(r.date); return d >= a && d < b; }); }
+const BIKE_PRESETS = ["1h facile", "1h30 en endurance", "2h sortie longue vélo", "1 footing remplacé par 1h de vélo", "Home trainer 45 min en ERG"];
 function weekRuns(start) { const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7); return runs().filter(r => { const d = pd(r.date); return d >= a && d < b; }); }
 
 /* ---------- Courses ---------- */
@@ -167,7 +170,7 @@ function openWeekEdit(planId, weekId) {
   const p = (DATA.plans || []).find(x => x.id === planId); const w = p && p.weeks.find(x => x.id === weekId); if (!w) return;
   sheet = { kind: "week", plan: planId, id: weekId };
   $("sheetTitle").textContent = w.label + ", semaine du " + fmtD(w.start);
-  $("sheetBody").innerHTML = field("phase", "Phase", "phase", w.phase) + field("km", "Km visés", "number", w.km) + field("weekend", "Week end", "area", w.weekend) + field("week", "En semaine", "area", w.week);
+  $("sheetBody").innerHTML = field("phase", "Phase", "phase", w.phase) + field("km", "Km visés", "number", w.km) + field("weekend", "Week end", "area", w.weekend) + field("week", "En semaine", "area", w.week) + field("bike", "Vélo (facultatif)", "area", w.bike || "") + `<div class="chips">${BIKE_PRESETS.map(b => `<button type="button" class="chip" data-bikepreset="${esc(b)}">+ ${esc(b)}</button>`).join("")}<button type="button" class="chip" data-bikepreset="">Effacer</button></div>`;
   showSheet(false);
 }
 function showSheet(canDelete) { $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; $("sheetBg").hidden = false; }
@@ -185,7 +188,7 @@ $("sheet").addEventListener("submit", e => {
     else { let id = slug(body.name) + "-" + (body.date || "").slice(0, 4); while (races().some(r => r.id === id)) id += "x"; body.id = id; DATA.races.push(body); }
   } else {
     const p = DATA.plans.find(x => x.id === sheet.plan); const w = p.weeks.find(x => x.id === sheet.id);
-    w.phase = $("f-phase").value; w.km = +$("f-km").value || 0; w.weekend = $("f-weekend").value.trim(); w.week = $("f-week").value.trim();
+    w.phase = $("f-phase").value; w.km = +$("f-km").value || 0; w.weekend = $("f-weekend").value.trim(); w.week = $("f-week").value.trim(); w.bike = $("f-bike").value.trim();
   }
   persist(true); closeSheet(); render(); toast("Enregistré.");
 });
@@ -247,9 +250,11 @@ function weekDetail(p, x) {
   const rs = weekRuns(x.start).sort((p1, q) => String(p1.date).localeCompare(String(q.date)));
   const done = rs.reduce((s, r) => s + r.km, 0);
   const runsHtml = rs.length ? rs.map(r => { const d = pd(r.date); return `<div class="run"><a href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a><span>${DAYS[(d.getDay() + 6) % 7]} ${fr1(r.km)} km</span></div>`; }).join("") : (a > today() ? "Semaine à venir." : ACTS.at ? "Aucune sortie de course cette semaine." : "Strava pas encore synchronisé.");
+  const rd = weekRides(x.start); const rdKm = rd.reduce((s, r) => s + r.km, 0), rdSec = rd.reduce((s, r) => s + r.sec, 0);
+  const bikeHtml = (x.bike || rd.length) ? `<div class="blk"><b>Vélo${rd.length ? " · fait : " + Math.round(rdKm) + " km, " + hms(rdSec).replace(/:\d\d$/, "") : ""}</b>${x.bike ? esc(x.bike) : "Rien de prévu."}</div>` : "";
   const js = weekJudgements(p, x);
   const jHtml = js.length ? `<div class="blk"><b>Courses cette semaine</b>${js.map(j => `<div style="margin-bottom:6px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.label)}</strong><br>${esc(j.tip)}</div>`).join("")}</div>` : "";
-  return `<div class="wdet">${jHtml}<div class="blk"><b>Du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]} · ${esc(x.phase)} · ${+x.km || 0} km visés</b>${esc(x.weekend)}</div><div class="blk"><b>En semaine</b><ul>${items.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div><div class="blk"><b>Tes sorties${rs.length ? " · " + fr1(done) + " km" : ""}</b>${runsHtml}</div><div><button type="button" class="btn ghost" data-editweek="${esc(x.id)}">Modifier cette semaine</button></div></div>`;
+  return `<div class="wdet">${jHtml}<div class="blk"><b>Du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]} · ${esc(x.phase)} · ${+x.km || 0} km visés</b>${esc(x.weekend)}</div><div class="blk"><b>En semaine</b><ul>${items.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>${bikeHtml}<div class="blk"><b>Tes sorties${rs.length ? " · " + fr1(done) + " km" : ""}</b>${runsHtml}</div><div><button type="button" class="btn ghost" data-editweek="${esc(x.id)}">Modifier cette semaine</button></div></div>`;
 }
 function renderPlan() {
   const ps = DATA.plans || [];
@@ -271,7 +276,7 @@ function renderPlan() {
   const maxKm = Math.max(...W.map(x => +x.km || 0), 1);
   $("planWeeks").innerHTML = W.map((x, i) => {
     const a = pd(x.start), past = a.getTime() <= m0, done = past && ACTS.at ? weekRuns(x.start).reduce((s, r) => s + r.km, 0) : null, tgt = +x.km || 0, open = UI.openWeek === x.id;
-    return `<div class="wrow ${i === cur ? "cur" : ""}" data-week="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${open}"><div><div class="wn">${esc(x.label)} ${open ? "▾" : "▸"}</div><div class="wd">${a.getDate()} ${MON[a.getMonth()]}</div></div><span class="ph phc ph-${esc(x.phase)}">${esc(x.phase)}</span><div class="ses">${weekJudgements(p, x).map(j => `<span class="lv lv-${j.level}">${esc(j.r.short || j.r.name)}</span> `).join("")}${esc(x.weekend)}<small>${esc(x.week)}</small></div><div class="kmc"><b>${done != null ? done.toFixed(0) + " / " : ""}${tgt} km</b><div class="trk"><i style="width:${done != null ? Math.min(100, done / maxKm * 100) : 0}%"></i></div></div>${open ? weekDetail(p, x) : ""}</div>`;
+    return `<div class="wrow ${i === cur ? "cur" : ""}" data-week="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${open}"><div><div class="wn">${esc(x.label)} ${open ? "▾" : "▸"}</div><div class="wd">${a.getDate()} ${MON[a.getMonth()]}</div></div><span class="ph phc ph-${esc(x.phase)}">${esc(x.phase)}</span><div class="ses">${weekJudgements(p, x).map(j => `<span class="lv lv-${j.level}">${esc(j.r.short || j.r.name)}</span> `).join("")}${esc(x.weekend)}<small>${esc(x.week)}${x.bike ? " · Vélo : " + esc(x.bike) : ""}</small></div><div class="kmc"><b>${done != null ? done.toFixed(0) + " / " : ""}${tgt} km</b><div class="trk"><i style="width:${done != null ? Math.min(100, done / maxKm * 100) : 0}%"></i></div></div>${open ? weekDetail(p, x) : ""}</div>`;
   }).join("");
 }
 $("planSel").onchange = () => { UI.plan = $("planSel").value; UI.openWeek = undefined; saveUI(); renderPlan(); };
@@ -373,6 +378,12 @@ function genWeeks() {
       }
     });
   });
+  const bikeMode = $("gBike") ? $("gBike").value : "none";
+  weeks.forEach(w => {
+    if (bikeMode === "none" || w.phase === "Course") return;
+    if (bikeMode === "one") w.bike = w.phase === "Affûtage" ? "45 min facile" : w.phase === "Pic" ? "1h facile, jambes légères" : w.phase === "Allégée" ? "1h facile" : "1h30 en endurance";
+    if (bikeMode === "swap") { w.bike = "1 footing remplacé par 1h de vélo"; w.km = Math.round(w.km * .85); }
+  });
   return { race, weeks, notes, type };
 }
 function renderGen() {
@@ -393,7 +404,7 @@ $("gSave").onclick = () => {
   UI.plan = id; UI.openWeek = undefined; saveUI(); persist(true); location.hash = "#plan"; render(); toast("Plan créé. Tu peux modifier chaque semaine.");
 };
 ["pcDist", "pcTime"].forEach(id => $(id).addEventListener("input", renderPaceCalc));
-["gRace", "gType", "gNow", "gPeak", "gStart", "gLong"].forEach(id => $(id).addEventListener("input", renderGen));
+["gRace", "gType", "gNow", "gPeak", "gStart", "gLong", "gBike"].forEach(id => $(id).addEventListener("input", renderGen));
 
 /* ---------- Guide ---------- */
 function renderGuide() {
@@ -429,6 +440,8 @@ $("resetBtn").onclick = async () => {
 
 /* ---------- Clics ---------- */
 document.addEventListener("click", e => {
+  const bp = e.target.closest("[data-bikepreset]");
+  if (bp) { const f = $("f-bike"); if (f) { const v = bp.dataset.bikepreset; f.value = v ? (f.value ? f.value + ", " : "") + v : ""; } return; }
   const ed = e.target.closest("[data-editweek]"); if (ed) { const p = curPlan(); openWeekEdit(p.id, ed.dataset.editweek); return; }
   if (e.target.closest(".wdet") && !e.target.closest("a")) return;
   const wk = e.target.closest("[data-week]"); if (wk && !e.target.closest("a")) { UI.openWeek = UI.openWeek === wk.dataset.week ? null : wk.dataset.week; renderPlan(); return; }
