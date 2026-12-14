@@ -200,13 +200,56 @@ $("addRace").onclick = () => openRace(null);
 
 /* ---------- Plan ---------- */
 function curPlan() { const ps = DATA.plans || []; return ps.find(p => p.id === UI.plan) || ps.find(p => { const l = p.weeks[p.weeks.length - 1]; return l && daysTo(l.start) >= -7; }) || ps[ps.length - 1] || null; }
+/* ---------- Jugement des courses dans un plan ---------- */
+const DAYSL = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+function raceKm(r) { const m = String(r.distance || "").replace(",", ".").match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; }
+const isBike = r => r.type === "velo" || /v[ée]lo|cyclo|roubaix challenge/i.test(r.name || "");
+function racesInWeek(start, excludeId) {
+  const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7);
+  return races().filter(r => r.id !== excludeId && r.status !== "abandonne" && pd(r.date) && pd(r.date) >= a && pd(r.date) < b).sort((x, y) => x.date.localeCompare(y.date));
+}
+function objType(p) { if (p.type) return p.type; const o = races().find(r => r.id === p.race); const k = o ? raceKm(o) : 0; return k > 43 ? "trail" : k >= 40 ? "marathon" : "semi"; }
+// Renvoie un avis sur une course placée dans un plan : niveau (ok, warn, bad), conseil, effet sur la semaine.
+function judge(r, weeksToObj, phase, type) {
+  const km = raceKm(r), d = pd(r.date), day = DAYSL[(d.getDay() + 6) % 7];
+  const label = day.charAt(0).toUpperCase() + day.slice(1) + " : " + r.name + (r.distance && !String(r.name).includes(r.distance) ? " (" + r.distance + ")" : "");
+  let level = "ok", tip, replaces = "long", recov = false;
+  if (isBike(r)) {
+    level = weeksToObj <= 1 ? "bad" : weeksToObj <= 2 ? "warn" : "ok";
+    tip = weeksToObj <= 2 ? "Trop près de l'objectif : en balade très tranquille, ou à laisser tomber." : "À vélo en endurance, sans forcer : elle remplace la sortie longue de la semaine.";
+  } else if (km >= 30) {
+    if (weeksToObj <= 3) { level = "bad"; tip = "Trop près de l'objectif (" + weeksToObj + " sem.) : à transformer en sortie facile, ou à abandonner."; }
+    else { level = "warn"; tip = "Grosse course : elle remplace la sortie longue, et la semaine suivante devient une semaine de récupération (environ 70 %, sans séance dure)."; recov = true; }
+  } else if (km >= 15) {
+    if (weeksToObj <= 0) { level = "bad"; tip = "Même semaine que l'objectif : à éviter."; }
+    else if (weeksToObj === 1) { level = "warn"; tip = "La semaine avant l'objectif : footing strict et très lent, ou à éviter."; }
+    else if (weeksToObj <= 2 || phase === "Affûtage") { level = "warn"; tip = "En affûtage : footing strict, aucune accélération."; }
+    else tip = type === "semi" ? "Bonne course test : à l'allure visée sur la fin." : "En endurance active, autour de l'allure marathon : elle compte comme sortie longue. Ajoute 20 à 40 min de footing si tu veux plus de volume.";
+  } else {
+    replaces = "quality";
+    if (weeksToObj <= 0) { level = "bad"; tip = "Même semaine que l'objectif : à éviter."; }
+    else if (weeksToObj === 1) { level = "warn"; tip = "La semaine avant l'objectif : seulement si tu restes très en dedans."; replaces = "none"; }
+    else tip = "Course courte : tu peux la faire à fond, elle remplace la séance de qualité de la semaine.";
+  }
+  if (r.status === "idee") tip += " Course en idée, pas encore inscrite.";
+  return { r, level, tip, replaces, recov, label };
+}
+function weekJudgements(p, w) {
+  const obj = races().find(r => r.id === p.race); if (!obj) return [];
+  const wto = Math.round((monday(pd(obj.date)) - pd(w.start)) / (7 * 864e5));
+  return racesInWeek(w.start, p.race).map(r => judge(r, wto, w.phase, objType(p)));
+}
+const LV = { ok: "Bien placée", warn: "À adapter", bad: "Mal placée" };
+
 function weekDetail(p, x) {
   const a = pd(x.start), e = new Date(a); e.setDate(e.getDate() + 6);
   const items = String(x.week || "").split(/[.,] /).map(s => s.replace(/\.$/, "").trim()).filter(Boolean);
   const rs = weekRuns(x.start).sort((p1, q) => String(p1.date).localeCompare(String(q.date)));
   const done = rs.reduce((s, r) => s + r.km, 0);
   const runsHtml = rs.length ? rs.map(r => { const d = pd(r.date); return `<div class="run"><a href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a><span>${DAYS[(d.getDay() + 6) % 7]} ${fr1(r.km)} km</span></div>`; }).join("") : (a > today() ? "Semaine à venir." : ACTS.at ? "Aucune sortie de course cette semaine." : "Strava pas encore synchronisé.");
-  return `<div class="wdet"><div class="blk"><b>Du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]} · ${esc(x.phase)} · ${+x.km || 0} km visés</b>${esc(x.weekend)}</div><div class="blk"><b>En semaine</b><ul>${items.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div><div class="blk"><b>Tes sorties${rs.length ? " · " + fr1(done) + " km" : ""}</b>${runsHtml}</div><div><button type="button" class="btn ghost" data-editweek="${esc(x.id)}">Modifier cette semaine</button></div></div>`;
+  const js = weekJudgements(p, x);
+  const jHtml = js.length ? `<div class="blk"><b>Courses cette semaine</b>${js.map(j => `<div style="margin-bottom:6px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.label)}</strong><br>${esc(j.tip)}</div>`).join("")}</div>` : "";
+  return `<div class="wdet">${jHtml}<div class="blk"><b>Du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]} · ${esc(x.phase)} · ${+x.km || 0} km visés</b>${esc(x.weekend)}</div><div class="blk"><b>En semaine</b><ul>${items.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div><div class="blk"><b>Tes sorties${rs.length ? " · " + fr1(done) + " km" : ""}</b>${runsHtml}</div><div><button type="button" class="btn ghost" data-editweek="${esc(x.id)}">Modifier cette semaine</button></div></div>`;
 }
 function renderPlan() {
   const ps = DATA.plans || [];
@@ -228,7 +271,7 @@ function renderPlan() {
   const maxKm = Math.max(...W.map(x => +x.km || 0), 1);
   $("planWeeks").innerHTML = W.map((x, i) => {
     const a = pd(x.start), past = a.getTime() <= m0, done = past && ACTS.at ? weekRuns(x.start).reduce((s, r) => s + r.km, 0) : null, tgt = +x.km || 0, open = UI.openWeek === x.id;
-    return `<div class="wrow ${i === cur ? "cur" : ""}" data-week="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${open}"><div><div class="wn">${esc(x.label)} ${open ? "▾" : "▸"}</div><div class="wd">${a.getDate()} ${MON[a.getMonth()]}</div></div><span class="ph phc ph-${esc(x.phase)}">${esc(x.phase)}</span><div class="ses">${esc(x.weekend)}<small>${esc(x.week)}</small></div><div class="kmc"><b>${done != null ? done.toFixed(0) + " / " : ""}${tgt} km</b><div class="trk"><i style="width:${done != null ? Math.min(100, done / maxKm * 100) : 0}%"></i></div></div>${open ? weekDetail(p, x) : ""}</div>`;
+    return `<div class="wrow ${i === cur ? "cur" : ""}" data-week="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${open}"><div><div class="wn">${esc(x.label)} ${open ? "▾" : "▸"}</div><div class="wd">${a.getDate()} ${MON[a.getMonth()]}</div></div><span class="ph phc ph-${esc(x.phase)}">${esc(x.phase)}</span><div class="ses">${weekJudgements(p, x).map(j => `<span class="lv lv-${j.level}">${esc(j.r.short || j.r.name)}</span> `).join("")}${esc(x.weekend)}<small>${esc(x.week)}</small></div><div class="kmc"><b>${done != null ? done.toFixed(0) + " / " : ""}${tgt} km</b><div class="trk"><i style="width:${done != null ? Math.min(100, done / maxKm * 100) : 0}%"></i></div></div>${open ? weekDetail(p, x) : ""}</div>`;
   }).join("");
 }
 $("planSel").onchange = () => { UI.plan = $("planSel").value; UI.openWeek = undefined; saveUI(); renderPlan(); };
@@ -314,7 +357,23 @@ function genWeeks() {
     const tp = T[phase];
     weeks.push({ id: "w" + String(i + 1).padStart(2, "0"), label: "S" + (i + 1), start: iso(s), phase, km, weekend: tp.we.replace("{long}", longTxt).replace("{race}", race.name), week: tp.wk });
   }
-  return { race, weeks };
+  // Jugement des autres courses du calendrier, et adaptation des semaines concernées.
+  const notes = [];
+  weeks.forEach((w, i) => {
+    if (w.phase === "Course") return;
+    const wto = n - 1 - i;
+    racesInWeek(w.start, race.id).forEach(r => {
+      const j = judge(r, wto, w.phase, type); notes.push(Object.assign({ week: w.label }, j));
+      if (j.replaces === "long") w.weekend = j.label + ". " + j.tip;
+      else if (j.replaces === "quality") w.week = w.week.replace(/1 séance de (côtes( courtes)?|piste|côtes ou de piste|piste ou d'allure marathon)/, "la course remplace la séance de qualité") + ". Course : " + r.name;
+      const nx = weeks[i + 1];
+      if (j.recov && nx && (nx.phase === "Base" || nx.phase === "Construction")) {
+        nx.phase = "Allégée"; nx.km = Math.round(nx.km * .7);
+        nx.weekend = "Récupération après " + r.name + " : sortie tranquille de 1h15 maximum"; nx.week = "2 footings courts, 1 renfo, vélo libre";
+      }
+    });
+  });
+  return { race, weeks, notes, type };
 }
 function renderGen() {
   const sel = $("gRace"); const keep = sel.value;
@@ -325,12 +384,12 @@ function renderGen() {
   if (!g) { $("gOut").innerHTML = "Choisis une course avec une date."; return; }
   if (g.err) { $("gOut").innerHTML = esc(g.err); return; }
   const max = Math.max(...g.weeks.map(w => w.km), 1);
-  $("gOut").innerHTML = `<div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>`;
+  $("gOut").innerHTML = `<div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>${g.notes.length ? `<div style="margin-top:10px;display:grid;gap:8px"><b style="font-size:13px">Les autres courses de ton calendrier</b>${g.notes.map(j => `<div style="font-size:13px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.week)} · ${esc(j.label)}</strong><br><span class="sub">${esc(j.tip)}</span></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">Aucune autre course pendant ce plan.</div>`}`;
 }
 $("gSave").onclick = () => {
   const g = genWeeks(); if (!g || g.err) { toast(g ? g.err : "Choisis une course."); return; }
   let id = "plan-" + g.race.id; while ((DATA.plans || []).some(p => p.id === id)) id += "x";
-  DATA.plans = (DATA.plans || []).concat([{ id, name: "Plan " + g.race.name, race: g.race.id, weeks: g.weeks }]);
+  DATA.plans = (DATA.plans || []).concat([{ id, name: "Plan " + g.race.name, race: g.race.id, type: g.type, weeks: g.weeks }]);
   UI.plan = id; UI.openWeek = undefined; saveUI(); persist(true); location.hash = "#plan"; render(); toast("Plan créé. Tu peux modifier chaque semaine.");
 };
 ["pcDist", "pcTime"].forEach(id => $(id).addEventListener("input", renderPaceCalc));
