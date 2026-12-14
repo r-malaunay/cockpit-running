@@ -58,6 +58,13 @@ async function syncData() {
   if (!navigator.onLine) { setSync("", "Hors ligne"); return; }
   setSync("busy", "Synchro…");
   try {
+    if (DATA.dirty && !DATA.serverUpdatedAt) {
+      // Premier contact de cet appareil avec le serveur : si le serveur a déjà des données, elles priment.
+      const first = await api("/data");
+      if (first.body && !first.body.empty) {
+        adopt(first.body); setSync("ok", "Synchronisé"); toast("Données récupérées depuis ton serveur."); return;
+      }
+    }
     if (DATA.dirty) {
       const payload = Object.assign({}, DATA, { baseUpdatedAt: DATA.serverUpdatedAt || 0 });
       delete payload.dirty; delete payload.serverUpdatedAt; delete payload.localUpdatedAt;
