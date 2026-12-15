@@ -303,7 +303,13 @@ $("sheet").addEventListener("submit", e => {
     }
   } else if (sheet.kind === "plan") {
     const p = DATA.plans.find(x => x.id === sheet.id);
-    p.name = $("f-pname").value.trim() || p.name; p.race = $("f-prace").value; p.type = $("f-ptype").value;
+    p.name = $("f-pname").value.trim() || p.name;
+    if ($("f-regen").checked) {
+      const params = Object.fromEntries(GEN.map(id => [id, $("f-" + id).value])), keep = readGen();
+      writeGen(params); const g = genWeeks(); writeGen(keep); renderGen();
+      if (!g || g.err) { $("sheetMsg").textContent = g ? g.err : "Choisis une course."; return; }
+      Object.assign(p, { race: g.race.id, type: g.type, goal: g.goal, params, weeks: g.weeks }); UI.openWeek = undefined; saveUI();
+    }
   } else {
     const p = DATA.plans.find(x => x.id === sheet.plan); const w = p.weeks.find(x => x.id === sheet.id);
     w.phase = $("f-phase").value; w.km = +$("f-km").value || 0; w.weekend = $("f-weekend").value.trim(); w.week = $("f-week").value.trim(); w.bike = $("f-bike").value.trim();
@@ -409,7 +415,16 @@ function openPlanEdit() {
   const p = curPlan(); if (!p) return;
   sheet = { kind: "plan", id: p.id };
   $("sheetTitle").textContent = "✏️ Modifier le plan";
-  $("sheetBody").innerHTML = field("pname", "Nom du plan", "text", p.name) + `<label>Course objectif<select id="f-prace">${races().filter(r => r.status !== "abandonne").sort((a, b) => (a.date || "").localeCompare(b.date || "")).map(r => `<option value="${esc(r.id)}" ${r.id === p.race ? "selected" : ""}>${esc(r.name)} · ${fmtD(r.date)}</option>`).join("")}</select></label>` + `<label>Type<select id="f-ptype">${[["trail", "Trail ou ultra"], ["marathon", "Marathon"], ["semi", "Semi"]].map(([k, l]) => `<option value="${k}" ${objType(p) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label><div class="sub">${p.weeks.length} semaines, du ${fmtD(p.weeks[0].start)} au ${fmtD(p.weeks[p.weeks.length - 1].start)}. Pour changer les séances, déplie une semaine puis « Modifier cette semaine ».</div>`;
+  const P = Object.assign({ gRace: p.race, gType: objType(p), gGoal: (p.goal && p.goal.mode) || "finisher", gAmb: (p.goal && p.goal.amb) || "realiste", gStart: p.weeks[0].start, gRuns: "", gNow: "", gPeak: "", gLong: "", gTarget: "", gBike: "none" }, p.params || {});
+  const sel = (id, lab) => `<label>${lab}<select id="f-${id}">${$(id).innerHTML.replace(/ selected/g, "").replace(/ \([^)]*\)</g, "<")}</select></label>`;
+  const inp = (id, lab, type, ph) => `<label>${lab}<input type="${type}" id="f-${id}" placeholder="${ph || "Auto"}"></label>`;
+  $("sheetBody").innerHTML = field("pname", "Nom du plan", "text", p.name)
+    + sel("gRace", "Course objectif") + `<div class="two">${sel("gType", "Type")}${sel("gRuns", "Sorties par semaine")}</div>`
+    + `<div class="two">${sel("gGoal", "Objectif")}${sel("gAmb", "Ambition (chrono)")}</div>` + inp("gTarget", "Temps cible (chrono, facultatif)", "text", "Ex. 1:55:00")
+    + `<div class="two">${inp("gNow", "Km actuels / sem.", "number")}${inp("gPeak", "Pic km / sem.", "number")}</div>`
+    + `<div class="two">${inp("gLong", "Sortie la plus longue, h", "number")}${inp("gStart", "Début du plan", "date")}</div>` + sel("gBike", "Vélo")
+    + `<label class="check"><input type="checkbox" id="f-regen" checked>Régénérer les semaines avec ces réglages</label><div class="sub">Les semaines que tu as modifiées à la main seront remplacées. Décoche pour ne changer que le nom.</div>`;
+  GEN.forEach(id => { const el = $("f-" + id); if (el) el.value = P[id] ?? ""; });
   showSheet(true); $("delBtn").textContent = "Supprimer le plan";
 }
 $("editPlanBtn").onclick = openPlanEdit;
@@ -635,10 +650,13 @@ function renderGen() {
   const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>🤖 Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `Volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Pic à ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}. ` : ""}${AU.runs.auto ? `${AU.runs.n} sorties par semaine, ${esc(AU.runs.src)}.` : ""}</div>` : "";
   $("gOut").innerHTML = `<div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${gl}${P0 ? `<div class="sub" style="margin-top:6px">${esc(P0)}</div>` : ""}${autoTxt}</div><div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>${g.notes.length ? `<div style="margin-top:10px;display:grid;gap:8px"><b style="font-size:13px">🏅 Les autres courses de ton calendrier</b>${g.notes.map(j => `<div style="font-size:13px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.week)} · ${esc(j.label)}</strong><br><span class="sub">${esc(j.tip)}</span></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">Aucune autre course pendant ce plan.</div>`}`;
 }
+const GEN = ["gRace", "gType", "gNow", "gPeak", "gStart", "gLong", "gRuns", "gGoal", "gAmb", "gTarget", "gBike"];
+const readGen = () => Object.fromEntries(GEN.map(id => [id, $(id).value]));
+const writeGen = o => GEN.forEach(id => { if (o[id] !== undefined) $(id).value = o[id]; });
 $("gSave").onclick = () => {
   const g = genWeeks(); if (!g || g.err) { toast(g ? g.err : "Choisis une course."); return; }
   let id = "plan-" + g.race.id; while ((DATA.plans || []).some(p => p.id === id)) id += "x";
-  DATA.plans = (DATA.plans || []).concat([{ id, name: "Plan " + g.race.name, race: g.race.id, type: g.type, goal: g.goal, weeks: g.weeks }]);
+  DATA.plans = (DATA.plans || []).concat([{ id, name: "Plan " + g.race.name, race: g.race.id, type: g.type, goal: g.goal, params: readGen(), weeks: g.weeks }]);
   UI.plan = id; UI.openWeek = undefined; saveUI(); persist(true); location.hash = "#plan"; render(); toast("Plan créé. Tu peux modifier chaque semaine.");
 };
 ["pcDist", "pcTime"].forEach(id => $(id).addEventListener("input", renderPaceCalc));
