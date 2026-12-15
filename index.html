@@ -324,6 +324,23 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 @media (prefers-reduced-motion:no-preference){.wrow.tl-cur::after{animation:pulse 2s ease-in-out infinite}}
 @media (max-width:620px){.wrow.tl,.tl-cap{margin-left:24px}.wrow.tl{grid-template-columns:44px minmax(0,1fr) 62px;gap:8px}.wrow .ses{font-size:13px}}
 @keyframes pulse{50%{box-shadow:0 0 0 9px var(--accent-soft)}}
+/* Wall of Fame */
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+.rec{display:grid;gap:2px;padding:14px;border-radius:18px;background:var(--sunk);text-decoration:none;color:var(--ink)}
+.rec:first-child{background:var(--hero);color:#fff}.rec:first-child .rl,.rec:first-child .rs{color:rgba(255,255,255,.88)}
+.rec .rl{font-size:13px;font-weight:600;color:var(--muted)}
+.rec .rt{font-size:26px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec .rs{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec.off{opacity:.5}
+.fame h4{font-size:16px;margin:14px 0 4px}
+.fame-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:4px 24px}
+.fame-it{position:relative;display:grid;gap:1px;padding:9px 40px 9px 0;border-bottom:.5px solid var(--line)}
+.fame-it a{color:var(--ink);text-decoration:none}.fame-it span{font-size:13px;color:var(--muted)}
+.star{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;color:var(--faint);cursor:pointer;padding:4px}
+.star.on{color:var(--accent)}
+.podium{display:flex;align-items:center;gap:10px}.podium .fame-it{flex:1}
+.podium .pn{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--sunk)}
+.podium.p1 .pn{background:var(--accent);color:#fff}.podium.p2 .pn{background:#C7C7CC;color:#1C1C1E}.podium.p3 .pn{background:#D9A066;color:#fff}
 </style>
 </head>
 <body>
@@ -375,6 +392,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   <main class="view" id="v-entrainement" hidden>
     <div id="stravaNote"></div>
     <div class="kpis" id="trainKpis"></div>
+    <section class="card fame"><div class="sec-h"><h3>🏆 Wall of Fame</h3><span class="sub">Tes records et tes plus belles courses</span></div><div id="fame"></div></section>
     <section class="card"><div class="sec-h"><h3>📈 Kilomètres par semaine</h3><span class="sub">Course et trail, 16 dernières semaines</span></div><div class="chart" id="weekChart"></div></section>
     <div class="grid2">
       <section class="card"><div class="sec-h"><h3>🏃 Dernières sorties</h3></div><div class="tablewrap" id="recent"></div></section>
@@ -447,7 +465,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=19"></script>
-<script src="app.js?v=19"></script>
+<script src="knowledge.js?v=20"></script>
+<script src="app.js?v=20"></script>
 </body>
 </html>

@@ -90,7 +90,20 @@ function adopt(remote) {
 }
 
 /* ---------- Strava (via le serveur) ---------- */
-const slimAct = a => ({ id: String(a.id), name: a.name, type: a.sport_type || a.type, date: a.start_date_local, km: (a.distance || 0) / 1000, sec: a.moving_time || 0, dplus: a.total_elevation_gain || 0, hr: a.average_heartrate || null, gear: a.gear_id || null, kudos: a.kudos_count || 0 });
+const slimAct = a => ({ id: String(a.id), name: a.name, type: a.sport_type || a.type, date: a.start_date_local, km: (a.distance || 0) / 1000, sec: a.moving_time || 0, dplus: a.total_elevation_gain || 0, hr: a.average_heartrate || null, gear: a.gear_id || null, kudos: a.kudos_count || 0, race: a.workout_type === 1, el: a.elapsed_time || 0 });
+/* Wall of Fame : historique complet des sorties marquantes (courses, longues, gros dénivelé) */
+const isRunT = a => a.type === "Run" || a.type === "TrailRun" || a.type === "VirtualRun";
+const notable = a => isRunT(a) && (a.race || a.km >= 15 || a.dplus >= 700);
+function mergeFame(list) { const m = new Map((ACTS.fame || []).map(a => [a.id, a])); list.filter(notable).forEach(a => m.set(a.id, a)); ACTS.fame = [...m.values()]; }
+async function buildFame() {
+  if (!hasServer()) { toast("Configure d'abord ton serveur dans Réglages."); return; }
+  toast("Je remonte tout ton historique Strava…");
+  let page = 1, all = [];
+  try {
+    while (page <= 40) { const r = await api(`/strava/activities?after=0&page=${page}`); const arr = Array.isArray(r.body) ? r.body : []; all = all.concat(arr.map(slimAct)); if (arr.length < 100) break; page++; }
+  } catch (e) { toast("Strava ne répond pas pour le moment, réessaie plus tard."); return; }
+  mergeFame(all); ACTS.fameAt = Date.now(); save(K.acts, ACTS); render(); toast(all.length + " activités parcourues, Wall of Fame à jour.");
+}
 async function syncStrava(manual) {
   if (!hasServer() || !navigator.onLine) { if (manual) toast("Configure d'abord ton serveur dans Réglages."); return; }
   try {
@@ -109,6 +122,7 @@ async function syncStrava(manual) {
     const map = new Map(ACTS.list.map(a => [a.id, a]));
     got.forEach(a => map.set(a.id, a));
     const limit = Date.now() - 400 * 864e5;
+    mergeFame(got);
     ACTS.list = [...map.values()].filter(a => new Date(a.date).getTime() >= limit).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     try { const ath = await api("/strava/athlete"); ACTS.shoes = (ath.body.shoes || []).map(s => ({ id: s.id, name: s.name, km: (s.distance || 0) / 1000, retired: !!s.retired })); } catch (e) { /* les chaussures sont un bonus */ }
     ACTS.at = Date.now(); save(K.acts, ACTS);
@@ -444,7 +458,30 @@ function bars(el, items, aria) {
   });
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${g}</svg>`;
 }
+const chrono = a => (a.race && a.el) ? a.el : a.sec;
+const RECS = [["Marathon", 42, 43.3, "🏅"], ["Semi", 21, 21.8, "🥈"], ["10 km", 9.9, 10.6, "⚡"], ["5 km", 4.95, 5.35, "💨"]];
+function renderFame() {
+  const pool = [...new Map([...(ACTS.fame || []), ...runs().filter(notable)].map(a => [a.id, a])).values()];
+  const all = [...new Map([...pool, ...runs()].map(a => [a.id, a])).values()];
+  const favs = new Set(DATA.fav || []);
+  const card = (a, big, extra) => { const d = pd(a.date); return `<div class="fame-it"><a href="https://www.strava.com/activities/${esc(a.id)}" target="_blank" rel="noopener"><b>${esc(a.name)}</b></a><span>${d ? d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() : ""} · ${a.km.toFixed(1).replace(".", ",")} km${a.dplus >= 300 ? " · " + Math.round(a.dplus) + " m D+" : ""}${extra ? " · " + extra : ""}</span><button type="button" class="star ${favs.has(a.id) ? "on" : ""}" data-fav="${esc(a.id)}" aria-label="Coup de cœur">${favs.has(a.id) ? "★" : "☆"}</button></div>`; };
+  const recs = RECS.map(([l, lo, hi, e]) => { const c = all.filter(a => a.type !== "TrailRun" && a.km >= lo && a.km <= hi && chrono(a) > 0).sort((x, y) => chrono(x) - chrono(y))[0]; return c ? `<a class="rec" href="https://www.strava.com/activities/${esc(c.id)}" target="_blank" rel="noopener"><span class="rl">${e} ${l}</span><span class="rt">${hms(chrono(c))}</span><span class="rs">${pace(chrono(c) / c.km)} /km · ${pd(c.date).getFullYear()}</span></a>` : `<div class="rec off"><span class="rl">${e} ${l}</span><span class="rt">·</span><span class="rs">Pas encore</span></div>`; }).join("");
+  const longest = [...pool].sort((a, b) => b.km - a.km)[0], climb = [...pool].sort((a, b) => b.dplus - a.dplus)[0];
+  const top = all.filter(a => a.type !== "TrailRun" && a.km >= 5 && a.km <= 43.5 && chrono(a) > 0).map(a => ({ a, eq: chrono(a) * Math.pow(42.195 / a.km, 1.06) })).sort((x, y) => x.eq - y.eq);
+  const seen = new Set(), top3 = top.filter(x => !seen.has(x.a.id) && seen.add(x.a.id)).slice(0, 3);
+  const epic = [...pool].sort((a, b) => (b.km + b.dplus / 100) - (a.km + a.dplus / 100)).slice(0, 3);
+  const fav = all.filter(a => favs.has(a.id)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const races = pool.filter(a => a.race).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  if (!all.length) { $("fame").innerHTML = `<div class="empty">Synchronise Strava pour remplir ton Wall of Fame.</div>`; return; }
+  $("fame").innerHTML = `<div class="recs">${recs}${longest ? `<a class="rec" href="https://www.strava.com/activities/${esc(longest.id)}" target="_blank" rel="noopener"><span class="rl">🦶 Plus longue</span><span class="rt">${longest.km.toFixed(1).replace(".", ",")} km</span><span class="rs">${esc(longest.name)}</span></a>` : ""}${climb && climb.dplus > 0 ? `<a class="rec" href="https://www.strava.com/activities/${esc(climb.id)}" target="_blank" rel="noopener"><span class="rl">⛰️ Plus gros D+</span><span class="rt">${Math.round(climb.dplus)} m</span><span class="rs">${esc(climb.name)}</span></a>` : ""}</div>
+  <div class="fame-cols"><div><h4>🥇 Top 3 de tes perfs</h4><div class="sub" style="margin-bottom:6px">Comparées en équivalent marathon (formule de Riegel)</div>${top3.map((x, i) => `<div class="podium p${i + 1}"><span class="pn">${i + 1}</span>${card(x.a, true, hms(chrono(x.a)) + " · vaut " + hms(x.eq) + " sur marathon")}</div>`).join("") || `<div class="sub">Pas encore de course sur route.</div>`}</div>
+  <div><h4>🔥 Tes épopées</h4><div class="sub" style="margin-bottom:6px">Les plus longues et les plus dures</div>${epic.map(a => card(a, false, hms(chrono(a)))).join("")}</div></div>
+  <h4>❤️ Coups de cœur</h4>${fav.length ? fav.map(a => card(a, false, hms(chrono(a)))).join("") : `<div class="sub">Touche l'étoile ☆ d'une sortie pour l'ajouter ici.</div>`}
+  ${races.length ? `<details class="g"><summary>🏁 Toutes tes courses Strava (${races.length})</summary><div style="padding:0 12px 12px">${races.map(a => card(a, false, hms(chrono(a)))).join("")}</div></details>` : ""}
+  ${ACTS.fameAt ? `<div class="sub" style="margin-top:10px">Historique complet parcouru le ${new Date(ACTS.fameAt).toLocaleDateString("fr-FR")}.</div>` : `<div class="note" style="margin-top:12px">Pour l'instant, seuls tes 13 derniers mois sont pris en compte. <button type="button" class="btn ghost" id="fameBuild">Remonter tout mon historique Strava</button></div>`}`;
+}
 function renderTraining() {
+  renderFame();
   const rs = runs();
   $("stravaNote").innerHTML = !hasServer() ? `<div class="note">Strava se branche via ton serveur personnel : voir l'onglet Réglages et le guide d'installation.</div>` : !ACTS.at ? `<div class="note">Aucune sortie chargée pour l'instant. Va dans Réglages, connecte Strava puis « Mettre à jour mes sorties ».</div>` : `<div class="sub">Dernière mise à jour : ${new Date(ACTS.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>`;
   const m0 = monday(today());
@@ -712,6 +749,8 @@ document.addEventListener("click", e => {
   const fl = e.target.closest("[data-fill]"); if (fl) { fillFrom(fl.dataset.fill, false); return; }
   if (e.target.id === "raceFill") { const u = $("raceUrl").value.trim(); if (u) fillFrom(u, false); return; }
   if (e.target.id === "raceRefresh") { fillFrom($("f-link").value.trim(), false); return; }
+  if (e.target.id === "fameBuild") { buildFame(); return; }
+  const fv = e.target.closest("[data-fav]"); if (fv) { const id = fv.dataset.fav, f = new Set(DATA.fav || []); f.has(id) ? f.delete(id) : f.add(id); DATA.fav = [...f]; persist(true); renderFame(); return; }
   if (e.target.id === "refreshBtn") { refreshRaces(true); return; }
   if (e.target.id === "icsBtn") { downloadIcs({ id: sheet && sheet.id, name: $("f-name").value.trim() || "Course", regOpen: $("f-regOpen").value, reg: $("f-reg").value, link: $("f-link").value }); return; }
   const bp = e.target.closest("[data-bikepreset]");
