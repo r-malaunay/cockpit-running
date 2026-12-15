@@ -258,10 +258,14 @@ async function searchRaces(q, env) {
   const queries = [q + " site:finishers.com", q + " site:milesrepublic.com"];
   const tried = []; let found = [];
   const order = (env && env.BRAVE_KEY ? [["brave", s => brave(s, env.BRAVE_KEY)]] : []).concat(Object.entries(ENGINES));
+  // Garde fou : un résultat doit contenir au moins un mot de la recherche (certains moteurs renvoient n'importe quoi aux serveurs)
+  const norm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const words = norm(q).split(/[^a-z0-9]+/).filter(x => x.length >= 3 && !["les", "des", "course", "trail", "marathon", "semi", "the"].includes(x));
+  const relevant = x => !words.length || /\/(course|courses|event|events|evenement)\//i.test(x.url) || words.some(wd => norm(x.title + " " + decodeURIComponent(x.url)).includes(wd));
   for (const [name, fn] of order) {
     try {
       const rs = await Promise.all(queries.map(s => fn(s)));
-      const out = rs.flatMap(x => x.out).filter(x => /(^|\.)(finishers\.com|milesrepublic\.com)\//.test(x.url.replace(/^https?:\/\//, "")) && !/\/(blog|magazine|actualites?|news|articles?|guide|tag|search|recherche)\b/i.test(x.url)); tried.push(name + ":" + rs.map(x => x.status).join("/") + ":" + out.length);
+      const out = rs.flatMap(x => x.out).filter(x => /(^|\.)(finishers\.com|milesrepublic\.com)\//.test(x.url.replace(/^https?:\/\//, "")) && !/\/(blog|magazine|actualites?|news|articles?|guide|tag|search|recherche)\b/i.test(x.url) && relevant(x)); tried.push(name + ":" + rs.map(x => x.status).join("/") + ":" + out.length);
       if (out.length) { found = out; break; }
     } catch (e) { tried.push(name + ":erreur"); }
   }
