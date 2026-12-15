@@ -127,9 +127,9 @@ function countdown(r) { const d = daysTo(r.date); if (d == null) return ""; if (
 function renderGoals() {
   const up = upcoming(); const next = up.find(r => r.status === "inscrit");
   const objs = up.filter(isObj).filter(r => !next || r.id !== next.id).slice(0, 2);
-  const cards = []; if (next) cards.push({ lab: "Prochaine course", r: next, hero: true }); objs.forEach(r => cards.push({ lab: "Objectif", r }));
+  const cards = []; if (next) cards.push({ lab: "🏁 Prochaine course", r: next, hero: true }); objs.forEach(r => cards.push({ lab: "🎯 Objectif", r }));
   const nextReg = races().map(r => ({ r, i: regInfo(r) })).filter(x => x.i && x.i.d).sort((a, b) => a.i.d - b.i.d)[0];
-  if (nextReg) cards.push({ lab: "Prochaine ouverture d'inscriptions", r: nextReg.r, reg: nextReg.i });
+  if (nextReg) cards.push({ lab: "⏰ Prochaine ouverture d'inscriptions", r: nextReg.r, reg: nextReg.i });
   $("goals").innerHTML = cards.length ? cards.map(c => `<button type="button" class="goal ${c.hero ? "hero" : ""}" data-race="${esc(c.r.id)}"><div class="lab">${c.lab}</div><div class="big">${c.reg ? esc(c.reg.txt.replace("Inscriptions dans ", "")) : countdown(c.r)}</div><div class="name">${esc(c.r.name)}</div><div class="meta">${c.reg ? "Ouverture le " + c.reg.d.toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : fmtD(c.r.date) + (c.r.distance ? " · " + esc(c.r.distance) : "")}</div></button>`).join("") : `<div class="card empty">Ajoute une course pour lancer le compte à rebours.</div>`;
 }
 
@@ -178,7 +178,7 @@ function field(k, l, t, v) {
 function openRace(id) {
   const r = id ? races().find(x => x.id === id) : null;
   sheet = { kind: "race", id: r ? r.id : null };
-  $("sheetTitle").textContent = r ? r.name : "Nouvelle course";
+  $("sheetTitle").textContent = r ? r.name : "➕ Nouvelle course";
   const search = r ? "" : `<div class="searchbox"><label>Chercher une course<input type="text" id="raceQ" placeholder="Ex. semi marathon de Naples 2027" autocomplete="off"></label><div id="raceRes" class="results"></div><div class="chips" id="raceExt"></div><div class="two"><label>Ou colle le lien de la page de la course<input type="url" id="raceUrl" placeholder="https://"></label><div style="align-self:end"><button type="button" class="btn ghost" id="raceFill">Remplir</button></div></div></div>`;
   $("sheetBody").innerHTML = search + RF.map(([k, l, t]) => field(k, l, t, r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + (r && r.link ? `<button type="button" class="btn ghost" id="raceRefresh">Relire la page de la course (dates, inscriptions)</button>` : "") + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
   showSheet(!!r);
@@ -277,7 +277,7 @@ function downloadIcs(r) {
 function openWeekEdit(planId, weekId) {
   const p = (DATA.plans || []).find(x => x.id === planId); const w = p && p.weeks.find(x => x.id === weekId); if (!w) return;
   sheet = { kind: "week", plan: planId, id: weekId };
-  $("sheetTitle").textContent = w.label + ", semaine du " + fmtD(w.start);
+  $("sheetTitle").textContent = "🗓️ " + w.label + ", semaine du " + fmtD(w.start);
   $("sheetBody").innerHTML = field("phase", "Phase", "phase", w.phase) + field("km", "Km visés", "number", w.km) + field("weekend", "Week end", "area", w.weekend) + field("week", "En semaine", "area", w.week) + field("bike", "Vélo (facultatif)", "area", w.bike || "") + `<div class="chips">${BIKE_PRESETS.map(b => `<button type="button" class="chip" data-bikepreset="${esc(b)}">+ ${esc(b)}</button>`).join("")}<button type="button" class="chip" data-bikepreset="">Effacer</button></div>`;
   showSheet(false);
 }
@@ -366,10 +366,10 @@ function weekDetail(p, x) {
   const done = rs.reduce((s, r) => s + r.km, 0);
   const runsHtml = rs.length ? rs.map(r => { const d = pd(r.date); return `<div class="run"><a href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a><span>${DAYS[(d.getDay() + 6) % 7]} ${fr1(r.km)} km</span></div>`; }).join("") : (a > today() ? "Semaine à venir." : ACTS.at ? "Aucune sortie de course cette semaine." : "Strava pas encore synchronisé.");
   const rd = weekRides(x.start); const rdKm = rd.reduce((s, r) => s + r.km, 0), rdSec = rd.reduce((s, r) => s + r.sec, 0);
-  const bikeHtml = (x.bike || rd.length) ? `<div class="blk"><b>Vélo${rd.length ? " · fait : " + Math.round(rdKm) + " km, " + hms(rdSec).replace(/:\d\d$/, "") : ""}</b>${x.bike ? esc(x.bike) : "Rien de prévu."}</div>` : "";
+  const bikeHtml = (x.bike || rd.length) ? `<div class="blk"><b>🚴 Vélo${rd.length ? " · fait : " + Math.round(rdKm) + " km, " + hms(rdSec).replace(/:\d\d$/, "") : ""}</b>${x.bike ? esc(x.bike) : "Rien de prévu."}</div>` : "";
   const js = weekJudgements(p, x);
-  const jHtml = js.length ? `<div class="blk"><b>Courses cette semaine</b>${js.map(j => `<div style="margin-bottom:6px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.label)}</strong><br>${esc(j.tip)}</div>`).join("")}</div>` : "";
-  return `<div class="wdet">${jHtml}<div class="blk"><b>Du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]} · ${esc(x.phase)} · ${+x.km || 0} km visés</b>${esc(x.weekend)}</div><div class="blk"><b>En semaine</b><ul>${items.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>${x.paces ? `<div class="blk"><b>Tes allures</b><ul>${x.paces.split(" · ").map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}${bikeHtml}<div class="blk"><b>Tes sorties${rs.length ? " · " + fr1(done) + " km" : ""}</b>${runsHtml}</div><div><button type="button" class="btn ghost" data-editweek="${esc(x.id)}">Modifier cette semaine</button></div></div>`;
+  const jHtml = js.length ? `<div class="blk"><b>🏅 Courses cette semaine</b>${js.map(j => `<div style="margin-bottom:6px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.label)}</strong><br>${esc(j.tip)}</div>`).join("")}</div>` : "";
+  return `<div class="wdet">${jHtml}<div class="blk"><b>Du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]} · ${esc(x.phase)} · ${+x.km || 0} km visés</b>${esc(x.weekend)}</div><div class="blk"><b>🏃 En semaine</b><ul>${items.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>${x.paces ? `<div class="blk"><b>⚡ Tes allures</b><ul>${x.paces.split(" · ").map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}${bikeHtml}<div class="blk"><b>📍 Tes sorties${rs.length ? " · " + fr1(done) + " km" : ""}</b>${runsHtml}</div><div><button type="button" class="btn ghost" data-editweek="${esc(x.id)}">Modifier cette semaine</button></div></div>`;
 }
 function renderPlan() {
   const ps = DATA.plans || [];
@@ -387,7 +387,7 @@ function renderPlan() {
   if (w) {
     const done = weekRuns(w.start).reduce((s, r) => s + r.km, 0), tgt = +w.km || 0, pct = tgt ? Math.min(100, done / tgt * 100) : 0;
     const a = pd(w.start), e = new Date(a); e.setDate(e.getDate() + 6); const jd = race ? daysTo(race.date) : null;
-    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + " km courus" : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>Week end</b>${esc(w.weekend)}</div><div class="blk"><b>En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
+    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + " km courus" : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>🌲 Week end</b>${esc(w.weekend)}</div><div class="blk"><b>🏃 En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>⚡ Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
   } else $("planTop").innerHTML = `<div class="card">Ce plan est terminé.</div>`;
   const maxKm = Math.max(...W.map(x => +x.km || 0), 1);
   $("planWeeks").innerHTML = W.map((x, i) => {
@@ -399,7 +399,7 @@ $("planSel").onchange = () => { UI.plan = $("planSel").value; UI.openWeek = unde
 function openPlanEdit() {
   const p = curPlan(); if (!p) return;
   sheet = { kind: "plan", id: p.id };
-  $("sheetTitle").textContent = "Modifier le plan";
+  $("sheetTitle").textContent = "✏️ Modifier le plan";
   $("sheetBody").innerHTML = field("pname", "Nom du plan", "text", p.name) + `<label>Course objectif<select id="f-prace">${races().filter(r => r.status !== "abandonne").sort((a, b) => (a.date || "").localeCompare(b.date || "")).map(r => `<option value="${esc(r.id)}" ${r.id === p.race ? "selected" : ""}>${esc(r.name)} · ${fmtD(r.date)}</option>`).join("")}</select></label>` + `<label>Type<select id="f-ptype">${[["trail", "Trail ou ultra"], ["marathon", "Marathon"], ["semi", "Semi"]].map(([k, l]) => `<option value="${k}" ${objType(p) === k ? "selected" : ""}>${l}</option>`).join("")}</select></label><div class="sub">${p.weeks.length} semaines, du ${fmtD(p.weeks[0].start)} au ${fmtD(p.weeks[p.weeks.length - 1].start)}. Pour changer les séances, déplie une semaine puis « Modifier cette semaine ».</div>`;
   showSheet(true); $("delBtn").textContent = "Supprimer le plan";
 }
@@ -598,8 +598,8 @@ function renderGen() {
   const hfmt = h => Math.floor(h) + "h" + (h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, "0") : "");
   ["gNow", "gPeak", "gLong"].forEach((id, i) => { $(id).placeholder = "Auto : " + [V.now + " km", V.peak + " km", hfmt(V.longH)][i]; });
   $("gStart").title = AU.start ? "Auto : " + fmtD(AU.startDate) : "";
-  const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Pic à ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}.` : ""}</div>` : "";
-  $("gOut").innerHTML = `<div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${gl}${P0 ? `<div class="sub" style="margin-top:6px">${esc(P0)}</div>` : ""}${autoTxt}</div><div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>${g.notes.length ? `<div style="margin-top:10px;display:grid;gap:8px"><b style="font-size:13px">Les autres courses de ton calendrier</b>${g.notes.map(j => `<div style="font-size:13px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.week)} · ${esc(j.label)}</strong><br><span class="sub">${esc(j.tip)}</span></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">Aucune autre course pendant ce plan.</div>`}`;
+  const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>🤖 Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Pic à ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}.` : ""}</div>` : "";
+  $("gOut").innerHTML = `<div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${gl}${P0 ? `<div class="sub" style="margin-top:6px">${esc(P0)}</div>` : ""}${autoTxt}</div><div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>${g.notes.length ? `<div style="margin-top:10px;display:grid;gap:8px"><b style="font-size:13px">🏅 Les autres courses de ton calendrier</b>${g.notes.map(j => `<div style="font-size:13px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.week)} · ${esc(j.label)}</strong><br><span class="sub">${esc(j.tip)}</span></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">Aucune autre course pendant ce plan.</div>`}`;
 }
 $("gSave").onclick = () => {
   const g = genWeeks(); if (!g || g.err) { toast(g ? g.err : "Choisis une course."); return; }

@@ -282,6 +282,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .form{align-content:start}
 #v-outils .grid2{align-items:start}
 .dslider .ticks span.on{color:var(--accent-ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.brand svg.mark{width:56px;height:56px;border-radius:14px}
+@media (max-width:700px){.brand svg.mark{width:46px;height:46px;border-radius:11px}}
 </style>
 </head>
 <body>
@@ -300,7 +303,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
       <path d="M350 254 V400"/>
     </g>
     <circle cx="398" cy="352" r="42" stroke="#F4A300" stroke-width="34"/><circle cx="398" cy="352" r="11" fill="#F4A300"/>
-  </g></svg><div><h1>Run<span class="hub">Hub</span></h1><div class="sub" id="subtitle">Tes courses et ton plan, même hors connexion.</div></div></div>
+  </g></svg><h1 class="sr">RunHub</h1></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="sync" id="sync"><i></i><span>Local</span></span>
       <button class="btn primary" id="addRace" type="button">+ Course</button>
@@ -319,7 +322,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   <main class="view" id="v-courses">
     <section class="goals" id="goals"></section>
     <section>
-      <div class="sec-h"><h2>Calendrier</h2><button class="btn ghost" type="button" id="refreshBtn">Mettre à jour depuis Internet</button></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
+      <div class="sec-h"><h2>📅 Calendrier</h2><button class="btn ghost" type="button" id="refreshBtn">Mettre à jour depuis Internet</button></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
       <div class="card list" id="raceList"></div>
     </section>
   </main>
@@ -327,36 +330,36 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   <main class="view" id="v-plan" hidden>
     <div class="sec-h" style="margin-bottom:0"><select id="planSel" style="max-width:420px"></select><div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="editPlanBtn">Modifier ou supprimer</button><button class="btn ghost" type="button" id="newPlanBtn">Nouveau plan</button></div></div>
     <div id="planTop"></div>
-    <section class="card"><div class="sec-h"><h3>Les semaines</h3><span class="sub">Clique sur une semaine pour voir ou modifier son programme</span></div><div id="planWeeks"></div></section>
+    <section class="card"><div class="sec-h"><h3>🗓️ Les semaines</h3><span class="sub">Clique sur une semaine pour voir ou modifier son programme</span></div><div id="planWeeks"></div></section>
   </main>
 
   <main class="view" id="v-entrainement" hidden>
     <div id="stravaNote"></div>
     <div class="kpis" id="trainKpis"></div>
-    <section class="card"><div class="sec-h"><h3>Kilomètres par semaine</h3><span class="sub">Course et trail, 16 dernières semaines</span></div><div class="chart" id="weekChart"></div></section>
+    <section class="card"><div class="sec-h"><h3>📈 Kilomètres par semaine</h3><span class="sub">Course et trail, 16 dernières semaines</span></div><div class="chart" id="weekChart"></div></section>
     <div class="grid2">
-      <section class="card"><div class="sec-h"><h3>Dernières sorties</h3></div><div class="tablewrap" id="recent"></div></section>
-      <section class="card"><div class="sec-h"><h3>Chaussures</h3><span class="sub">Repère d'usure à 800 km</span></div><div id="shoes"></div></section>
+      <section class="card"><div class="sec-h"><h3>🏃 Dernières sorties</h3></div><div class="tablewrap" id="recent"></div></section>
+      <section class="card"><div class="sec-h"><h3>👟 Chaussures</h3><span class="sub">Repère d'usure à 800 km</span></div><div id="shoes"></div></section>
     </div>
   </main>
 
   <main class="view" id="v-outils" hidden>
     <section class="card form">
-      <div class="sec-h"><h3>Prédicteur de chrono</h3><span class="sub">D'après tes sorties des 90 derniers jours</span></div>
+      <div class="sec-h"><h3>🔮 Prédicteur de chrono</h3><span class="sub">D'après tes sorties des 90 derniers jours</span></div>
       <div class="chips" id="predAdj"></div>
       <div class="preds" id="preds"></div>
       <div class="note">Formule de Riegel à partir de tes meilleurs efforts récents, corrigée si tu ne fais ni fractionné ni sortie longue. Au delà du marathon, c'est une estimation grossière.</div>
     </section>
     <div class="grid2">
       <section class="card form">
-        <h3>Allure et temps de passage</h3>
+        <h3>⏱️ Allure et temps de passage</h3>
         <label>Distance (km)<input type="number" id="pcDist" step="0.1" value="42.195" inputmode="decimal"></label>
         <div class="dslider"><input type="range" id="pcRange" min="0" max="4" step="1" value="4" aria-label="Distances toutes prêtes"><div class="ticks"><span>5 km</span><span>10 km</span><span>20 km</span><span>Semi</span><span>Marathon</span></div></div>
         <label>Temps visé (h:mm:ss)<input type="text" id="pcTime" value="3:45:00"></label>
         <div class="result" id="pcOut"></div>
       </section>
       <section class="card form">
-        <h3>Générateur de plan</h3>
+        <h3>📝 Générateur de plan</h3>
         <label>Course objectif<select id="gRace"></select></label>
         <div class="three"><label>Type<select id="gType"><option value="trail">Trail ou ultra</option><option value="marathon">Marathon</option><option value="semi">Semi</option></select></label><label>Km actuels / sem. (facultatif)<input type="number" id="gNow" placeholder="Auto"></label><label>Pic km / sem. (facultatif)<input type="number" id="gPeak" placeholder="Auto"></label></div>
         <div class="two"><label>Début du plan (facultatif)<input type="date" id="gStart"></label><label>Sortie la plus longue, h (facultatif)<input type="number" id="gLong" step="0.5" placeholder="Auto"></label></div>
@@ -373,19 +376,19 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 
   <main class="view" id="v-reglages" hidden>
     <section class="card form">
-      <h3>Serveur personnel</h3>
+      <h3>🖥️ Serveur personnel</h3>
       <div class="note">L'appli marche sans serveur, tout est gardé sur cet appareil. Le serveur sert à synchroniser téléphone et ordi, et à lire Strava. Voir le guide d'installation.</div>
       <label>Adresse du serveur<input type="url" id="sUrl" placeholder="https://cockpit-running.ton-compte.workers.dev"></label>
       <label>Code d'accès<input type="password" id="sToken" autocomplete="off"></label>
       <div class="actions"><span class="sub" id="sMsg"></span><button class="btn primary" type="button" id="sSave">Enregistrer et tester</button></div>
     </section>
     <section class="card form">
-      <h3>Strava</h3>
+      <h3>🔗 Strava</h3>
       <div id="stravaState" class="sub">Pas encore connecté.</div>
       <div class="actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn primary" type="button" id="stravaConnect">Connecter Strava</button></div>
     </section>
     <section class="card form">
-      <h3>Sauvegarde</h3>
+      <h3>💾 Sauvegarde</h3>
       <div class="actions"><button class="btn ghost" type="button" id="exportBtn">Exporter mes données</button><label class="btn ghost" style="display:inline-block;cursor:pointer">Importer un fichier<input type="file" id="importFile" accept="application/json" hidden></label><button class="btn danger" type="button" id="resetBtn">Revenir aux données de départ</button></div>
     </section>
   </main>
@@ -404,7 +407,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="knowledge.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
