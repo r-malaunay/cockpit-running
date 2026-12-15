@@ -231,7 +231,7 @@ function openRace(id) {
   const r = id ? races().find(x => x.id === id) : null;
   sheet = { kind: "race", id: r ? r.id : null };
   $("sheetTitle").textContent = r ? r.name : "➕ Nouvelle course";
-  const search = r ? "" : `<div class="searchbox"><label>Chercher une course<input type="text" id="raceQ" placeholder="Ex. semi marathon de Naples 2027" autocomplete="off"></label><div id="raceRes" class="results"></div><div class="chips" id="raceExt"></div><div class="two"><label>Ou colle le lien de la page de la course<input type="url" id="raceUrl" placeholder="https://"></label><div style="align-self:end"><button type="button" class="btn ghost" id="raceFill">Remplir</button></div></div></div>`;
+  const search = r ? "" : `<div class="searchbox"><label>Chercher sur Finishers et Miles Republic<input type="text" id="raceQ" placeholder="Ex. marathon de Paris" autocomplete="off"></label><div id="raceRes" class="results"></div><div class="chips" id="raceExt"></div><div class="two"><label>Ou colle le lien de la page de la course<input type="url" id="raceUrl" placeholder="https://"></label><div style="align-self:end"><button type="button" class="btn ghost" id="raceFill">Remplir</button></div></div></div>`;
   $("sheetBody").innerHTML = search + RF.map(([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + (r && r.link ? `<button type="button" class="btn ghost" id="raceRefresh">Relire la page de la course (dates, inscriptions)</button>` : "") + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
   showSheet(!!r);
   if (r && wxSoon(r)) {
@@ -255,7 +255,7 @@ async function raceSearch(q) {
   try {
     const r = await api("/search?q=" + encodeURIComponent(q)); if (seq !== qSeq) return;
     const res = (r.body && r.body.results) || [];
-    box.innerHTML = res.length ? res.map(x => `<button type="button" class="res" data-fill="${esc(x.url)}"><b>${esc(x.title || x.url)}</b><span>${esc(x.host)}</span></button>`).join("") : `<div class="sub">${r.body && r.body.blocked ? "Aucun moteur de recherche n'a répondu." : "Aucun résultat."} Essaie les boutons ci dessous, puis colle le lien.${r.body && r.body.tried ? `<br><small>Diagnostic : ${esc(r.body.tried.join(" · "))}</small>` : `<br><small>Diagnostic : ancien code serveur</small>`}</div>`;
+    box.innerHTML = res.length ? res.map(x => `<button type="button" class="res" data-fill="${esc(x.url)}"><b>${esc(x.title || x.url)}</b><span>${esc(x.host)}</span></button>`).join("") : `<div class="sub">${r.body && r.body.blocked ? "Aucun moteur de recherche n'a répondu." : "Course introuvable sur Finishers et Miles Republic."} Remplis la fiche à la main ci dessous, ou colle le lien de la page officielle.${r.body && r.body.tried ? `<br><small>Diagnostic : ${esc(r.body.tried.join(" · "))}</small>` : `<br><small>Diagnostic : ancien code serveur</small>`}</div>`;
   } catch (e) { if (seq === qSeq) box.innerHTML = `<div class="sub">${e.status === 404 ? "Ton serveur n'a pas encore la recherche : recolle le nouveau code du serveur dans Cloudflare." : "Recherche impossible pour le moment."}</div>`; }
 }
 async function fillFrom(url, onlyEmpty) {

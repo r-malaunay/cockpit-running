@@ -254,13 +254,14 @@ async function brave(q, key) {
 }
 
 async function searchRaces(q, env) {
-  const queries = [q + " course inscription", q + " site:finishers.com OR site:milesrepublic.com"];
+  // Uniquement les fiches course de Finishers et Miles Republic : le reste se saisit à la main
+  const queries = [q + " site:finishers.com", q + " site:milesrepublic.com"];
   const tried = []; let found = [];
   const order = (env && env.BRAVE_KEY ? [["brave", s => brave(s, env.BRAVE_KEY)]] : []).concat(Object.entries(ENGINES));
   for (const [name, fn] of order) {
     try {
       const rs = await Promise.all(queries.map(s => fn(s)));
-      const out = rs.flatMap(x => x.out); tried.push(name + ":" + rs.map(x => x.status).join("/") + ":" + out.length);
+      const out = rs.flatMap(x => x.out).filter(x => /(^|\.)(finishers\.com|milesrepublic\.com)\//.test(x.url.replace(/^https?:\/\//, "")) && !/\/(blog|magazine|actualites?|news|articles?|guide|tag|search|recherche)\b/i.test(x.url)); tried.push(name + ":" + rs.map(x => x.status).join("/") + ":" + out.length);
       if (out.length) { found = out; break; }
     } catch (e) { tried.push(name + ":erreur"); }
   }
@@ -272,8 +273,10 @@ async function searchRaces(q, env) {
     const known = RACE_SITES.some(s => host.endsWith(s));
     results.push({ url: r.url, title: r.title.replace(/\s*[|·-]\s*(Finishers|Miles Republic|Ahotu).*$/i, ""), host, known });
   }
-  results.sort((x, y) => (y.known ? 1 : 0) - (x.known ? 1 : 0));
-  return { results: results.slice(0, 8), blocked: !results.length, tried };
+  // Les vraies fiches course d'abord (adresse en /course/ ou /event/)
+  const score = r => (/\/(course|courses|event|events|evenement)\//i.test(r.url) ? 2 : 0) + (r.host.includes("finishers") ? 1 : 0);
+  results.sort((x, y) => score(y) - score(x));
+  return { results: results.slice(0, 10), blocked: !found.length && tried.every(t => /:0$|erreur/.test(t)), tried };
 }
 
 const MONTHS = { janvier: 1, fevrier: 2, février: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, août: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12, décembre: 12,
