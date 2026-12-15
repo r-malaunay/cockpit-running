@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cockpit Running</title>
+<title>RunHub</title>
 <meta name="theme-color" content="#FF5F2E">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -18,7 +18,7 @@
   --bg:#F2F2F7;--surface:#fff;--sunk:#F2F2F7;--ink:#1C1C1E;--muted:#6E6E73;--faint:#AEAEB2;--line:rgba(60,60,67,.12);
   --accent:#FF5F2E;--accent-soft:rgba(255,95,46,.12);--ok:#30A46C;--ok-soft:rgba(48,164,108,.13);
   --wait:#E59A00;--wait-soft:rgba(229,154,0,.15);--todo:#0A84FF;--todo-soft:rgba(10,132,255,.12);
-  --idea:#8E8E93;--idea-soft:rgba(142,142,147,.14);--danger:#FF3B30;
+  --idea:#8E8E93;--idea-soft:rgba(142,142,147,.14);--purple:#AF52DE;--purple-soft:rgba(175,82,222,.13);--danger:#FF3B30;
   --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);--pop:0 12px 40px rgba(0,0,0,.18);
   --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
   --fd:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif;
@@ -28,7 +28,7 @@
   --bg:#000;--surface:#1C1C1E;--sunk:#2C2C2E;--ink:#F5F5F7;--muted:#98989D;--faint:#636366;--line:rgba(255,255,255,.1);
   --accent:#FF7A50;--accent-soft:rgba(255,122,80,.18);--ok:#3CC47F;--ok-soft:rgba(60,196,127,.18);
   --wait:#FFB83D;--wait-soft:rgba(255,184,61,.18);--todo:#409CFF;--todo-soft:rgba(64,156,255,.18);
-  --idea:#98989D;--idea-soft:rgba(152,152,157,.18);--shadow:0 0 0 1px rgba(255,255,255,.06);--pop:0 12px 40px rgba(0,0,0,.6);color-scheme:dark}}
+  --idea:#98989D;--idea-soft:rgba(152,152,157,.18);--purple:#BF5AF2;--purple-soft:rgba(191,90,242,.2);--shadow:0 0 0 1px rgba(255,255,255,.06);--pop:0 12px 40px rgba(0,0,0,.6);color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f);-webkit-font-smoothing:antialiased;overflow-x:clip}
@@ -94,7 +94,20 @@ h3{font-family:var(--fd);font-size:17px;font-weight:650;margin:0}
 .month-h{font-family:var(--fd);font-weight:650;font-size:15px;text-transform:capitalize;margin:14px 6px 4px;color:var(--muted)}
 .pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap;margin-top:3px}
 .st-inscrit{color:var(--ok);background:var(--ok-soft)}.st-attente{color:var(--wait);background:var(--wait-soft)}
-.st-a_inscrire{color:var(--todo);background:var(--todo-soft)}.st-idee{color:var(--idea);background:var(--idea-soft)}
+.st-a_inscrire{color:var(--todo);background:var(--todo-soft)}.st-idee{color:var(--purple);background:var(--purple-soft)}
+.st-avenir{color:var(--ink);background:var(--sunk)}.st-passees{color:var(--muted);background:var(--sunk)}
+.chip .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:currentColor;vertical-align:0}
+.chip .dot.st-avenir{background:var(--ink)}.chip .dot.st-inscrit{background:var(--ok)}.chip .dot.st-attente{background:var(--wait)}.chip .dot.st-a_inscrire{background:var(--todo)}.chip .dot.st-idee{background:var(--purple)}.chip .dot.st-passees,.chip .dot.st-abandonne{background:var(--faint)}
+.chip .n{font-variant-numeric:tabular-nums;opacity:.6;margin-left:2px}
+.chip.muted{opacity:.6}
+a.chip{text-decoration:none;color:var(--ink)}
+.row{border-left:4px solid transparent;padding-left:8px}
+.row-inscrit{border-left-color:var(--ok)}.row-attente{border-left-color:var(--wait)}.row-a_inscrire{border-left-color:var(--todo)}.row-idee{border-left-color:var(--purple)}.row-abandonne{border-left-color:var(--faint);opacity:.6}
+.searchbox{display:grid;gap:8px;background:var(--sunk);border-radius:14px;padding:12px}
+.searchbox input{background:var(--surface)}
+.results{display:grid;gap:4px}
+.res{display:grid;text-align:left;border:0;background:var(--surface);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow)}
+.res b{font-size:14px}.res span{font-size:12px;color:var(--muted)}
 .st-abandonne{color:var(--idea);background:var(--idea-soft);text-decoration:line-through}
 .lv{display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;margin:0 2px 2px 0}
 .lv-ok{color:var(--ok);background:var(--ok-soft)}.lv-warn{color:var(--wait);background:var(--wait-soft)}.lv-bad{color:var(--danger);background:rgba(255,59,48,.12)}
@@ -177,7 +190,7 @@ dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
 <body>
 <div class="wrap">
   <header class="top">
-    <div><h1>Cockpit Running</h1><div class="sub" id="subtitle">Tes courses et ton plan, même hors connexion.</div></div>
+    <div><h1>RunHub</h1><div class="sub" id="subtitle">Tes courses et ton plan, même hors connexion.</div></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="sync" id="sync"><i></i><span>Local</span></span>
       <button class="btn primary" id="addRace" type="button">Ajouter une course</button>
@@ -202,7 +215,7 @@ dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
   </main>
 
   <main class="view" id="v-plan" hidden>
-    <div class="sec-h" style="margin-bottom:0"><select id="planSel" style="max-width:420px"></select><button class="btn ghost" type="button" id="newPlanBtn">Nouveau plan</button></div>
+    <div class="sec-h" style="margin-bottom:0"><select id="planSel" style="max-width:420px"></select><div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="editPlanBtn">Modifier ou supprimer</button><button class="btn ghost" type="button" id="newPlanBtn">Nouveau plan</button></div></div>
     <div id="planTop"></div>
     <section class="card"><div class="sec-h"><h3>Les semaines</h3><span class="sub">Clique sur une semaine pour voir ou modifier son programme</span></div><div id="planWeeks"></div></section>
   </main>
@@ -235,6 +248,8 @@ dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
         <label>Course objectif<select id="gRace"></select></label>
         <div class="three"><label>Type<select id="gType"><option value="trail">Trail ou ultra</option><option value="marathon">Marathon</option><option value="semi">Semi</option></select></label><label>Km actuels / sem.<input type="number" id="gNow" value="40"></label><label>Pic km / sem.<input type="number" id="gPeak" value="60"></label></div>
         <div class="two"><label>Début du plan<input type="date" id="gStart"></label><label>Sortie la plus longue (h)<input type="number" id="gLong" step="0.5" value="4.5"></label></div>
+        <label>Objectif<select id="gGoal"><option value="finisher">Juste finir, en profitant</option><option value="chrono">Faire un chrono</option></select></label>
+        <div class="two" id="gAmbRow" hidden><label>Ambition<select id="gAmb"><option value="prudent">Prudent (3 % plus lent que ta forme)</option><option value="realiste" selected>Réaliste (ta forme actuelle)</option><option value="ambitieux">Ambitieux (3 % plus rapide)</option></select></label><label>Ou un temps cible précis<input type="text" id="gTarget" placeholder="Ex. 1:55:00" inputmode="numeric"></label></div>
         <label>Vélo<select id="gBike"><option value="none">Pas de vélo</option><option value="one">1 sortie vélo en plus par semaine</option><option value="swap">Remplacer 1 footing par du vélo (genou, récupération)</option></select></label>
         <div class="result" id="gOut"></div>
         <button class="btn primary" type="button" id="gSave">Créer ce plan</button>
@@ -277,7 +292,7 @@ dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="knowledge.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

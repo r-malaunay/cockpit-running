@@ -55,6 +55,16 @@ export default {
         const r = await stravaGet(env, "/api/v3/athlete");
         return json(r.body, r.status, cors);
       }
+      if (url.pathname === "/search") {
+        const q = (url.searchParams.get("q") || "").trim().slice(0, 120);
+        if (q.length < 3) return json({ results: [] }, 200, cors);
+        return json(await searchRaces(q), 200, cors);
+      }
+      if (url.pathname === "/event") {
+        const target = url.searchParams.get("url") || "";
+        if (!/^https?:\/\//i.test(target)) return json({ error: "bad_url" }, 400, cors);
+        return json(await readEvent(target), 200, cors);
+      }
       if (url.pathname === "/strava/disconnect" && req.method === "POST") {
         await env.STORE.delete("strava");
         return json({ ok: true }, 200, cors);
@@ -165,4 +175,103 @@ async function stravaGet(env, path) {
   const r = await fetch(STRAVA + path, { headers: { Authorization: "Bearer " + token } });
   const body = await r.json().catch(() => ({ error: "bad_strava_response" }));
   return { status: r.status, body };
+}
+
+/* ---------- Recherche de courses ----------
+   Aucun site de courses ne propose d'API publique : on interroge la version légère de DuckDuckGo,
+   limitée aux sites de référence, puis on lit la page de la course choisie. Si un site change ou
+   bloque, la recherche renvoie simplement une liste vide et l'appli propose ses boutons de secours. */
+const RACE_SITES = ["finishers.com", "milesrepublic.com", "ahotu.fr", "ahotu.com", "jogging-plus.com", "klikego.com", "protiming.fr", "njuko.net", "kmtrail.com", "u-trail.com"];
+const UA = { "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "Accept-Language": "fr-FR,fr;q=0.9,en;q=0.6" };
+
+function decodeEntities(t) {
+  return String(t || "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n));
+}
+const stripTags = t => decodeEntities(String(t || "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim();
+
+async function ddg(query) {
+  try {
+    const r = await fetch("https://lite.duckduckgo.com/lite/?q=" + encodeURIComponent(query) + "&kl=fr-fr", { headers: UA });
+    if (!r.ok) return [];
+    const html = await r.text();
+    const out = [];
+    const re = /<a[^>]+href="([^"]+)"[^>]*class=['"]result-link['"][^>]*>([\s\S]*?)<\/a>|<a[^>]*class=['"]result-link['"][^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+    let m;
+    while ((m = re.exec(html)) && out.length < 15) {
+      let href = decodeEntities(m[1] || m[3]); const title = stripTags(m[2] || m[4]);
+      const u = href.match(/[?&]uddg=([^&]+)/); if (u) href = decodeURIComponent(u[1]);
+      if (href.startsWith("//")) href = "https:" + href;
+      if (/^https?:\/\//.test(href) && !/duckduckgo\.com/.test(href)) out.push({ url: href, title });
+    }
+    return out;
+  } catch (e) { return []; }
+}
+
+async function searchRaces(q) {
+  const sites = RACE_SITES.slice(0, 4).map(s => "site:" + s).join(" OR ");
+  const [a, b] = await Promise.all([ddg(q + " " + sites), ddg(q + " course inscription")]);
+  const seen = new Set(), results = [];
+  for (const r of a.concat(b)) {
+    let host = ""; try { host = new URL(r.url).hostname.replace(/^www\./, ""); } catch (e) { continue; }
+    const key = r.url.split("#")[0];
+    if (seen.has(key)) continue; seen.add(key);
+    const known = RACE_SITES.some(s => host.endsWith(s));
+    results.push({ url: r.url, title: r.title.replace(/\s*[|·-]\s*(Finishers|Miles Republic|Ahotu).*$/i, ""), host, known });
+  }
+  results.sort((x, y) => (y.known ? 1 : 0) - (x.known ? 1 : 0));
+  return { results: results.slice(0, 8), blocked: !a.length && !b.length };
+}
+
+const MONTHS = { janvier: 1, fevrier: 2, février: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, août: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12, décembre: 12,
+  january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
+const pad = n => String(n).padStart(2, "0");
+function frDate(txt) {
+  let m = txt.match(/(\d{1,2})(?:er)?\s+(janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre|january|february|march|april|may|june|july|august|september|october|november|december)\s+(20\d\d)/i);
+  if (m) return m[3] + "-" + pad(MONTHS[m[2].toLowerCase()]) + "-" + pad(m[1]);
+  m = txt.match(/(\d{1,2})[\/.](\d{1,2})[\/.](20\d\d)/);
+  if (m) return m[3] + "-" + pad(m[2]) + "-" + pad(m[1]);
+  return "";
+}
+function findTime(txt) { const m = txt.match(/(?:à|a|at)\s*(\d{1,2})\s*[h:]\s*(\d{2})?/i); return m ? pad(m[1]) + ":" + (m[2] || "00") : ""; }
+
+async function readEvent(target) {
+  let html = "";
+  try {
+    const r = await fetch(target, { headers: UA, redirect: "follow" });
+    if (!r.ok) return { error: "fetch_" + r.status };
+    html = (await r.text()).slice(0, 1500000);
+  } catch (e) { return { error: "fetch_failed" }; }
+  const out = { link: target };
+  // Données structurées schema.org
+  const blocks = [...html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]);
+  const events = [];
+  const walk = o => { if (!o || typeof o !== "object") return; if (Array.isArray(o)) return o.forEach(walk); const t = [].concat(o["@type"] || []).join(" "); if (/Event/i.test(t)) events.push(o); if (o["@graph"]) walk(o["@graph"]); };
+  blocks.forEach(b => { try { walk(JSON.parse(b.trim())); } catch (e) { } });
+  const ev = events[0];
+  if (ev) {
+    out.name = stripTags(ev.name);
+    if (ev.startDate) out.date = String(ev.startDate).slice(0, 10);
+    const loc = [].concat(ev.location || [])[0];
+    if (loc) { const ad = loc.address || {}; out.place = stripTags(typeof ad === "string" ? ad : [ad.addressLocality, ad.addressRegion ? "(" + ad.addressRegion + ")" : "", ad.addressCountry && ad.addressCountry !== "FR" && ad.addressCountry !== "France" ? (ad.addressCountry.name || ad.addressCountry) : ""].filter(Boolean).join(" ")) || stripTags(loc.name); }
+    const off = [].concat(ev.offers || [])[0];
+    if (off && off.price) out.price = off.price + " " + (off.priceCurrency || "€");
+    if (off && off.validFrom) { out.regOpen = String(off.validFrom).slice(0, 16); }
+  }
+  const meta = n => { const m = html.match(new RegExp('<meta[^>]+(?:property|name)=["\']' + n + '["\'][^>]+content=["\']([^"\']+)', "i")); return m ? decodeEntities(m[1]) : ""; };
+  if (!out.name) out.name = (meta("og:title") || stripTags((html.match(/<title>([\s\S]*?)<\/title>/i) || [])[1])).replace(/\s*[|·-]\s*(Finishers|Miles Republic|Ahotu).*$/i, "");
+  const text = stripTags(html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ")).slice(0, 200000);
+  if (!out.date) out.date = frDate(meta("og:description") + " " + text.slice(0, 4000));
+  // Distances et dénivelé
+  const kms = [...new Set([...text.matchAll(/(\d{1,3}(?:[.,]\d{1,3})?)\s?km\b/gi)].map(m => m[1].replace(".", ",")))].filter(k => { const v = parseFloat(k.replace(",", ".")); return v >= 3 && v <= 250; }).slice(0, 4);
+  if (kms.length) out.distance = kms.map(k => k + " km").join(" / ");
+  const dp = text.match(/(\d[\d\s.]{0,5}\d|\d)\s?m\s?(?:de\s)?(?:D\+|dénivelé positif|d\+)/i);
+  if (dp) out.dplus = dp[1].replace(/[\s.]/g, "");
+  // Ouverture des inscriptions
+  const reg = text.match(/(ouverture des inscriptions|inscriptions?\s+(?:ouvrent|ouvriront|seront ouvertes|ouvertes? (?:à partir )?d[uè]s?|ouvertes? le)|registration opens?)[^.]{0,120}/i);
+  if (reg) {
+    out.reg = reg[0].slice(0, 160);
+    const d = frDate(reg[0]); if (d && !out.regOpen) out.regOpen = d + "T" + (findTime(reg[0]) || "09:00");
+  }
+  if (/complet|sold out|liste d'attente/i.test(text.slice(0, 30000)) && !out.reg) out.reg = "Page indiquant complet ou liste d'attente : à vérifier";
+  return out;
 }

@@ -91,6 +91,21 @@ window.KNOWLEDGE = {
       ]
     },
     {
+      id: "allures", title: "Objectif finisher ou chrono, et allures",
+      intro: "Le générateur calcule tes allures à partir d'un temps cible, ou de tes meilleures sorties Strava des 90 derniers jours (formule de Riegel). Les repères ci dessous viennent des méthodes les plus utilisées et de la recherche sur l'endurance.",
+      body: [
+        ["80 % facile", "Les coureurs d'endurance qui progressent font environ 80 % de leur volume à faible intensité et 20 % en intensité (travaux de Stephen Seiler sur l'entraînement polarisé). Le piège classique : courir ses footings trop vite."],
+        ["Footing", "Environ 12 à 22 % plus lent que l'allure marathon. Tu dois pouvoir parler en phrases complètes."],
+        ["Sortie longue", "8 à 18 % plus lente que l'allure marathon. En préparation chrono, on y ajoute en fin de plan des blocs à allure course."],
+        ["Seuil", "Proche de ton allure sur 15 km, ou de ce que tu tiendrais environ une heure à fond. Effort « confortablement difficile » (Daniels, allure T)."],
+        ["Fractionné court", "Allure 5 km (Daniels, allure I) : 3 à 5 min d'effort, récupération égale. Au plus 8 % du volume de la semaine."],
+        ["Finisher", "Une seule séance de qualité douce par semaine (fartlek, côtes), le reste en endurance. Le jour J, pars 5 % plus lentement que ton allure théorique."],
+        ["Chrono", "Une ou deux séances de qualité par semaine, des blocs à allure course dans les sorties longues, et un objectif à moins de 3 % de ta forme actuelle. Au delà de 5 %, c'est rarement atteint en un seul plan."],
+        ["Trail", "En trail, l'allure ne veut pas dire grand chose : on travaille au temps, au souffle et à la marche active en montée. Pour un chrono, on ajoute des côtes longues au seuil."],
+        ["Sources", "Daniels' Running Formula (J. Daniels) ; Advanced Marathoning (P. Pfitzinger) ; Seiler, « What is best practice for training intensity distribution », 2010 ; Stöggl et Sperlich, Frontiers in Physiology, 2015 ; Riegel, « Athletic records and human endurance », 1981."]
+      ]
+    },
+    {
       id: "chaussures", title: "Chaussures",
       body: [
         ["Ton profil", ""],
@@ -104,10 +119,37 @@ window.KNOWLEDGE = {
   ],
 
   // Modèles de séances pour le générateur, par type d'objectif et par phase.
+  // Variante « juste finir » : une seule séance de qualité douce, sorties longues en endurance, marche permise.
+  finisher: {
+    trail: {
+      "Base": { we: "Sortie longue de {long} en forêt, en marchant les montées raides", wk: "2 footings, 1 footing vallonné, 2 renfo" },
+      "Construction": { we: "Sortie longue de {long} avec du dénivelé, test nutrition et marche active en montée", wk: "2 footings, 1 séance de côtes courtes, 2 renfo" },
+      "Allégée": { we: "Sortie de {long} tranquille", wk: "2 footings courts, 1 renfo, vélo libre" },
+      "Pic": { we: "Samedi : sortie de {long} avec sac, gels et frontale. Dimanche : 1h de footing ou de marche rapide", wk: "2 footings, 1 footing vallonné, 2 renfo" },
+      "Affûtage": { we: "Sortie de {long} tranquille", wk: "2 footings, 1 renfo léger" },
+      "Course": { we: "Jour J : {race}", wk: "Mardi : 40 min facile. Jeudi : 30 min. Veille : repos" }
+    },
+    marathon: {
+      "Base": { we: "Sortie longue de {long} en endurance", wk: "2 footings, 1 fartlek de 6 × 1 min un peu plus vite, 1 renfo" },
+      "Construction": { we: "Sortie longue de {long} en endurance, test gels et ravitos", wk: "2 footings, 1 séance de côtes, 1 renfo" },
+      "Allégée": { we: "Sortie de {long} tranquille", wk: "2 footings courts, 1 renfo" },
+      "Pic": { we: "Sortie longue de {long} en endurance, avec la tenue du jour J", wk: "2 footings, 1 footing avec 3 × 10 min à allure marathon visée, 1 renfo" },
+      "Affûtage": { we: "Sortie de {long} facile", wk: "2 footings, 1 footing avec 2 × 5 min à allure marathon visée" },
+      "Course": { we: "Jour J : {race}", wk: "Mardi : 35 min facile. Jeudi : 25 min. Veille : repos" }
+    },
+    semi: {
+      "Base": { we: "Sortie longue de {long}", wk: "2 footings, 1 fartlek de 6 × 1 min un peu plus vite, 1 renfo" },
+      "Construction": { we: "Sortie longue de {long} en endurance", wk: "2 footings, 1 séance de côtes, 1 renfo" },
+      "Allégée": { we: "Sortie de {long} tranquille", wk: "2 footings courts" },
+      "Pic": { we: "Sortie longue de {long} dont 2 × 10 min à allure semi visée", wk: "2 footings, 1 fartlek de 8 × 1 min" },
+      "Affûtage": { we: "Sortie de {long} facile", wk: "2 footings, 1 footing avec 3 × 3 min à allure semi" },
+      "Course": { we: "Jour J : {race}", wk: "Mardi : 30 min facile. Jeudi : 20 min. Veille : repos" }
+    }
+  },
   templates: {
     trail: {
       "Base": { we: "Sortie longue de {long} en forêt, avec du dénivelé", wk: "2 footings, 1 séance de côtes courtes, 2 renfo" },
-      "Construction": { we: "Sortie longue de {long} avec du dénivelé, test nutrition", wk: "2 footings, 1 séance de côtes ou de piste, 2 renfo" },
+      "Construction": { we: "Sortie longue de {long} avec du dénivelé, test nutrition", wk: "2 footings, 1 séance de côtes longues (5 × 4 min au seuil en montée), 2 renfo" },
       "Allégée": { we: "Sortie de {long} tranquille", wk: "2 footings courts, 1 renfo, vélo libre" },
       "Pic": { we: "Samedi : sortie de {long} avec sac, gels et frontale. Dimanche : 1h de footing", wk: "2 footings, 1 séance de côtes, 2 renfo" },
       "Affûtage": { we: "Sortie de {long} tranquille", wk: "2 footings, 1 renfo léger" },

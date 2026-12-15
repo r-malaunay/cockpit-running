@@ -1,6 +1,6 @@
 {
-  "name": "Cockpit Running",
-  "short_name": "Cockpit",
+  "name": "RunHub",
+  "short_name": "RunHub",
   "description": "Courses, plans d'entraînement et Strava, même hors connexion.",
   "lang": "fr",
   "start_url": "./#courses",
