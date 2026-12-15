@@ -402,6 +402,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
         <label>Course objectif<select id="gRace"></select></label>
         <div class="three"><label>Type<select id="gType"><option value="trail">Trail ou ultra</option><option value="marathon">Marathon</option><option value="semi">Semi</option></select></label><label>Km actuels / sem. (facultatif)<input type="number" id="gNow" placeholder="Auto"></label><label>Pic km / sem. (facultatif)<input type="number" id="gPeak" placeholder="Auto"></label></div>
         <div class="two"><label>Début du plan (facultatif)<input type="date" id="gStart"></label><label>Sortie la plus longue, h (facultatif)<input type="number" id="gLong" step="0.5" placeholder="Auto"></label></div>
+        <label>Sorties running par semaine<select id="gRuns"><option value="">Auto</option><option value="2">2 sorties</option><option value="3">3 sorties</option><option value="4">4 sorties</option><option value="5">5 sorties</option><option value="6">6 sorties</option><option value="7">7 sorties</option></select></label>
         <label>Objectif<select id="gGoal"><option value="finisher">Juste finir, en profitant</option><option value="chrono">Faire un chrono</option></select></label>
         <div class="two" id="gAmbRow" hidden><label>Ambition<select id="gAmb"><option value="prudent">Prudent (3 % plus lent que ta forme)</option><option value="realiste" selected>Réaliste (ta forme actuelle)</option><option value="ambitieux">Ambitieux (3 % plus rapide)</option></select></label><label>Ou un temps cible précis<input type="text" id="gTarget" placeholder="Ex. 1:55:00" inputmode="numeric"></label></div>
         <label>Vélo<select id="gBike"><option value="none">Pas de vélo</option><option value="one">1 sortie vélo en plus par semaine</option><option value="swap">Remplacer 1 footing par du vélo (genou, récupération)</option></select></label>
@@ -446,7 +447,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="knowledge.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

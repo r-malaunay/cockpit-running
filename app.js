@@ -521,6 +521,29 @@ function autoVolumes(race, type, n, mode) {
   const why = peak < target ? `Le pic idéal pour cette course serait d'environ ${target} km, mais avec ${n} semaines et ton volume actuel, monter plus haut ferait grimper le risque de blessure.` : `Pic adapté à la course et au temps disponible.`;
   return { now, peak, longH, src: strava ? "moyenne Strava des 4 dernières semaines" : "valeur par défaut (synchronise Strava pour un calcul sur tes sorties)", why, target };
 }
+// Nombre de sorties par semaine : choisi, ou déduit de Strava (moyenne des 4 dernières semaines)
+function runsPerWeek() {
+  const v = +$("gRuns").value; if (v) return { n: v, auto: false };
+  let c = 0; for (let i = 1; i <= 4; i++) { const m = monday(today()); m.setDate(m.getDate() - 7 * i); c += weekRuns(iso(m)).length; }
+  const n = ACTS.at && c ? Math.min(6, Math.max(3, Math.round(c / 4))) : 4;
+  return { n, auto: true, src: ACTS.at && c ? "comme ces 4 dernières semaines sur Strava" : "par défaut" };
+}
+// Ajuste la semaine type pour tenir en n sorties, sortie longue du week end comprise
+const QUAL = /côte|piste|fartlek|seuil|allure|fractionn|footing avec|footing vallonné/i;
+function fitRuns(wk, n, phase) {
+  if (phase === "Course" || !wk) return wk;
+  const items = wk.split(/,\s*/), out = [];
+  const qual = items.filter(x => QUAL.test(x));
+  const plain = items.find(x => /^\d+ footings?( courts?)?$/i.test(x.trim()));
+  const short = plain && /court/i.test(plain);
+  let q = qual.slice(0, Math.max(0, n - 2) || (n >= 2 ? 1 : 0));
+  if (n <= 2) q = qual.slice(0, 1);
+  const f = Math.max(0, n - 1 - q.length);
+  if (f) out.push(f + " footing" + (f > 1 ? "s" : "") + (short ? " court" + (f > 1 ? "s" : "") : ""));
+  out.push(...q);
+  out.push(...items.filter(x => !QUAL.test(x) && x !== plain));
+  return out.join(", ");
+}
 function genWeeks() {
   const race = races().find(r => r.id === $("gRace").value); if (!race || !race.date) return null;
   const type = $("gType").value;
@@ -534,7 +557,8 @@ function genWeeks() {
   // Champs laissés vides : l'appli propose elle même les valeurs
   const A = autoVolumes(race, type, n, $("gGoal").value);
   const now = +$("gNow").value || A.now, peak = Math.max(+$("gPeak").value || A.peak, now), longH = +$("gLong").value || A.longH;
-  const auto = { start: autoStart, ideal, startDate: iso(start), now: !+$("gNow").value, peak: !+$("gPeak").value, longH: !+$("gLong").value, src: A.src, why: A.why };
+  const RW = runsPerWeek();
+  const auto = { runs: RW, start: autoStart, ideal, startDate: iso(start), now: !+$("gNow").value, peak: !+$("gPeak").value, longH: !+$("gLong").value, src: A.src, why: A.why };
   if (n < 4) return { err: "Il faut au moins 4 semaines avant la course." };
   if (n > 30) return { err: "Plus de 30 semaines : choisis une date de début plus proche." };
   const taper = type === "semi" ? 1 : type === "marathon" ? 2 : 2;
@@ -559,7 +583,7 @@ function genWeeks() {
     }
     const lh = Math.round(longh * 4) / 4; const longTxt = Math.floor(lh) + "h" + (lh % 1 ? String(Math.round(lh % 1 * 60)).padStart(2, "0") : "");
     const tp = T[phase];
-    weeks.push({ id: "w" + String(i + 1).padStart(2, "0"), label: "S" + (i + 1), start: iso(s), phase, km, weekend: tp.we.replace("{long}", longTxt).replace("{race}", race.name), week: tp.wk, paces });
+    weeks.push({ id: "w" + String(i + 1).padStart(2, "0"), label: "S" + (i + 1), start: iso(s), phase, km, weekend: tp.we.replace("{long}", longTxt).replace("{race}", race.name), week: fitRuns(tp.wk, RW.n, phase), runs: RW.n, paces });
   }
   // Jugement des autres courses du calendrier, et adaptation des semaines concernées.
   const notes = [];
@@ -606,8 +630,9 @@ function renderGen() {
   const P0 = g.weeks[0].paces, V = g.vol, AU = g.auto;
   const hfmt = h => Math.floor(h) + "h" + (h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, "0") : "");
   ["gNow", "gPeak", "gLong"].forEach((id, i) => { $(id).placeholder = "Auto : " + [V.now + " km", V.peak + " km", hfmt(V.longH)][i]; });
+  $("gRuns").options[0].textContent = "Auto : " + AU.runs.n + " par semaine";
   $("gStart").title = AU.start ? "Auto : " + fmtD(AU.startDate) : "";
-  const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>🤖 Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Pic à ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}.` : ""}</div>` : "";
+  const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>🤖 Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Pic à ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}. ` : ""}${AU.runs.auto ? `${AU.runs.n} sorties par semaine, ${esc(AU.runs.src)}.` : ""}</div>` : "";
   $("gOut").innerHTML = `<div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${gl}${P0 ? `<div class="sub" style="margin-top:6px">${esc(P0)}</div>` : ""}${autoTxt}</div><div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>${g.notes.length ? `<div style="margin-top:10px;display:grid;gap:8px"><b style="font-size:13px">🏅 Les autres courses de ton calendrier</b>${g.notes.map(j => `<div style="font-size:13px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.week)} · ${esc(j.label)}</strong><br><span class="sub">${esc(j.tip)}</span></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">Aucune autre course pendant ce plan.</div>`}`;
 }
 $("gSave").onclick = () => {
@@ -629,7 +654,7 @@ function markPreset() {
 $("pcRange").addEventListener("input", () => { $("pcDist").value = PRESETS[+$("pcRange").value]; markPreset(); renderPaceCalc(); });
 $("pcDist").addEventListener("input", markPreset);
 markPreset();
-["gRace", "gType", "gNow", "gPeak", "gStart", "gLong", "gBike", "gGoal", "gAmb", "gTarget"].forEach(id => $(id).addEventListener("input", renderGen));
+["gRace", "gType", "gNow", "gPeak", "gStart", "gLong", "gBike", "gGoal", "gAmb", "gTarget", "gRuns"].forEach(id => $(id).addEventListener("input", renderGen));
 $("gRace").addEventListener("change", () => { const r = races().find(x => x.id === $("gRace").value); if (r && raceKm(r)) { $("gType").value = objType({ race: r.id }); renderGen(); } });
 
 /* ---------- Guide ---------- */
