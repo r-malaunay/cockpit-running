@@ -301,6 +301,29 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .st-idee{color:var(--muted);background:var(--sunk)}
 .st-abandonne{color:var(--faint);background:var(--sunk)}
 .chip .dot.st-inscrit{background:var(--ink)}.chip .dot.st-attente{background:#E8590C}.chip .dot.st-a_inscrire{background:var(--accent)}.chip .dot.st-idee{background:var(--faint);box-shadow:inset 0 0 0 2px var(--muted)}
+/* Fil conducteur des semaines du plan */
+#planWeeks{position:relative}
+.wrow.tl,.tl-cap{position:relative;margin-left:30px}
+.wrow.tl::before,.tl-cap::before{content:"";position:absolute;left:-19px;top:0;bottom:0;width:3px;background:var(--line);border-radius:2px}
+.wrow.tl-past::before,.tl-start::before{background:var(--accent)}
+.wrow.tl-cur::before{background:linear-gradient(var(--accent) 50%,var(--line) 50%)}
+.tl-start::before{top:50%}.tl-finish::before{bottom:50%}
+.wrow.tl::after,.tl-cap::after{content:"";position:absolute;left:-25px;top:22px;width:15px;height:15px;border-radius:50%;background:var(--surface);box-shadow:inset 0 0 0 3px var(--line)}
+.wrow.tl-past::after{background:var(--accent);box-shadow:none;width:11px;height:11px;left:-23px;top:15px}
+.wrow.tl-cur::after{left:-28px;top:19px;width:21px;height:21px;background:var(--accent);box-shadow:0 0 0 5px var(--accent-soft)}
+.tl-cap::after{top:50%;transform:translateY(-50%)}
+.tl-start::after{background:var(--accent);box-shadow:none}
+.tl-finish::after{background:var(--ink);box-shadow:0 0 0 4px var(--sunk)}
+.tl-cap{font-size:13px;color:var(--muted);padding:10px 8px}
+.tl-cap b{color:var(--ink)}
+.wrow.mini{display:flex;justify-content:space-between;gap:10px;padding:6px 8px;font-size:13px;color:var(--muted)}
+.wrow.mini b{color:var(--ink);font-weight:600}
+.wrow.mini .mini-r{white-space:nowrap;font-variant-numeric:tabular-nums}
+.wrow.mini+.wrow,.wrow+.wrow.mini{box-shadow:none}
+.wrow.tl-past.mini:hover{background:var(--sunk)}
+@media (prefers-reduced-motion:no-preference){.wrow.tl-cur::after{animation:pulse 2s ease-in-out infinite}}
+@media (max-width:620px){.wrow.tl,.tl-cap{margin-left:24px}.wrow.tl{grid-template-columns:44px minmax(0,1fr) 62px;gap:8px}.wrow .ses{font-size:13px}}
+@keyframes pulse{50%{box-shadow:0 0 0 9px var(--accent-soft)}}
 </style>
 </head>
 <body>
@@ -423,7 +446,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=17"></script>
-<script src="app.js?v=17"></script>
+<script src="knowledge.js?v=18"></script>
+<script src="app.js?v=18"></script>
 </body>
 </html>
