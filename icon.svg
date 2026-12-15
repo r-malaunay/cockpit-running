@@ -1,14 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="#FFFFFF"/>
-  <g transform="translate(2 8)" fill="none" stroke-width="34">
-    <path d="M104 84 V230 M104 101 H140 A38 38 0 0 1 140 177 H104 M140 177 L190 230" stroke="#1C1C1E"/>
-    <path d="M226 130 V184 A38 38 0 0 0 280 218.4" stroke="#1C1C1E"/>
-    <path d="M312 130 V239 M312 188 A42 42 0 0 1 396 188 V239" stroke="#1C1C1E"/>
-    <path d="M104 254 V400 M178 254 V400 M104 328 H178" stroke="#FF9000"/>
-    <path d="M226 300 V354 A38 38 0 0 0 280 388.4" stroke="#FF9000"/>
-    <path d="M312 254 V409" stroke="#FF9000"/>
-    <circle cx="360" cy="352" r="60" fill="#FF9000" stroke="none"/>
-    <circle cx="360" cy="352" r="28" stroke="#FFFFFF" stroke-width="10"/>
-    <circle cx="380" cy="332" r="10" fill="#FFFFFF" stroke="#FF9000" stroke-width="5"/>
+  <g transform="translate(-16 14)" fill="none" stroke-width="34">
+    <g stroke="#1C1C1E">
+      <path d="M104 84 V230 M104 101 H140 A38 38 0 0 1 140 177 H104 M140 177 L190 230"/>
+      <path d="M226 130 V184 A38 38 0 0 0 302 184 V130 M302 170 V230"/>
+      <path d="M350 130 V230 M350 188 A42 42 0 0 1 434 188 V230"/>
+    </g>
+    <g stroke="#FF9000">
+      <path d="M104 254 V400 M178 254 V400 M104 328 H178"/>
+      <path d="M226 300 V354 A38 38 0 0 0 302 354 V300 M302 340 V400"/>
+      <path d="M350 254 V400"/>
+    </g>
+    <circle cx="398" cy="352" r="60" fill="#FF9000" stroke="none"/>
+    <circle cx="398" cy="352" r="28" stroke="#FFFFFF" stroke-width="10"/>
+    <circle cx="418" cy="332" r="10" fill="#FFFFFF" stroke="#FF9000" stroke-width="5"/>
   </g>
 </svg>
