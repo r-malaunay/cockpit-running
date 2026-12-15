@@ -94,10 +94,12 @@ const slimAct = a => ({ id: String(a.id), name: a.name, type: a.sport_type || a.
 /* Wall of Fame : historique complet des sorties marquantes (courses, longues, gros dénivelé) */
 const isRunT = a => a.type === "Run" || a.type === "TrailRun" || a.type === "VirtualRun";
 const notable = a => isRunT(a) && (a.race || a.km >= 15 || a.dplus >= 700);
-function mergeFame(list) { const m = new Map((ACTS.fame || []).map(a => [a.id, a])); list.filter(notable).forEach(a => m.set(a.id, a)); ACTS.fame = [...m.values()]; }
+// On garde toutes les sorties de 4,9 km et plus : il faut les 5 km et 10 km anciens pour les records
+const keepFame = a => isRunT(a) && a.km >= 4.9;
+function mergeFame(list) { const m = new Map((ACTS.fame || []).map(a => [a.id, a])); list.filter(keepFame).forEach(a => m.set(a.id, a)); ACTS.fame = [...m.values()]; }
 async function buildFame() {
   if (!hasServer()) { toast("Configure d'abord ton serveur dans Réglages."); return; }
-  toast("Je remonte tout ton historique Strava…");
+  toast("Je remonte tout ton historique Strava pour le Wall of Fame…");
   let page = 1, all = [];
   try {
     while (page <= 40) { const r = await api(`/strava/activities?after=0&page=${page}`); const arr = Array.isArray(r.body) ? r.body : []; all = all.concat(arr.map(slimAct)); if (arr.length < 100) break; page++; }
@@ -126,6 +128,7 @@ async function syncStrava(manual) {
     ACTS.list = [...map.values()].filter(a => new Date(a.date).getTime() >= limit).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     try { const ath = await api("/strava/athlete"); ACTS.shoes = (ath.body.shoes || []).map(s => ({ id: s.id, name: s.name, km: (s.distance || 0) / 1000, retired: !!s.retired })); } catch (e) { /* les chaussures sont un bonus */ }
     ACTS.at = Date.now(); save(K.acts, ACTS);
+    if (!ACTS.fameAt && !manual) setTimeout(buildFame, 1500);
     if (manual) toast(got.length ? got.length + " sortie(s) mise(s) à jour." : "Rien de nouveau sur Strava.");
     render();
   } catch (e) { if (manual) toast("Strava ne répond pas pour le moment."); }
@@ -478,8 +481,8 @@ async function fetchBest(list) {
   beBusy = false; if (n) { save(K.acts, ACTS); renderFame(); }
 }
 function renderFame() {
-  const pool0 = [...new Map([...(ACTS.fame || []), ...runs().filter(notable)].map(a => [a.id, a])).values()];
-  const all0 = [...new Map([...pool0, ...runs()].map(a => [a.id, a])).values()];
+  const all0 = [...new Map([...(ACTS.fame || []), ...runs()].map(a => [a.id, a])).values()];
+  const pool0 = all0.filter(notable);
   // Filtre par année : « Tout » ou une année précise
   const years = [...new Set(all0.map(a => String(a.date).slice(0, 4)))].filter(Boolean).sort().reverse();
   const Y = years.includes(UI.fameYear) ? UI.fameYear : "all";
