@@ -11,6 +11,6 @@
       <path d="M226 300 V354 A38 38 0 0 0 302 354 V300 M302 340 V400"/>
       <path d="M350 254 V400"/>
     </g>
-    <circle cx="398" cy="352" r="42" stroke="#FF9000" stroke-width="34"/><circle cx="440" cy="310" r="20" fill="#FFFFFF" stroke="#FF9000" stroke-width="7"/><circle cx="440" cy="310" r="8" fill="#FF9000"/>
+    <circle cx="398" cy="352" r="42" stroke="#FF9000" stroke-width="34"/><circle cx="428" cy="322" r="22" fill="#FFFFFF" stroke="#FF9000" stroke-width="7"/><circle cx="428" cy="322" r="9" fill="#FF9000"/>
   </g>
 </svg>
