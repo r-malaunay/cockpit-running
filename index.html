@@ -344,6 +344,29 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .fame .sec-h{flex-wrap:wrap;gap:10px}
 #fameYears{flex-wrap:wrap}
 @media (max-width:700px){#fameYears{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}#fameYears .chip{flex:none}}
+/* Carte du corps */
+:root{--body:#E3E5EA;--body-line:#C9CCD3}
+@media (prefers-color-scheme:dark){:root{--body:#3A3A3C;--body-line:#545458}}
+.bodymap{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:20px;align-items:start}
+.bm-fig{display:grid;gap:10px;justify-items:center;position:sticky;top:90px}
+.bodysvg{width:100%;max-width:260px;height:auto}
+.spot{cursor:pointer;outline:none}
+.spot .halo{fill:var(--accent);opacity:0;transition:opacity .15s}
+.spot .dot{fill:#fff;stroke:var(--accent);stroke-width:3;transition:r .15s}
+.spot:hover .halo,.spot:focus .halo{opacity:.25}
+.spot.on .halo{opacity:.35}.spot.on .dot{fill:var(--accent);stroke:#fff}
+@media (prefers-reduced-motion:no-preference){.spot.on .halo{animation:bm 1.6s ease-in-out infinite}}
+@keyframes bm{50%{opacity:.12}}
+.seg{display:inline-flex;background:var(--sunk);border-radius:10px;padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:8px;font:inherit;font-size:14px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.bm-panel h4{font-size:22px;margin:0}
+.bm-empty{display:grid;gap:6px;padding:24px;border-radius:18px;background:var(--sunk);color:var(--muted)}.bm-empty b{color:var(--ink);font-size:18px}
+.bm-tip{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);font-size:14px}
+.bm-avoid{background:rgba(232,89,12,.1)}
+.bm-chips{margin:16px 0 4px}
+.bm-rules{margin-top:12px}
+@media (max-width:760px){.bm-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bm-chips .chip{flex:none}.bodymap{grid-template-columns:1fr}.bm-fig{position:static}.bodysvg{max-width:220px}}
 </style>
 </head>
 <body>
@@ -468,7 +491,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=26"></script>
-<script src="app.js?v=26"></script>
+<script src="knowledge.js?v=28"></script>
+<script src="body.js?v=28"></script>
+<script src="app.js?v=28"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 // Garde l'appli disponible hors connexion. Change VERSION à chaque mise à jour des fichiers.
-const VERSION = "cr-v36";
-const SHELL = ["./", "index.html", "app.js", "knowledge.js", "seed.json", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
+const VERSION = "cr-v38";
+const SHELL = ["./", "index.html", "app.js", "knowledge.js", "body.js", "seed.json", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

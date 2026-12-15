@@ -2,6 +2,7 @@
 // Tout est ici en dur : rien n'est demandé à une IA, rien ne coûte de token.
 window.KNOWLEDGE = {
   guide: [
+    { id: "corps", title: "🧍 Douleurs et renfo", map: true, body: [] },
     {
       id: "seances", title: "🏃 Les séances types",
       body: [
@@ -25,46 +26,8 @@ window.KNOWLEDGE = {
         ["Le genou d'abord", "Une douleur qui revient pendant une sortie : on coupe et on allège la semaine."]
       ]
     },
-    {
-      id: "renfo", title: "🦵 Renfo genou (rotule)",
-      intro: "2 séances de 30 à 40 min par semaine. Mouvements lents et contrôlés, genou dans l'axe du pied. Une gêne légère est acceptable (2 sur 10 au maximum) si elle est revenue à la normale le lendemain matin.",
-      exercises: [
-        { fig: "squat", name: "Squat partiel", reps: "3 × 12", cue: "Fesses en arrière comme pour t'asseoir, descente jusqu'à 60° de flexion maximum, genoux au dessus des pieds." },
-        { fig: "fente", name: "Fente arrière", reps: "3 × 10 par jambe", cue: "Grand pas en arrière, le genou arrière descend vers le sol, le genou avant reste au dessus de la cheville." },
-        { fig: "marche", name: "Montée sur marche", reps: "3 × 10 par jambe", cue: "Pousse sur le talon du pied posé sur la marche, sans t'aider de la jambe arrière. Redescends lentement." },
-        { fig: "pont", name: "Pont fessier sur une jambe", reps: "3 × 12", cue: "Monte le bassin en serrant les fessiers, une jambe tendue dans l'alignement. Tiens 2 s en haut." },
-        { fig: "abduction", name: "Abduction couché", reps: "3 × 15 par jambe", cue: "Sur le côté, monte la jambe du dessus tendue, pointe de pied légèrement vers le bas. Possible avec un élastique." },
-        { fig: "gainage", name: "Gainage", reps: "3 × 45 s face et côtés", cue: "Sur les avant bras, corps bien aligné des épaules aux chevilles, ventre serré, sans creuser le dos." }
-      ],
-      body: [
-        ["Signe d'alerte", "Douleur sur le côté de la rotule quand tu restes assis genou plié : irritation de l'articulation rotule fémur. Jambe tendue régulièrement, glace, et retour progressif."],
-        ["Règle de la douleur", "Pendant et après la course ou le renfo, la douleur doit rester à 2 sur 10 au plus, et revenir à ton niveau habituel le lendemain matin. Au dessus, tu réduis la charge, tu n'arrêtes pas forcément tout (approche de La Clinique du Coureur)."],
-        ["Gérer la charge", "Quand le genou râle : courir moins long mais plus souvent, ralentir, éviter les descentes. Quand ça va mieux, tu remets d'abord la distance, puis la vitesse, puis les descentes."],
-        ["Cadence", "Augmenter un peu la cadence (5 à 10 % de pas en plus par minute) et courir plus « silencieux » réduit la charge sur l'avant du genou."],
-        ["Squat espagnol isométrique", "Exercice de kiné très utilisé pour la rotule : élastique solide derrière les genoux, accroché à un poteau, tu recules et tu descends en squat, tibias verticaux. Tiens 5 × 45 s. Il soulage souvent la douleur dans l'heure qui suit : utile avant une sortie quand le genou est sensible."],
-        ["Le repos seul ne suffit pas", "Le syndrome rotulien se règle surtout par le renforcement des cuisses, des hanches et du tronc, et une reprise progressive, pas par l'arrêt complet."],
-        ["Sources", "La Clinique du Coureur (Blaise Dubois et son équipe) : fiches « Douleur au genou » et « Stress mécanique » ; Major Mouvement (Xavier Dufour, kiné) : chaîne YouTube d'exercices et d'auto traitements ; Fullphysio pour le squat espagnol. À valider avec ton kiné si la douleur persiste."]
-      ]
-    },
-    {
-      id: "salle", title: "🏋️ Renfo en salle (Fitness Park)",
-      intro: "Deux séances à alterner, 40 à 50 min chacune, en plus ou à la place du renfo à la maison. Charges modérées : tu dois finir chaque série avec 2 ou 3 répétitions en réserve. Pas de renfo jambes lourd la veille d'une sortie longue ou d'une séance de piste.",
-      exercises: [
-        { fig: "presse", name: "Presse à cuisses (séance A)", reps: "3 × 10", cue: "Pieds largeur de hanches en milieu de plateau. Descends jusqu'à 90° de genou, pas plus bas, et ne verrouille pas les genoux en haut." },
-        { fig: "legcurl", name: "Leg curl assis (séance A)", reps: "3 × 12", cue: "Ischios : ramène le rouleau sous le siège en 1 s, remonte en 3 s. Ils protègent le genou et la course en descente." },
-        { fig: "abducteur", name: "Machine abducteurs (séance A)", reps: "3 × 15", cue: "Moyen fessier : ouvre les jambes en gardant le dos collé au dossier. C'est lui qui garde ton genou dans l'axe." },
-        { fig: "hipthrust", name: "Hip thrust (séance B)", reps: "3 × 10", cue: "Haut du dos sur le banc, barre ou machine sur les hanches. Monte jusqu'à l'alignement épaules, hanches, genoux et serre les fessiers 2 s." },
-        { fig: "legext", name: "Leg extension en amplitude réduite (séance B)", reps: "3 × 12, charge légère", cue: "Seulement de 90° à 45° de flexion, jamais jambe tendue en fin de course. À arrêter si la rotule tire." },
-        { fig: "mollets", name: "Mollets debout ou à la presse (séance B)", reps: "3 × 15", cue: "Montée rapide sur la pointe, descente lente sous le niveau de la marche. Essentiel pour l'ultra et les descentes." }
-      ],
-      body: [
-        ["Échauffement", "8 à 10 min de vélo ou d'elliptique, puis une série légère par machine."],
-        ["Gainage", "Fin de séance : planche 3 × 45 s, planche latérale 2 × 30 s par côté, ou machine abdominale."],
-        ["Cardio sans choc", "Vélo, elliptique ou tapis incliné à 10 à 15 % en marche rapide : parfait pour ajouter du volume sans taper le genou, ou préparer les côtes de l'EcoTrail."],
-        ["Pendant l'affûtage", "Dernière séance lourde 10 jours avant la course, puis seulement du gainage et de la mobilité."],
-        ["À éviter", ""]
-      ]
-    },
+    
+    
     {
       id: "nutrition", title: "🍌 Nutrition en course",
       body: [
@@ -75,17 +38,7 @@ window.KNOWLEDGE = {
         ["Règle d'or", "Rien de nouveau le jour de la course. Tout se teste en sortie longue."]
       ]
     },
-    {
-      id: "sante", title: "🤒 Malade, blessé, récupération",
-      body: [
-        ["Règle du cou", "Symptômes au dessus du cou (nez, gorge) sans fièvre : courir est en général possible, plus lentement. En dessous du cou (toux grasse, poitrine, courbatures, fièvre) : pas de course."],
-        ["Médicaments", "Pas d'ibuprofène avant ou pendant une longue course. Pas de décongestionnant à la pseudoéphédrine. En cas de doute : pharmacien ou médecin."],
-        ["Arrêt immédiat", "Douleur dans la poitrine, palpitations, vertiges, respiration qui siffle."],
-        ["Après un marathon", "Une semaine sans course ou presque, puis 2 semaines de footings courts."],
-        ["Après un ultra", "7 jours sans course, vélo très facile possible, puis 2 à 3 semaines de reprise progressive."],
-        ["Os ou tendon ?", "Une douleur précise sur l'os, présente au repos ou la nuit : consulter (risque de fracture de fatigue). Une douleur seulement en mouvement est plus souvent mécanique."]
-      ]
-    },
+    
     {
       id: "trail", title: "⛰️ Trail et ultra",
       body: [
