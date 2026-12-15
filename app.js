@@ -461,8 +461,14 @@ function bars(el, items, aria) {
 const chrono = a => (a.race && a.el) ? a.el : a.sec;
 const RECS = [["Marathon", 42, 43.3, "🏅"], ["Semi", 21, 21.8, "🥈"], ["10 km", 9.9, 10.6, "⚡"], ["5 km", 4.95, 5.35, "💨"]];
 function renderFame() {
-  const pool = [...new Map([...(ACTS.fame || []), ...runs().filter(notable)].map(a => [a.id, a])).values()];
-  const all = [...new Map([...pool, ...runs()].map(a => [a.id, a])).values()];
+  const pool0 = [...new Map([...(ACTS.fame || []), ...runs().filter(notable)].map(a => [a.id, a])).values()];
+  const all0 = [...new Map([...pool0, ...runs()].map(a => [a.id, a])).values()];
+  // Filtre par année : « Tout » ou une année précise
+  const years = [...new Set(all0.map(a => String(a.date).slice(0, 4)))].filter(Boolean).sort().reverse();
+  const Y = years.includes(UI.fameYear) ? UI.fameYear : "all";
+  $("fameYears").innerHTML = [["all", "Tout"], ...years.map(y => [y, y])].map(([k, l]) => `<button type="button" class="chip" data-fyear="${k}" aria-pressed="${Y === k}">${l}</button>`).join("");
+  const inY = a => Y === "all" || String(a.date).startsWith(Y);
+  const pool = pool0.filter(inY), all = all0.filter(inY);
   const favs = new Set(DATA.fav || []);
   const card = (a, big, extra) => { const d = pd(a.date); return `<div class="fame-it"><a href="https://www.strava.com/activities/${esc(a.id)}" target="_blank" rel="noopener"><b>${esc(a.name)}</b></a><span>${d ? d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() : ""} · ${a.km.toFixed(1).replace(".", ",")} km${a.dplus >= 300 ? " · " + Math.round(a.dplus) + " m D+" : ""}${extra ? " · " + extra : ""}</span><button type="button" class="star ${favs.has(a.id) ? "on" : ""}" data-fav="${esc(a.id)}" aria-label="Coup de cœur">${favs.has(a.id) ? "★" : "☆"}</button></div>`; };
   const recs = RECS.map(([l, lo, hi, e]) => { const c = all.filter(a => a.type !== "TrailRun" && a.km >= lo && a.km <= hi && chrono(a) > 0).sort((x, y) => chrono(x) - chrono(y))[0]; return c ? `<a class="rec" href="https://www.strava.com/activities/${esc(c.id)}" target="_blank" rel="noopener"><span class="rl">${e} ${l}</span><span class="rt">${hms(chrono(c))}</span><span class="rs">${pace(chrono(c) / c.km)} /km · ${pd(c.date).getFullYear()}</span></a>` : `<div class="rec off"><span class="rl">${e} ${l}</span><span class="rt">·</span><span class="rs">Pas encore</span></div>`; }).join("");
@@ -472,7 +478,7 @@ function renderFame() {
   const epic = [...pool].sort((a, b) => (b.km + b.dplus / 100) - (a.km + a.dplus / 100)).slice(0, 3);
   const fav = all.filter(a => favs.has(a.id)).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   const races = pool.filter(a => a.race).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  if (!all.length) { $("fame").innerHTML = `<div class="empty">Synchronise Strava pour remplir ton Wall of Fame.</div>`; return; }
+  if (!all.length) { $("fame").innerHTML = `<div class="empty">${all0.length ? "Aucune sortie marquante cette année là." : "Synchronise Strava pour remplir ton Wall of Fame."}</div>`; return; }
   $("fame").innerHTML = `<div class="recs">${recs}${longest ? `<a class="rec" href="https://www.strava.com/activities/${esc(longest.id)}" target="_blank" rel="noopener"><span class="rl">🦶 Plus longue</span><span class="rt">${longest.km.toFixed(1).replace(".", ",")} km</span><span class="rs">${esc(longest.name)}</span></a>` : ""}${climb && climb.dplus > 0 ? `<a class="rec" href="https://www.strava.com/activities/${esc(climb.id)}" target="_blank" rel="noopener"><span class="rl">⛰️ Plus gros D+</span><span class="rt">${Math.round(climb.dplus)} m</span><span class="rs">${esc(climb.name)}</span></a>` : ""}</div>
   <div class="fame-cols"><div><h4>🥇 Top 3 de tes perfs</h4><div class="sub" style="margin-bottom:6px">Comparées en équivalent marathon (formule de Riegel)</div>${top3.map((x, i) => `<div class="podium p${i + 1}"><span class="pn">${i + 1}</span>${card(x.a, true, hms(chrono(x.a)) + " · vaut " + hms(x.eq) + " sur marathon")}</div>`).join("") || `<div class="sub">Pas encore de course sur route.</div>`}</div>
   <div><h4>🔥 Tes épopées</h4><div class="sub" style="margin-bottom:6px">Les plus longues et les plus dures</div>${epic.map(a => card(a, false, hms(chrono(a)))).join("")}</div></div>
@@ -749,6 +755,7 @@ document.addEventListener("click", e => {
   const fl = e.target.closest("[data-fill]"); if (fl) { fillFrom(fl.dataset.fill, false); return; }
   if (e.target.id === "raceFill") { const u = $("raceUrl").value.trim(); if (u) fillFrom(u, false); return; }
   if (e.target.id === "raceRefresh") { fillFrom($("f-link").value.trim(), false); return; }
+  const fy = e.target.closest("[data-fyear]"); if (fy) { UI.fameYear = fy.dataset.fyear; saveUI(); renderFame(); return; }
   if (e.target.id === "fameBuild") { buildFame(); return; }
   const fv = e.target.closest("[data-fav]"); if (fv) { const id = fv.dataset.fav, f = new Set(DATA.fav || []); f.has(id) ? f.delete(id) : f.add(id); DATA.fav = [...f]; persist(true); renderFame(); return; }
   if (e.target.id === "refreshBtn") { refreshRaces(true); return; }

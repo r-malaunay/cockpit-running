@@ -341,6 +341,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .podium{display:flex;align-items:center;gap:10px}.podium .fame-it{flex:1}
 .podium .pn{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--sunk)}
 .podium.p1 .pn{background:var(--accent);color:#fff}.podium.p2 .pn{background:#C7C7CC;color:#1C1C1E}.podium.p3 .pn{background:#D9A066;color:#fff}
+.fame .sec-h{flex-wrap:wrap;gap:10px}
+#fameYears{flex-wrap:wrap}
+@media (max-width:700px){#fameYears{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}#fameYears .chip{flex:none}}
 </style>
 </head>
 <body>
@@ -392,8 +395,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   <main class="view" id="v-entrainement" hidden>
     <div id="stravaNote"></div>
     <div class="kpis" id="trainKpis"></div>
-    <section class="card fame"><div class="sec-h"><h3>🏆 Wall of Fame</h3><span class="sub">Tes records et tes plus belles courses</span></div><div id="fame"></div></section>
     <section class="card"><div class="sec-h"><h3>📈 Kilomètres par semaine</h3><span class="sub">Course et trail, 16 dernières semaines</span></div><div class="chart" id="weekChart"></div></section>
+    <section class="card fame"><div class="sec-h"><h3>🏆 Wall of Fame</h3><div class="chips" id="fameYears"></div></div><div id="fame"></div></section>
     <div class="grid2">
       <section class="card"><div class="sec-h"><h3>🏃 Dernières sorties</h3></div><div class="tablewrap" id="recent"></div></section>
       <section class="card"><div class="sec-h"><h3>👟 Chaussures</h3><span class="sub">Repère d'usure à 800 km</span></div><div id="shoes"></div></section>
@@ -465,7 +468,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=20"></script>
-<script src="app.js?v=20"></script>
+<script src="knowledge.js?v=21"></script>
+<script src="app.js?v=21"></script>
 </body>
 </html>
