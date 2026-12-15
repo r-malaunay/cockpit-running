@@ -51,6 +51,15 @@ export default {
         const r = await stravaGet(env, `/api/v3/athlete/activities?per_page=100&page=${page}${after ? "&after=" + after : ""}`);
         return json(r.body, r.status, cors);
       }
+      if (url.pathname === "/strava/activity") {
+        // Détail d'une activité : on ne renvoie que les meilleurs efforts calculés par Strava (5 km, 10 km, semi, marathon…)
+        const id = (url.searchParams.get("id") || "").replace(/\D/g, "");
+        if (!id) return json({ error: "id" }, 400, cors);
+        const r = await stravaGet(env, `/api/v3/activities/${id}`);
+        if (r.status !== 200) return json(r.body, r.status, cors);
+        const be = (r.body.best_efforts || []).map(e => ({ name: e.name, sec: e.elapsed_time, dist: e.distance }));
+        return json({ id, best_efforts: be }, 200, cors);
+      }
       if (url.pathname === "/strava/athlete") {
         const r = await stravaGet(env, "/api/v3/athlete");
         return json(r.body, r.status, cors);

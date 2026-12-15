@@ -459,7 +459,24 @@ function bars(el, items, aria) {
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${g}</svg>`;
 }
 const chrono = a => (a.race && a.el) ? a.el : a.sec;
-const RECS = [["Marathon", 42, 43.3, "🏅"], ["Semi", 21, 21.8, "🥈"], ["10 km", 9.9, 10.6, "⚡"], ["5 km", 4.95, 5.35, "💨"]];
+// Records : on prend le « meilleur effort » calculé par Strava sur la distance exacte (42,195 km, 21,1 km…),
+// pas le temps total de la sortie, qui compte les mètres en trop. En attendant le détail Strava, estimation au prorata, marquée ≈.
+const RECS = [["Marathon", 42.195, "Marathon", "🏅"], ["Semi", 21.0975, "Half-Marathon", "🥈"], ["10 km", 10, "10k", "⚡"], ["5 km", 5, "5k", "💨"]];
+const bestOf = (a, key) => { const b = (ACTS.be || {})[a.id]; if (!b) return null; const e = b.find(x => x.name === key); return e ? e.sec : 0; };
+function recFor(all, d, key) {
+  const c = all.filter(a => a.type !== "TrailRun" && a.km >= d * 0.985 && chrono(a) > 0);
+  const est = a => (a.race && a.el ? a.el : a.sec) * d / a.km;
+  const cand = c.map(a => { const b = bestOf(a, key); return { a, t: b || est(a), exact: !!b }; }).filter(x => x.t);
+  cand.sort((x, y) => x.t - y.t);
+  return { best: cand[0], toFetch: c.map(a => ({ a, t: est(a) })).sort((x, y) => x.t - y.t).slice(0, 4).map(x => x.a).filter(a => !(ACTS.be || {})[a.id]) };
+}
+let beBusy = false;
+async function fetchBest(list) {
+  if (beBusy || !hasServer() || !list.length) return; beBusy = true;
+  ACTS.be = ACTS.be || {}; let n = 0;
+  for (const a of list.slice(0, 8)) { try { const r = await api("/strava/activity?id=" + encodeURIComponent(a.id)); if (r.body && r.body.best_efforts) { ACTS.be[a.id] = r.body.best_efforts; n++; } } catch (e) { if (e.status === 404) break; } }
+  beBusy = false; if (n) { save(K.acts, ACTS); renderFame(); }
+}
 function renderFame() {
   const pool0 = [...new Map([...(ACTS.fame || []), ...runs().filter(notable)].map(a => [a.id, a])).values()];
   const all0 = [...new Map([...pool0, ...runs()].map(a => [a.id, a])).values()];
@@ -470,7 +487,9 @@ function renderFame() {
   const inY = a => Y === "all" || String(a.date).startsWith(Y);
   const pool = pool0.filter(inY), all = all0.filter(inY);
   const card = (a, big, extra) => { const d = pd(a.date); return `<div class="fame-it"><a href="https://www.strava.com/activities/${esc(a.id)}" target="_blank" rel="noopener"><b>${esc(a.name)}</b></a><span>${d ? d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() : ""} · ${a.km.toFixed(1).replace(".", ",")} km${a.dplus >= 300 ? " · " + Math.round(a.dplus) + " m D+" : ""}${extra ? " · " + extra : ""}</span></div>`; };
-  const recs = RECS.map(([l, lo, hi, e]) => { const c = all.filter(a => a.type !== "TrailRun" && a.km >= lo && a.km <= hi && chrono(a) > 0).sort((x, y) => chrono(x) - chrono(y))[0]; return c ? `<a class="rec" href="https://www.strava.com/activities/${esc(c.id)}" target="_blank" rel="noopener"><span class="rl">${e} ${l}</span><span class="rt">${hms(chrono(c))}</span><span class="rs">${pace(chrono(c) / c.km)} /km · ${pd(c.date).getFullYear()}</span></a>` : `<div class="rec off"><span class="rl">${e} ${l}</span><span class="rt">·</span><span class="rs">Pas encore</span></div>`; }).join("");
+  let need = [];
+  const recs = RECS.map(([l, d, key, e]) => { const R = recFor(all, d, key); need = need.concat(R.toFetch); const x = R.best; return x ? `<a class="rec" href="https://www.strava.com/activities/${esc(x.a.id)}" target="_blank" rel="noopener"><span class="rl">${e} ${l}</span><span class="rt">${x.exact ? "" : "≈ "}${hms(x.t)}</span><span class="rs">${pace(x.t / d)} /km · ${pd(x.a.date).getFullYear()} · ${esc(x.a.name)}</span></a>` : `<div class="rec off"><span class="rl">${e} ${l}</span><span class="rt">·</span><span class="rs">Pas encore</span></div>`; }).join("");
+  setTimeout(() => fetchBest([...new Map(need.map(a => [a.id, a])).values()]), 0);
   const longest = [...pool].sort((a, b) => b.km - a.km)[0], climb = [...pool].sort((a, b) => b.dplus - a.dplus)[0];
   const top = all.filter(a => a.type !== "TrailRun" && a.km >= 5 && a.km <= 43.5 && chrono(a) > 0).map(a => ({ a, eq: chrono(a) * Math.pow(42.195 / a.km, 1.06) })).sort((x, y) => x.eq - y.eq);
   const seen = new Set(), top3 = top.filter(x => !seen.has(x.a.id) && seen.add(x.a.id)).slice(0, 3);
@@ -481,6 +500,7 @@ function renderFame() {
   <div class="fame-cols"><div><h4>🥇 Top 3 de tes perfs</h4><div class="sub" style="margin-bottom:6px">Comparées en équivalent marathon (formule de Riegel)</div>${top3.map((x, i) => `<div class="podium p${i + 1}"><span class="pn">${i + 1}</span>${card(x.a, true, hms(chrono(x.a)) + " · vaut " + hms(x.eq) + " sur marathon")}</div>`).join("") || `<div class="sub">Pas encore de course sur route.</div>`}</div>
   <div><h4>🔥 Tes épopées</h4><div class="sub" style="margin-bottom:6px">Les plus longues et les plus dures</div>${epic.map(a => card(a, false, hms(chrono(a)))).join("")}</div></div>
   ${races.length ? `<details class="g"><summary>🏁 Toutes tes courses Strava (${races.length})</summary><div style="padding:0 12px 12px">${races.map(a => card(a, false, hms(chrono(a)))).join("")}</div></details>` : ""}
+  ${/≈/.test(recs) ? `<div class="sub" style="margin-top:10px">≈ : temps estimé au prorata de la distance, en attendant le meilleur effort calculé par Strava${hasServer() ? "" : " (il faut ton serveur)"}.</div>` : ""}
   ${ACTS.fameAt ? `<div class="sub" style="margin-top:10px">Historique complet parcouru le ${new Date(ACTS.fameAt).toLocaleDateString("fr-FR")}.</div>` : `<div class="note" style="margin-top:12px">Pour l'instant, seuls tes 13 derniers mois sont pris en compte. <button type="button" class="btn ghost" id="fameBuild">Remonter tout mon historique Strava</button></div>`}`;
 }
 function renderTraining() {
