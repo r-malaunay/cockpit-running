@@ -216,6 +216,46 @@ async function fillFrom(url, onlyEmpty) {
 }
 document.addEventListener("input", e => { if (e.target.id === "raceQ") { clearTimeout(qTimer); const q = e.target.value.trim(); qTimer = setTimeout(() => raceSearch(q), 600); } });
 
+/* Mise à jour automatique des courses depuis Internet (via le serveur personnel).
+   Page déjà liée à la course : on peut rafraîchir dates et inscriptions.
+   Page trouvée par la recherche : on ne remplit que les champs vides, pour ne jamais écraser une info sûre. */
+async function enrichRace(r) {
+  if (!hasServer() || !r || !r.name) return 0;
+  let url = r.link, trusted = !!url;
+  if (!url) {
+    const yr = (r.date || "").slice(0, 4);
+    const res = await api("/search?q=" + encodeURIComponent(r.name + (yr ? " " + yr : "")));
+    const hit = ((res.body && res.body.results) || [])[0]; if (!hit) return 0;
+    url = hit.url;
+  }
+  const d = (await api("/event?url=" + encodeURIComponent(url))).body || {};
+  if (d.error) return 0;
+  let n = 0;
+  const set = (k, v) => { if (v && r[k] !== v) { r[k] = v; n++; } };
+  ["date", "place", "distance", "dplus", "price"].forEach(k => { if (!r[k]) set(k, d[k]); });
+  const reg = needsReg(r) || !r.status;
+  if (reg && trusted) { set("regOpen", d.regOpen); set("reg", d.reg); }
+  else if (reg) { if (!r.regOpen) set("regOpen", d.regOpen); if (!r.reg) set("reg", d.reg); }
+  if (!r.link) set("link", url);
+  r.checkedAt = Date.now();
+  return n;
+}
+const REFRESH_KEY = "cr.refresh";
+async function refreshRaces(all) {
+  if (!hasServer() || !navigator.onLine) { if (all) toast("La mise à jour passe par ton serveur : configure le dans Réglages."); return; }
+  const list = races().filter(r => r.status !== "abandonne" && (daysTo(r.date) ?? 0) >= 0 && (all || needsReg(r) || !r.date || !r.distance)).slice(0, all ? 40 : 15);
+  if (!list.length) return;
+  if (all) toast("Mise à jour de " + list.length + " courses depuis Internet…");
+  let changed = 0, touched = 0;
+  for (const r of list) {
+    try { const n = await enrichRace(r); if (n) { changed += n; touched++; } } catch (e) { if (e.status === 404) { if (all) toast("Ton serveur n'a pas encore la recherche : recolle le nouveau code dans Cloudflare."); return; } }
+  }
+  try { localStorage.setItem(REFRESH_KEY, String(Date.now())); } catch (e) {}
+  if (touched) { persist(true); render(); }
+  if (all || touched) toast(touched ? touched + " course" + (touched > 1 ? "s" : "") + " mise" + (touched > 1 ? "s" : "") + " à jour depuis Internet." : "Rien de nouveau sur tes courses.");
+}
+function autoRefresh() { let last = 0; try { last = +localStorage.getItem(REFRESH_KEY) || 0; } catch (e) {} if (Date.now() - last > 20 * 36e5) setTimeout(() => refreshRaces(false), 4000); }
+
 /* Rappel d'inscription : fichier calendrier avec deux alertes (la veille et 15 min avant) */
 function icsFor(r) {
   const d = regDate(r); if (!d) return null;
@@ -253,7 +293,10 @@ $("sheet").addEventListener("submit", e => {
     if (!body.name) { $("sheetMsg").textContent = "Il faut au moins un nom."; return; }
     body.role = $("f-obj").checked ? "objectif" : (prev && prev.role !== "objectif" ? prev.role || "" : "");
     if (prev) Object.assign(prev, body);
-    else { let id = slug(body.name) + "-" + (body.date || "").slice(0, 4); while (races().some(r => r.id === id)) id += "x"; body.id = id; DATA.races.push(body); }
+    else {
+      let id = slug(body.name) + "-" + (body.date || "").slice(0, 4); while (races().some(r => r.id === id)) id += "x"; body.id = id; DATA.races.push(body);
+      if (hasServer() && (!body.date || !body.distance || !body.regOpen)) enrichRace(body).then(n => { if (n) { persist(true); render(); toast(n + " infos ajoutées depuis Internet pour " + body.name + ". Vérifie la fiche."); } }).catch(() => {});
+    }
   } else if (sheet.kind === "plan") {
     const p = DATA.plans.find(x => x.id === sheet.id);
     p.name = $("f-pname").value.trim() || p.name; p.race = $("f-prace").value; p.type = $("f-ptype").value;
@@ -573,6 +616,7 @@ document.addEventListener("click", e => {
   const fl = e.target.closest("[data-fill]"); if (fl) { fillFrom(fl.dataset.fill, false); return; }
   if (e.target.id === "raceFill") { const u = $("raceUrl").value.trim(); if (u) fillFrom(u, false); return; }
   if (e.target.id === "raceRefresh") { fillFrom($("f-link").value.trim(), false); return; }
+  if (e.target.id === "refreshBtn") { refreshRaces(true); return; }
   if (e.target.id === "icsBtn") { downloadIcs({ id: sheet && sheet.id, name: $("f-name").value.trim() || "Course", regOpen: $("f-regOpen").value, reg: $("f-reg").value, link: $("f-link").value }); return; }
   const bp = e.target.closest("[data-bikepreset]");
   if (bp) { const f = $("f-bike"); if (f) { const v = bp.dataset.bikepreset; f.value = v ? (f.value ? f.value + ", " : "") + v : ""; } return; }
@@ -604,7 +648,7 @@ async function boot() {
   if (!DATA) { try { DATA = await fetch("seed.json").then(r => r.json()); persist(false); } catch (e) { DATA = { version: 1, races: [], plans: [] }; } }
   DATA.races = DATA.races || []; DATA.plans = DATA.plans || [];
   renderGuide(); renderSettings(); route(); render();
-  if (hasServer()) { syncData(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); }
+  if (hasServer()) { syncData(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); autoRefresh(); }
   else setSync("", "Local");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
