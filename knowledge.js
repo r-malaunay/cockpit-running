@@ -27,7 +27,7 @@ window.KNOWLEDGE = {
     },
     {
       id: "renfo", title: "🦵 Renfo genou (rotule)",
-      intro: "2 séances de 30 à 40 min par semaine. Mouvements lents et contrôlés, genou dans l'axe du pied, jamais de douleur sur la rotule.",
+      intro: "2 séances de 30 à 40 min par semaine. Mouvements lents et contrôlés, genou dans l'axe du pied. Une gêne légère est acceptable (2 sur 10 au maximum) si elle est revenue à la normale le lendemain matin.",
       exercises: [
         { fig: "squat", name: "Squat partiel", reps: "3 × 12", cue: "Fesses en arrière comme pour t'asseoir, descente jusqu'à 60° de flexion maximum, genoux au dessus des pieds." },
         { fig: "fente", name: "Fente arrière", reps: "3 × 10 par jambe", cue: "Grand pas en arrière, le genou arrière descend vers le sol, le genou avant reste au dessus de la cheville." },
@@ -37,7 +37,13 @@ window.KNOWLEDGE = {
         { fig: "gainage", name: "Gainage", reps: "3 × 45 s face et côtés", cue: "Sur les avant bras, corps bien aligné des épaules aux chevilles, ventre serré, sans creuser le dos." }
       ],
       body: [
-        ["Signe d'alerte", "Douleur sur le côté de la rotule quand tu restes assis genou plié : irritation de l'articulation rotule fémur. Jambe tendue régulièrement, glace, et retour progressif."]
+        ["Signe d'alerte", "Douleur sur le côté de la rotule quand tu restes assis genou plié : irritation de l'articulation rotule fémur. Jambe tendue régulièrement, glace, et retour progressif."],
+        ["Règle de la douleur", "Pendant et après la course ou le renfo, la douleur doit rester à 2 sur 10 au plus, et revenir à ton niveau habituel le lendemain matin. Au dessus, tu réduis la charge, tu n'arrêtes pas forcément tout (approche de La Clinique du Coureur)."],
+        ["Gérer la charge", "Quand le genou râle : courir moins long mais plus souvent, ralentir, éviter les descentes. Quand ça va mieux, tu remets d'abord la distance, puis la vitesse, puis les descentes."],
+        ["Cadence", "Augmenter un peu la cadence (5 à 10 % de pas en plus par minute) et courir plus « silencieux » réduit la charge sur l'avant du genou."],
+        ["Squat espagnol isométrique", "Exercice de kiné très utilisé pour la rotule : élastique solide derrière les genoux, accroché à un poteau, tu recules et tu descends en squat, tibias verticaux. Tiens 5 × 45 s. Il soulage souvent la douleur dans l'heure qui suit : utile avant une sortie quand le genou est sensible."],
+        ["Le repos seul ne suffit pas", "Le syndrome rotulien se règle surtout par le renforcement des cuisses, des hanches et du tronc, et une reprise progressive, pas par l'arrêt complet."],
+        ["Sources", "La Clinique du Coureur (Blaise Dubois et son équipe) : fiches « Douleur au genou » et « Stress mécanique » ; Major Mouvement (Xavier Dufour, kiné) : chaîne YouTube d'exercices et d'auto traitements ; Fullphysio pour le squat espagnol. À valider avec ton kiné si la douleur persiste."]
       ]
     },
     {
