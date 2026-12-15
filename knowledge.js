@@ -77,6 +77,34 @@ window.KNOWLEDGE = {
     }
   ],
 
+  // Chaussures : profil par défaut, présélection argumentée et sites qui conseillent une paire
+  shoes: {
+    profile: {
+      gabarit: "",
+      pointure: "",
+      foulee: "",
+      usage: "",
+      envies: "",
+      ressenti: "",
+      eviter: ""
+    },
+    picks: [
+      { name: "Brooks Glycerin GTS", tag: "Stabilité, amorti max", why: "", watch: "" },
+      { name: "Saucony Hurricane", tag: "Stabilité, amorti max", why: "", watch: "" },
+      { name: "Mizuno Wave Horizon", tag: "Stabilité, amorti max", why: "", watch: "" },
+      { name: "ASICS Gel-Kayano", tag: "Stabilité, amorti max", why: "", watch: "" },
+      { name: "Nike Vomero 18", tag: "Neutre, amorti max", why: "", watch: "" },
+      { name: "Saucony Triumph 23", tag: "Neutre, base large", why: "", watch: "" }
+    ],
+    finders: [
+      { name: "Brooks ShoeFinder", url: "https://www.brooksrunning.com/ShoeFinder", note: "Questionnaire de la marque (foulée, usage, sensations)." },
+      { name: "21RUN conseil en ligne", url: "https://21run.com/fr/online-shoe-advisor", note: "Toutes marques, en français." },
+      { name: "i-run : trouver votre chaussure", url: "https://www.i-run.fr/trouver_votre_chaussure.html", note: "Filtres par usage, poids et foulée, livraison en France." },
+      { name: "Rundida : coureurs lourds", url: "https://rundida.com/tools/shoe-match/heavy-runners/", note: "Modèles classés par poids maximal annoncé par les marques." },
+      { name: "RunRepeat : stabilité", url: "https://runrepeat.com/fr/catalog/stability-running-shoes", note: "Tests en laboratoire : poids, fermeté de la mousse, largeur." }
+    ]
+  },
+
   // Modèles de séances pour le générateur, par type d'objectif et par phase.
   // Variante « juste finir » : une seule séance de qualité douce, sorties longues en endurance, marche permise.
   finisher: {

@@ -318,6 +318,8 @@ $("sheet").addEventListener("submit", e => {
       let id = slug(body.name) + "-" + (body.date || "").slice(0, 4); while (races().some(r => r.id === id)) id += "x"; body.id = id; DATA.races.push(body);
       if (hasServer() && (!body.date || !body.distance || !body.regOpen)) enrichRace(body).then(n => { if (n) { persist(true); render(); toast(n + " infos ajoutées depuis Internet pour " + body.name + ". Vérifie la fiche."); } }).catch(() => {});
     }
+  } else if (sheet.kind === "shoes") {
+    DATA.shoeProfile = Object.fromEntries(SHOE_F.map(([k]) => [k, $("f-shoe-" + k).value.trim()]));
   } else if (sheet.kind === "plan") {
     const p = DATA.plans.find(x => x.id === sheet.id);
     p.name = $("f-pname").value.trim() || p.name;
@@ -739,7 +741,7 @@ markPreset();
 $("gRace").addEventListener("change", () => { const r = races().find(x => x.id === $("gRace").value); if (r && raceKm(r)) { $("gType").value = objType({ race: r.id }); renderGen(); } });
 
 /* ---------- Guide ---------- */
-const exHtml = x => `<div class="ex ${x.fig ? "" : "nofig"}">${x.fig ? `<div class="exfig">${(window.FIGS || {})[x.fig] || ""}</div>` : ""}<div><b>${esc(x.name)}</b> <span class="pill st-a_inscrire">${esc(x.reps)}</span><div class="sub" style="margin-top:4px">${esc(x.cue)}</div></div></div>`;
+const exHtml = x => { const an = window.animFor && window.animFor(x.name), pic = an ? window.animSvg(an) : x.fig ? (window.FIGS || {})[x.fig] || "" : ""; return `<div class="ex ${pic ? "" : "nofig"}">${pic ? `<div class="exfig">${pic}</div>` : ""}<div><b>${esc(x.name)}</b> <span class="pill st-a_inscrire">${esc(x.reps)}</span><div class="sub" style="margin-top:4px">${esc(x.cue)}</div></div></div>`; };
 function renderGuide() {
   $("guide").innerHTML = KNOWLEDGE.guide.map((s, i) => `<details class="g" ${i === 0 ? "open" : ""}><summary>${esc(s.title)}</summary>${s.map ? bodyMapHtml() : ""}${s.intro ? `<p class="sub" style="margin:0 0 12px">${esc(s.intro)}</p>` : ""}${s.exercises ? `<div class="exs">${s.exercises.map(exHtml).join("")}</div>` : ""}${s.body && s.body.length ? `<dl class="kv">${s.body.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</details>`).join("");
   renderZone();
@@ -756,10 +758,10 @@ function renderZone() {
   const B = window.BODY, el = $("zonePanel"); if (!B || !el) return;
   const k = UI.zone, z = k && B.zones[k];
   document.querySelectorAll("[data-zone]").forEach(n => { const on = n.dataset.zone === k; n.classList.toggle("on", on); if (n.classList.contains("chip")) n.setAttribute("aria-pressed", on); });
-  if (!z) { el.innerHTML = `<div class="bm-empty"><b>Où as tu mal ?</b><span>Choisis une zone sur le schéma ou dans la liste : tu auras les exercices à faire chez toi avec une kettlebell de 10 kg ou un élastique, et leur version en salle à Fitness Park.</span></div>`; return; }
+  if (!z) { el.innerHTML = `<div class="bm-empty"><b>Où as tu mal ?</b><span>Choisis une zone sur le schéma ou dans la liste : tu auras les exercices à faire chez toi avec une kettlebell de 10 kg ou un élastique, et leur version à la salle.</span></div>`; return; }
   const tab = UI.zoneTab || "home", list = tab === "home" ? z.home : z.gym;
   el.innerHTML = `<h4>${esc(z.name)}</h4><p class="sub" style="margin:2px 0 12px">${esc(z.sym)}</p>
-  <div class="seg"><button type="button" data-ztab="home" aria-pressed="${tab === "home"}">🏠 À la maison</button><button type="button" data-ztab="gym" aria-pressed="${tab === "gym"}">🏋️ Fitness Park</button></div>
+  <div class="seg"><button type="button" data-ztab="home" aria-pressed="${tab === "home"}">🏠 À la maison</button><button type="button" data-ztab="gym" aria-pressed="${tab === "gym"}">🏋️ À la salle</button></div>
   <div class="exs" style="margin-top:12px">${list.map(exHtml).join("")}</div>
   <div class="bm-tip">💡 ${esc(z.tip)}</div>${z.avoid ? `<div class="bm-tip bm-avoid">⚠️ À éviter : ${esc(z.avoid)}</div>` : ""}`;
 }
@@ -774,6 +776,32 @@ document.addEventListener("click", e => {
   }
 });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".spot")) { e.preventDefault(); e.target.closest(".spot").dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
+
+/* Chaussures : profil, présélection et sites de conseil, avec vérification des dernières versions en ligne */
+const SHOE_F = [["gabarit", "Gabarit"], ["pointure", "Pointures"], ["foulee", "Foulée"], ["usage", "Usage"], ["envies", "Ce que tu cherches"], ["ressenti", "Ton ressenti sur tes paires"], ["eviter", "À éviter"]];
+function openShoes() {
+  const K = KNOWLEDGE.shoes, pr = Object.assign({}, K.profile, DATA.shoeProfile || {}), scan = (ACTS.shoeScan || {});
+  sheet = { kind: "shoes" };
+  $("sheetTitle").textContent = "👟 Ta prochaine paire";
+  const q = n => encodeURIComponent(n);
+  $("sheetBody").innerHTML = `<div class="sub">Présélection faite à partir de ton profil et de ton ressenti. Le bouton 🔄 va chercher en ligne la dernière version et un test de chaque modèle.</div>
+  <button type="button" class="btn primary" id="shoeScan">🔄 Rafraîchir depuis Internet</button>${scan.at ? `<div class="sub">Dernière vérification : ${new Date(scan.at).toLocaleDateString("fr-FR")}</div>` : ""}
+  ${K.picks.map((p, i) => { const r = (scan.res || {})[p.name]; return `<div class="shoe"><div class="shoe-h"><span class="pn">${i + 1}</span><div><b>${esc(p.name)}</b><span class="pill st-idee">${esc(p.tag)}</span></div></div><div class="sub">✅ ${esc(p.why)}</div><div class="sub">⚠️ ${esc(p.watch)}</div>${r ? `<a class="shoe-r" href="${esc(r.url)}" target="_blank" rel="noopener">🔎 ${esc(r.title)} <span>${esc(r.host)}</span></a>` : ""}<div class="chips"><a class="chip" target="_blank" rel="noopener" href="https://www.i-run.fr/recherche/?q=${q(p.name)}">i-run</a><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q(p.name + " runrepeat")}">Test RunRepeat</a><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q(p.name + " test avis")}">Avis</a></div></div>`; }).join("")}
+  <details class="g"><summary>🧭 Sites qui te conseillent une paire</summary><div style="padding:0 12px 12px">${K.finders.map(f => `<div class="fame-it"><a href="${esc(f.url)}" target="_blank" rel="noopener"><b>${esc(f.name)}</b></a><span>${esc(f.note)}</span></div>`).join("")}<div class="sub" style="margin-top:8px">Réponses à donner : ${esc(pr.gabarit)}, ${esc(pr.foulee.toLowerCase())}, ${esc(pr.usage.toLowerCase())}.</div></div></details>
+  <details class="g"><summary>🧑 Ton profil et ton ressenti</summary><div style="padding:0 12px 12px;display:grid;gap:10px">${SHOE_F.map(([k, l]) => `<label>${l}<textarea id="f-shoe-${k}" rows="2">${esc(pr[k] || "")}</textarea></label>`).join("")}<div class="sub">Note tes nouveaux ressentis ici après chaque paire. Pour revoir la présélection avec eux, demande moi dans Claude.</div></div></details>`;
+  showSheet(false);
+}
+async function scanShoes() {
+  if (!hasServer()) { toast("La recherche passe par ton serveur : configure le dans Réglages."); return; }
+  const K = KNOWLEDGE.shoes, res = {}; $("sheetMsg").textContent = "Recherche en cours…";
+  for (const p of K.picks) {
+    try { const r = await api("/search?q=" + encodeURIComponent(p.name + " test chaussure running")); const hit = ((r.body && r.body.results) || [])[0]; if (hit) res[p.name] = hit; }
+    catch (e) { if (e.status === 404) { $("sheetMsg").textContent = "Ton serveur n'a pas encore la recherche : recolle le nouveau code dans Cloudflare."; return; } }
+  }
+  ACTS.shoeScan = { at: Date.now(), res }; save(K_ACTS(), ACTS); openShoes();
+  $("sheetMsg").textContent = Object.keys(res).length ? "Résultats à jour : vérifie la version et la pointure sur chaque lien." : "Le moteur de recherche ne répond pas pour le moment.";
+}
+const K_ACTS = () => K.acts;
 
 /* ---------- Réglages ---------- */
 function renderSettings() { $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
@@ -808,6 +836,8 @@ document.addEventListener("click", e => {
   if (e.target.id === "raceFill") { const u = $("raceUrl").value.trim(); if (u) fillFrom(u, false); return; }
   if (e.target.id === "raceRefresh") { fillFrom($("f-link").value.trim(), false); return; }
   const fy = e.target.closest("[data-fyear]"); if (fy) { UI.fameYear = fy.dataset.fyear; saveUI(); renderFame(); return; }
+  if (e.target.id === "shoeBtn") { openShoes(); return; }
+  if (e.target.id === "shoeScan") { scanShoes(); return; }
   if (e.target.id === "fameBuild") { buildFame(); return; }
   if (e.target.id === "refreshBtn") { refreshRaces(true); return; }
   if (e.target.id === "icsBtn") { downloadIcs({ id: sheet && sheet.id, name: $("f-name").value.trim() || "Course", regOpen: $("f-regOpen").value, reg: $("f-reg").value, link: $("f-link").value }); return; }
