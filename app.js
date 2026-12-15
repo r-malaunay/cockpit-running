@@ -150,7 +150,7 @@ function renderGoals() {
   const cards = []; if (next) cards.push({ lab: "🏁 Prochaine course", r: next, hero: true }); objs.forEach(r => cards.push({ lab: "🎯 Objectif", r }));
   const nextReg = races().map(r => ({ r, i: regInfo(r) })).filter(x => x.i && x.i.d).sort((a, b) => a.i.d - b.i.d)[0];
   if (nextReg) cards.push({ lab: "⏰ Prochaine ouverture d'inscriptions", r: nextReg.r, reg: nextReg.i });
-  $("goals").innerHTML = cards.length ? cards.map(c => `<button type="button" class="goal ${c.hero ? "hero" : ""}" data-race="${esc(c.r.id)}"><div class="lab">${c.lab}</div><div class="big">${c.reg ? esc(c.reg.txt.replace("Inscriptions dans ", "")) : countdown(c.r)}</div><div class="name">${esc(c.r.name)}</div><div class="meta">${c.reg ? "Ouverture le " + c.reg.d.toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : fmtD(c.r.date) + (c.r.distance ? " · " + esc(c.r.distance) : "")}</div></button>`).join("") : `<div class="card empty">Ajoute une course pour lancer le compte à rebours.</div>`;
+  $("goals").innerHTML = cards.length ? cards.map(c => `<button type="button" class="goal ${c.hero ? "hero" : ""}" data-race="${esc(c.r.id)}"><div class="lab">${c.lab}</div><div class="big">${c.reg ? esc(c.reg.txt.replace("Inscriptions dans ", "")) : countdown(c.r)}</div><div class="name">${esc(c.r.name)}</div><div class="meta">${c.reg ? "Ouverture le " + c.reg.d.toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : fmtD(c.r.date) + (c.r.distance ? " · " + esc(c.r.distance) : "")}</div>${c.reg ? "" : wxBadge(c.r)}</button>`).join("") : `<div class="card empty">Ajoute une course pour lancer le compte à rebours.</div>`;
 }
 
 const FILTERS = [{ k: "avenir", l: "À venir" }, { k: "inscrit", l: "Inscrit" }, { k: "attente", l: "Liste d'attente" }, { k: "a_inscrire", l: "À s'inscrire" }, { k: "idee", l: "Idées" }, { k: "passees", l: "Passées" }, { k: "abandonne", l: "Abandonnées" }];
@@ -164,6 +164,37 @@ function regInfo(r) {
   const h = Math.floor(ms / 36e5), dd = Math.floor(h / 24);
   const txt = "Inscriptions dans " + (dd >= 1 ? dd + " j " + (h % 24) + " h" : h >= 1 ? h + " h " + Math.floor(ms % 36e5 / 6e4) + " min" : Math.max(1, Math.floor(ms / 6e4)) + " min");
   return { cls: dd < 1 ? "lv-bad" : dd < 7 ? "lv-warn" : "lv-ok", txt, d };
+}
+/* Météo des courses à 7 jours ou moins (Open-Meteo, gratuit, sans clé) */
+const WX_KEY = "cr.wx";
+let WX = {}; try { WX = JSON.parse(localStorage.getItem(WX_KEY)) || {}; } catch (e) {}
+const WXI = c => c === 0 ? ["☀️", "Grand soleil"] : c <= 2 ? ["🌤️", "Plutôt ensoleillé"] : c === 3 ? ["☁️", "Couvert"] : c <= 48 ? ["🌫️", "Brouillard"] : c <= 57 ? ["🌦️", "Bruine"] : c <= 67 ? ["🌧️", "Pluie"] : c <= 77 ? ["🌨️", "Neige"] : c <= 82 ? ["🌧️", "Averses"] : c <= 86 ? ["🌨️", "Averses de neige"] : ["⛈️", "Orage"];
+const wxSoon = r => { const d = daysTo(r.date); return d != null && d >= 0 && d <= 7 && r.place && r.status !== "abandonne"; };
+async function fetchWx(r) {
+  const c = WX[r.id]; if (c && Date.now() - c.at < 3 * 36e5) return c;
+  const place = String(r.place).replace(/\(.*?\)/g, "").split(/[,·]/)[0].trim();
+  const g = await (await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name=" + encodeURIComponent(place))).json();
+  const loc = g.results && g.results[0]; if (!loc) return null;
+  const f = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=auto&start_date=${r.date}&end_date=${r.date}`)).json();
+  const d = f.daily; if (!d || !d.time || !d.time.length) return null;
+  const w = { at: Date.now(), code: d.weather_code[0], max: Math.round(d.temperature_2m_max[0]), min: Math.round(d.temperature_2m_min[0]), rain: d.precipitation_probability_max[0], wind: Math.round(d.wind_speed_10m_max[0]), city: loc.name };
+  WX[r.id] = w; try { localStorage.setItem(WX_KEY, JSON.stringify(WX)); } catch (e) {}
+  return w;
+}
+const wxBadge = r => { const w = WX[r.id]; return w && wxSoon(r) ? `<span class="wx">${WXI(w.code)[0]} ${w.max}° / ${w.min}° · 💧 ${w.rain ?? 0} %</span>` : ""; };
+function wxAdvice(w) {
+  const t = [];
+  if (w.max >= 24) t.push("Chaleur : bois plus tôt et plus souvent, pars plus lentement, casquette et crème.");
+  if (w.min <= 5) t.push("Froid au départ : couche jetable ou vieux pull, gants, et échauffement couvert.");
+  if ((w.rain ?? 0) >= 50) t.push("Pluie probable : anti frottements partout, chaussettes de rechange, veste légère.");
+  if (w.wind >= 30) t.push("Vent fort : abrite toi dans un groupe sur les portions exposées.");
+  return t.length ? t : ["Conditions correctes, rien de particulier à prévoir."];
+}
+let wxBusy = false;
+async function refreshWx() {
+  if (wxBusy || !navigator.onLine) return; wxBusy = true; let n = 0;
+  for (const r of races().filter(wxSoon)) { try { const c = WX[r.id]; if (!c || Date.now() - c.at >= 3 * 36e5) { if (await fetchWx(r)) n++; } } catch (e) {} }
+  wxBusy = false; if (n) { renderRaces(); renderGoals(); }
 }
 function renderRaces() {
   const live = races().filter(r => r.status !== "abandonne" && (daysTo(r.date) ?? 0) >= 0);
@@ -181,7 +212,7 @@ function renderRaces() {
     const n = daysTo(r.date); const when = n == null ? "" : n < 0 ? "passée" : n === 0 ? "aujourd'hui" : n <= 60 ? "dans " + n + " j" : "dans " + Math.floor(n / 7) + " sem.";
     const meta = [r.distance, r.dplus ? r.dplus + " m D+" : "", r.place].filter(Boolean).map(esc).join(" · ");
     const ri = regInfo(r);
-    html += `<button type="button" class="row row-${esc(r.status)} d-${discOf(r).c}" data-race="${esc(r.id)}"><div class="datechip"><b>${d ? d.getDate() : "?"}</b><span>${d ? MON[d.getMonth()].replace(".", "") : ""}</span></div><div><div class="t">${esc(r.name)}${isObj(r) ? '<span class="objtag">Objectif</span>' : ""}</div><div class="s">${meta}</div>${ri ? `<span class="lv ${ri.cls}">${esc(ri.txt)}</span>` : ""}</div><div class="when">${when}<br><span class="pill st-${esc(r.status)}">${SL[r.status] || ""}</span></div></button>`;
+    html += `<button type="button" class="row row-${esc(r.status)} d-${discOf(r).c}" data-race="${esc(r.id)}"><div class="datechip"><b>${d ? d.getDate() : "?"}</b><span>${d ? MON[d.getMonth()].replace(".", "") : ""}</span></div><div><div class="t">${esc(r.name)}${isObj(r) ? '<span class="objtag">Objectif</span>' : ""}</div><div class="s">${meta}</div>${ri ? `<span class="lv ${ri.cls}">${esc(ri.txt)}</span>` : ""}${wxBadge(r)}</div><div class="when">${when}<br><span class="pill st-${esc(r.status)}">${SL[r.status] || ""}</span></div></button>`;
   });
   $("raceList").innerHTML = html || `<div class="empty">Aucune course ici.</div>`;
 }
@@ -203,6 +234,10 @@ function openRace(id) {
   const search = r ? "" : `<div class="searchbox"><label>Chercher une course<input type="text" id="raceQ" placeholder="Ex. semi marathon de Naples 2027" autocomplete="off"></label><div id="raceRes" class="results"></div><div class="chips" id="raceExt"></div><div class="two"><label>Ou colle le lien de la page de la course<input type="url" id="raceUrl" placeholder="https://"></label><div style="align-self:end"><button type="button" class="btn ghost" id="raceFill">Remplir</button></div></div></div>`;
   $("sheetBody").innerHTML = search + RF.map(([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + (r && r.link ? `<button type="button" class="btn ghost" id="raceRefresh">Relire la page de la course (dates, inscriptions)</button>` : "") + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
   showSheet(!!r);
+  if (r && wxSoon(r)) {
+    const box = document.createElement("div"); box.className = "wxbox"; box.textContent = "Météo du jour J…"; $("sheetBody").prepend(box);
+    fetchWx(r).then(w => { if (!w) { box.textContent = "Météo indisponible pour ce lieu."; return; } const [ic, lab] = WXI(w.code); box.innerHTML = `<div class="wx-top"><span class="wx-ic">${ic}</span><div><b>${esc(lab)} à ${esc(w.city)}</b><div class="sub">${w.max}° max · ${w.min}° min · pluie ${w.rain ?? 0} % · vent ${w.wind} km/h</div></div></div><ul>${wxAdvice(w).map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="sub">Prévision Open-Meteo, mise à jour toutes les 3 h.</div>`; }).catch(() => { box.textContent = "Météo indisponible pour le moment."; });
+  }
   if (!r) { setTimeout(() => $("raceQ").focus(), 50); extLinks(""); }
 }
 /* Recherche de course via le serveur personnel */
@@ -864,7 +899,7 @@ function route() {
 window.addEventListener("hashchange", route);
 window.addEventListener("online", () => { syncData(); syncStrava(false); });
 
-function render() { renderGoals(); renderRaces(); renderPlan(); renderTraining(); renderPredict(); renderPaceCalc(); renderGen(); }
+function render() { renderGoals(); renderRaces(); renderPlan(); renderTraining(); renderPredict(); renderPaceCalc(); renderGen(); setTimeout(refreshWx, 300); }
 
 /* ---------- Démarrage ---------- */
 async function boot() {
