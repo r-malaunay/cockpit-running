@@ -267,6 +267,21 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .wk-detail .blk{background:var(--surface);color:var(--ink);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);font-size:15px}
 .wk-detail .blk b{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.02em}
 @media (max-width:700px){.three{grid-template-columns:1fr 1fr}.three>label:first-child{grid-column:1/-1}}
+.dslider{display:grid;gap:6px;padding:4px 2px 2px}
+.dslider input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none;margin:0;--p:100%}
+.dslider input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p),var(--sunk) var(--p))}
+.dslider input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--sunk)}
+.dslider input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.dslider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;margin-top:-11px;box-shadow:0 0 0 .5px rgba(0,0,0,.04),0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06)}
+.dslider input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15)}
+.dslider input[type=range].off::-webkit-slider-thumb{opacity:.45}
+.dslider .ticks{position:relative;height:18px;margin:0 14px;font-size:12px;font-weight:600;color:var(--muted)}
+.dslider .ticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+.dslider .ticks span:nth-child(1){left:0}.dslider .ticks span:nth-child(2){left:25%}.dslider .ticks span:nth-child(3){left:50%}.dslider .ticks span:nth-child(4){left:75%}.dslider .ticks span:nth-child(5){left:100%;transform:translateX(-80%)}
+.dslider .ticks span:nth-child(1){transform:translateX(-30%)}
+.form{align-content:start}
+#v-outils .grid2{align-items:start}
+.dslider .ticks span.on{color:var(--accent-ink)}
 </style>
 </head>
 <body>
@@ -335,7 +350,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
     <div class="grid2">
       <section class="card form">
         <h3>Allure et temps de passage</h3>
-        <div class="chips" id="pcPresets"><button type="button" class="chip" data-dist="5">5 km</button><button type="button" class="chip" data-dist="10">10 km</button><button type="button" class="chip" data-dist="20">20 km</button><button type="button" class="chip" data-dist="21.0975">Semi</button><button type="button" class="chip" data-dist="42.195" aria-pressed="true">Marathon</button></div><div class="two"><label>Distance (km)<input type="number" id="pcDist" step="0.1" value="42.195"></label><label>Temps visé (h:mm:ss)<input type="text" id="pcTime" value="3:45:00"></label></div>
+        <label>Distance (km)<input type="number" id="pcDist" step="0.1" value="42.195" inputmode="decimal"></label>
+        <div class="dslider"><input type="range" id="pcRange" min="0" max="4" step="1" value="4" aria-label="Distances toutes prêtes"><div class="ticks"><span>5 km</span><span>10 km</span><span>20 km</span><span>Semi</span><span>Marathon</span></div></div>
+        <label>Temps visé (h:mm:ss)<input type="text" id="pcTime" value="3:45:00"></label>
         <div class="result" id="pcOut"></div>
       </section>
       <section class="card form">
@@ -387,7 +404,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="knowledge.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

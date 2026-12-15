@@ -608,10 +608,18 @@ $("gSave").onclick = () => {
   UI.plan = id; UI.openWeek = undefined; saveUI(); persist(true); location.hash = "#plan"; render(); toast("Plan créé. Tu peux modifier chaque semaine.");
 };
 ["pcDist", "pcTime"].forEach(id => $(id).addEventListener("input", renderPaceCalc));
-// Distances toutes prêtes pour le calcul d'allure ; la saisie manuelle reste possible
-const markPreset = () => document.querySelectorAll("#pcPresets .chip").forEach(c => c.setAttribute("aria-pressed", Math.abs(+c.dataset.dist - parseFloat($("pcDist").value)) < 0.01));
-$("pcPresets").addEventListener("click", e => { const c = e.target.closest("[data-dist]"); if (!c) return; $("pcDist").value = c.dataset.dist; markPreset(); renderPaceCalc(); });
+// Curseur de distances toutes prêtes ; la saisie manuelle reste possible dans le champ
+const PRESETS = [5, 10, 20, 21.0975, 42.195];
+function markPreset() {
+  const v = parseFloat($("pcDist").value), i = PRESETS.findIndex(x => Math.abs(x - v) < 0.01), r = $("pcRange");
+  if (i >= 0) r.value = i;
+  r.classList.toggle("off", i < 0);
+  r.style.setProperty("--p", (r.value / 4 * 100) + "%");
+  document.querySelectorAll(".dslider .ticks span").forEach((t, k) => t.classList.toggle("on", k === i));
+}
+$("pcRange").addEventListener("input", () => { $("pcDist").value = PRESETS[+$("pcRange").value]; markPreset(); renderPaceCalc(); });
 $("pcDist").addEventListener("input", markPreset);
+markPreset();
 ["gRace", "gType", "gNow", "gPeak", "gStart", "gLong", "gBike", "gGoal", "gAmb", "gTarget"].forEach(id => $(id).addEventListener("input", renderGen));
 $("gRace").addEventListener("change", () => { const r = races().find(x => x.id === $("gRace").value); if (r && raceKm(r)) { $("gType").value = objType({ race: r.id }); renderGen(); } });
 
