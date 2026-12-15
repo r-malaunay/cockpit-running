@@ -6,11 +6,11 @@
       <path d="M226 130 V184 A38 38 0 0 0 302 184 V130 M302 170 V230"/>
       <path d="M350 130 V230 M350 188 A42 42 0 0 1 434 188 V230"/>
     </g>
-    <g stroke="#FF9000">
+    <g stroke="#F4A300">
       <path d="M104 254 V400 M178 254 V400 M104 328 H178"/>
       <path d="M226 300 V354 A38 38 0 0 0 302 354 V300 M302 340 V400"/>
       <path d="M350 254 V400"/>
     </g>
-    <circle cx="398" cy="352" r="42" stroke="#FF9000" stroke-width="34"/><circle cx="398" cy="352" r="11" fill="#FF9000"/>
+    <circle cx="398" cy="352" r="42" stroke="#F4A300" stroke-width="34"/><circle cx="398" cy="352" r="11" fill="#F4A300"/>
   </g>
 </svg>

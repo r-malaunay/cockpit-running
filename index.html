@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>RunHub</title>
-<meta name="theme-color" content="#FF9000">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="RunHub">
 <style>
 /* VOICE everyday, sportif. IDEA un tableau de bord d'app iOS de course.
    PICTURE la semaine en cours et le calendrier. COLOUR gris clair, encre, orange signal, vert, bleu.
    TYPE système (SF). LAYOUT barre d'onglets en haut sur ordi, en bas sur téléphone. */
 :root{
   --bg:#F2F2F7;--surface:#fff;--sunk:#F2F2F7;--ink:#1C1C1E;--muted:#6E6E73;--faint:#AEAEB2;--line:rgba(60,60,67,.12);
-  --accent:#FF5F2E;--accent-soft:rgba(255,95,46,.12);--ok:#30A46C;--ok-soft:rgba(48,164,108,.13);
-  --wait:#E59A00;--wait-soft:rgba(229,154,0,.15);--todo:#0A84FF;--todo-soft:rgba(10,132,255,.12);
+  --accent:#F4A300;--accent-2:#FF7A00;--accent-ink:#A86F00;--on-accent:#1C1C1E;--accent-soft:rgba(244,163,0,.16);--ok:#30A46C;--ok-soft:rgba(48,164,108,.13);
+  --wait:#FF6A13;--wait-soft:rgba(255,106,19,.13);--todo:#0A84FF;--todo-soft:rgba(10,132,255,.12);
   --idea:#8E8E93;--idea-soft:rgba(142,142,147,.14);--purple:#AF52DE;--purple-soft:rgba(175,82,222,.13);--danger:#FF3B30;
   --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);--pop:0 12px 40px rgba(0,0,0,.18);
   --f:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
@@ -26,8 +26,8 @@
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#000;--surface:#1C1C1E;--sunk:#2C2C2E;--ink:#F5F5F7;--muted:#98989D;--faint:#636366;--line:rgba(255,255,255,.1);
-  --accent:#FF7A50;--accent-soft:rgba(255,122,80,.18);--ok:#3CC47F;--ok-soft:rgba(60,196,127,.18);
-  --wait:#FFB83D;--wait-soft:rgba(255,184,61,.18);--todo:#409CFF;--todo-soft:rgba(64,156,255,.18);
+  --accent:#FFB21F;--accent-2:#FF8A1F;--accent-ink:#FFC247;--on-accent:#1C1C1E;--accent-soft:rgba(255,178,31,.18);--ok:#3CC47F;--ok-soft:rgba(60,196,127,.18);
+  --wait:#FF8A4A;--wait-soft:rgba(255,138,74,.18);--todo:#409CFF;--todo-soft:rgba(64,156,255,.18);
   --idea:#98989D;--idea-soft:rgba(152,152,157,.18);--purple:#BF5AF2;--purple-soft:rgba(191,90,242,.2);--shadow:0 0 0 1px rgba(255,255,255,.06);--pop:0 12px 40px rgba(0,0,0,.6);color-scheme:dark}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -185,25 +185,105 @@ dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
 .sheet{background:var(--surface);width:min(500px,100%);max-height:100%;overflow-y:auto;border-radius:22px;padding:20px;display:grid;gap:12px;box-shadow:var(--pop)}
 .actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;box-shadow:var(--pop)}
+/* ---------- Refonte RunHub : style iOS, accent safran ---------- */
+body{font-size:16px;letter-spacing:-.01em}
+.wrap{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.top{position:sticky;top:0;z-index:15;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 14px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg.mark{width:46px;height:46px;flex:none;border-radius:11px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px var(--line)}
+h1{font-size:clamp(30px,5vw,40px);font-weight:800;letter-spacing:-.03em;line-height:1}
+h1 .hub{color:var(--accent)}
+#subtitle{font-size:14px;margin-top:3px}
+.btn{padding:10px 18px;font-size:15px;transition:transform .12s,opacity .12s}
+.btn:active{transform:scale(.97);opacity:.85}
+.btn.primary{background:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:var(--accent-soft);color:var(--accent-ink)}
+a{color:var(--accent-ink)}
+.card,.kpi,.goal,details.g{border-radius:22px}
+.card{padding:18px 20px}
+h2{font-size:22px;font-weight:700}h3{font-size:18px;font-weight:700}
+.sec-h h2,.sec-h h3{letter-spacing:-.02em}
+.goal{padding:15px 17px;transition:transform .12s}.goal:active{transform:scale(.98)}
+.goal.hero,.wk-now{background:linear-gradient(140deg,var(--accent) 0%,var(--accent-2) 100%);color:var(--on-accent)}
+.goal.hero .lab,.goal.hero .meta,.wk-now .lab,.wk-now .blk b{color:rgba(28,28,30,.7)}
+.goal .big{font-size:34px;font-weight:800;letter-spacing:-.03em}
+.wk-now{border-radius:24px;padding:20px 22px}
+.wk-now h3{font-size:26px;font-weight:800}
+.wk-now .bar{background:rgba(28,28,30,.15)}.wk-now .bar i{background:var(--on-accent)}
+.wk-now .blk{background:rgba(255,255,255,.28)}
+.chip{padding:7px 13px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.datechip{background:var(--accent-soft)}.datechip span{color:var(--accent-ink)}
+.row{border-radius:14px}
+.objtag{color:var(--accent-ink)}
+.ph-Pic{color:var(--accent-ink)}
+.wrow.cur{background:var(--accent-soft)}
+input[type=text],input[type=date],input[type=url],input[type=number],input[type=password],input[type=datetime-local],select,textarea{background:var(--sunk);border:1px solid transparent;border-radius:12px;padding:11px 13px;width:100%;font-size:16px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.check input{accent-color:var(--accent)}
+.tabs a{display:flex;align-items:center;justify-content:center;gap:6px}
+.tabs svg{width:18px;height:18px;flex:none}
+.tabs a[aria-current=page]{color:var(--ink)}
+@media (max-width:700px){
+  .top{position:sticky}
+  .brand svg.mark{width:38px;height:38px;border-radius:9px}
+  .top .btn.primary{padding:9px 14px;font-size:14px}
+  .tabs{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 var(--line);padding-top:6px}
+  .tabs a{flex-direction:column;gap:3px;font-size:10.5px;font-weight:600;color:var(--faint);padding:4px 2px}
+  .tabs svg{width:24px;height:24px}
+  .tabs a[aria-current=page]{background:none;color:var(--accent-ink)}
+  /* Fiche en bas d'écran, comme sur iPhone */
+  .sheet-bg{align-items:flex-end;padding:0}
+  .sheet{width:100%;border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:92vh;animation:up .25s ease-out}
+  .sheet::before{content:"";justify-self:center;width:38px;height:5px;border-radius:3px;background:var(--faint);opacity:.5}
+}
+@media (max-width:700px){
+  .top{flex-wrap:nowrap;margin-bottom:8px;padding-bottom:10px}
+  .top>div:last-child{flex-wrap:nowrap!important;gap:8px!important}
+  #subtitle,.top .sync span{display:none}
+  h1{font-size:28px}
+  .goals{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:2px max(16px,env(safe-area-inset-left,0px)) 6px;scrollbar-width:none}
+  .goals::-webkit-scrollbar{display:none}
+  .goal{flex:0 0 78%;scroll-snap-align:start}
+  #filters{flex-wrap:nowrap;overflow-x:auto;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:2px max(16px,env(safe-area-inset-left,0px)) 4px;scrollbar-width:none;width:calc(100% + 2*max(16px,env(safe-area-inset-left,0px)))}
+  #filters .chip{flex:none}
+  .goal .big{font-size:30px}
+}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.toast{border-radius:14px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div><h1>RunHub</h1><div class="sub" id="subtitle">Tes courses et ton plan, même hors connexion.</div></div>
+    <div class="brand"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#FFFFFF"/>
+  <g transform="translate(-16 14)" fill="none" stroke-width="34">
+    <g stroke="#1C1C1E">
+      <path d="M104 84 V230 M104 101 H140 A38 38 0 0 1 140 177 H104 M140 177 L190 230"/>
+      <path d="M226 130 V184 A38 38 0 0 0 302 184 V130 M302 170 V230"/>
+      <path d="M350 130 V230 M350 188 A42 42 0 0 1 434 188 V230"/>
+    </g>
+    <g stroke="#F4A300">
+      <path d="M104 254 V400 M178 254 V400 M104 328 H178"/>
+      <path d="M226 300 V354 A38 38 0 0 0 302 354 V300 M302 340 V400"/>
+      <path d="M350 254 V400"/>
+    </g>
+    <circle cx="398" cy="352" r="42" stroke="#F4A300" stroke-width="34"/><circle cx="398" cy="352" r="11" fill="#F4A300"/>
+  </g></svg><div><h1>Run<span class="hub">Hub</span></h1><div class="sub" id="subtitle">Tes courses et ton plan, même hors connexion.</div></div></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="sync" id="sync"><i></i><span>Local</span></span>
-      <button class="btn primary" id="addRace" type="button">Ajouter une course</button>
+      <button class="btn primary" id="addRace" type="button">+ Course</button>
     </div>
   </header>
 
   <nav class="tabs" aria-label="Sections">
-    <a href="#courses" data-tab="courses">Courses</a>
-    <a href="#plan" data-tab="plan">Plan</a>
-    <a href="#entrainement" data-tab="entrainement">Strava</a>
-    <a href="#outils" data-tab="outils">Outils</a>
-    <a href="#guide" data-tab="guide">Guide</a>
-    <a href="#reglages" data-tab="reglages">Réglages</a>
+    <a href="#courses" data-tab="courses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>Courses</span></a>
+    <a href="#plan" data-tab="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>Plan</span></a>
+    <a href="#entrainement" data-tab="entrainement"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg><span>Strava</span></a>
+    <a href="#outils" data-tab="outils"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg><span>Outils</span></a>
+    <a href="#guide" data-tab="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 5.5v16"/></svg><span>Guide</span></a>
+    <a href="#reglages" data-tab="reglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Réglages</span></a>
   </nav>
 
   <main class="view" id="v-courses">
@@ -292,7 +372,7 @@ dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="knowledge.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
