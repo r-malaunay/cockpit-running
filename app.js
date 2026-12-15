@@ -11,6 +11,9 @@ const MONL = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", 
 const DAYS = ["lun.", "mar.", "mer.", "jeu.", "ven.", "sam.", "dim."];
 const STATUS = [{ k: "inscrit", l: "Inscrit" }, { k: "attente", l: "Liste d'attente" }, { k: "a_inscrire", l: "À s'inscrire" }, { k: "idee", l: "Idée" }, { k: "abandonne", l: "Abandonné" }];
 const SL = Object.fromEntries(STATUS.map(s => [s.k, s.l]));
+// Code couleur par discipline (comme sur Trello) : bleu route, vert trail, violet triathlon et vélo
+const DISC = [{ k: "route", l: "Route", c: "road" }, { k: "trail", l: "Trail", c: "trail" }, { k: "ultra", l: "Ultra trail", c: "trail" }, { k: "ultra_route", l: "Ultra route", c: "road" }, { k: "triathlon", l: "Triathlon", c: "tri" }, { k: "velo", l: "Vélo", c: "tri" }];
+const discOf = r => { const t = r.type || (isBike(r) ? "velo" : /tri(athlon)?\b/i.test(r.name || "") ? "triathlon" : /trail/i.test(r.name || "") ? "trail" : "route"); return DISC.find(d => d.k === t) || DISC[0]; };
 const pd = s => { if (!s) return null; const [y, m, d] = String(s).slice(0, 10).split("-").map(Number); return y ? new Date(y, (m || 1) - 1, d || 1) : null; };
 const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 const today = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
@@ -161,16 +164,17 @@ function renderRaces() {
     const n = daysTo(r.date); const when = n == null ? "" : n < 0 ? "passée" : n === 0 ? "aujourd'hui" : n <= 60 ? "dans " + n + " j" : "dans " + Math.floor(n / 7) + " sem.";
     const meta = [r.distance, r.dplus ? r.dplus + " m D+" : "", r.place].filter(Boolean).map(esc).join(" · ");
     const ri = regInfo(r);
-    html += `<button type="button" class="row row-${esc(r.status)}" data-race="${esc(r.id)}"><div class="datechip"><b>${d ? d.getDate() : "?"}</b><span>${d ? MON[d.getMonth()].replace(".", "") : ""}</span></div><div><div class="t">${esc(r.name)}${isObj(r) ? '<span class="objtag">Objectif</span>' : ""}</div><div class="s">${meta}</div>${ri ? `<span class="lv ${ri.cls}">${esc(ri.txt)}</span>` : ""}</div><div class="when">${when}<br><span class="pill st-${esc(r.status)}">${SL[r.status] || ""}</span></div></button>`;
+    html += `<button type="button" class="row row-${esc(r.status)} d-${discOf(r).c}" data-race="${esc(r.id)}"><div class="datechip"><b>${d ? d.getDate() : "?"}</b><span>${d ? MON[d.getMonth()].replace(".", "") : ""}</span></div><div><div class="t">${esc(r.name)}${isObj(r) ? '<span class="objtag">Objectif</span>' : ""}</div><div class="s">${meta}</div>${ri ? `<span class="lv ${ri.cls}">${esc(ri.txt)}</span>` : ""}</div><div class="when">${when}<br><span class="pill st-${esc(r.status)}">${SL[r.status] || ""}</span></div></button>`;
   });
   $("raceList").innerHTML = html || `<div class="empty">Aucune course ici.</div>`;
 }
 
 /* ---------- Fiche (course ou semaine) ---------- */
 let sheet = null;
-const RF = [["name", "Nom", "text"], ["date", "Date", "date"], ["status", "Statut", "status"], ["place", "Lieu", "text"], ["distance", "Distance", "text"], ["dplus", "D+ (m)", "text"], ["regOpen", "Ouverture des inscriptions (date et heure)", "datetime-local"], ["reg", "Infos inscriptions", "text"], ["price", "Prix", "text"], ["notes", "Notes", "area"], ["link", "Lien", "url"]];
+const RF = [["name", "Nom", "text"], ["date", "Date", "date"], ["type", "Discipline", "disc"], ["status", "Statut", "status"], ["place", "Lieu", "text"], ["distance", "Distance", "text"], ["dplus", "D+ (m)", "text"], ["regOpen", "Ouverture des inscriptions (date et heure)", "datetime-local"], ["reg", "Infos inscriptions", "text"], ["price", "Prix", "text"], ["notes", "Notes", "area"], ["link", "Lien", "url"]];
 function field(k, l, t, v) {
   if (t === "status") return `<label>${l}<select id="f-${k}">${STATUS.map(s => `<option value="${s.k}" ${v === s.k ? "selected" : ""}>${s.l}</option>`).join("")}</select></label>`;
+  if (t === "disc") return `<label>${l}<select id="f-${k}">${DISC.map(d => `<option value="${d.k}" ${v === d.k ? "selected" : ""}>${d.l}</option>`).join("")}</select></label>`;
   if (t === "area") return `<label>${l}<textarea id="f-${k}">${esc(v)}</textarea></label>`;
   if (t === "phase") return `<label>${l}<select id="f-${k}">${["Base", "Construction", "Allégée", "Pic", "Affûtage", "Course"].map(p => `<option ${v === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>`;
   return `<label>${l}<input type="${t}" id="f-${k}" value="${esc(v)}"></label>`;
@@ -180,7 +184,7 @@ function openRace(id) {
   sheet = { kind: "race", id: r ? r.id : null };
   $("sheetTitle").textContent = r ? r.name : "➕ Nouvelle course";
   const search = r ? "" : `<div class="searchbox"><label>Chercher une course<input type="text" id="raceQ" placeholder="Ex. semi marathon de Naples 2027" autocomplete="off"></label><div id="raceRes" class="results"></div><div class="chips" id="raceExt"></div><div class="two"><label>Ou colle le lien de la page de la course<input type="url" id="raceUrl" placeholder="https://"></label><div style="align-self:end"><button type="button" class="btn ghost" id="raceFill">Remplir</button></div></div></div>`;
-  $("sheetBody").innerHTML = search + RF.map(([k, l, t]) => field(k, l, t, r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + (r && r.link ? `<button type="button" class="btn ghost" id="raceRefresh">Relire la page de la course (dates, inscriptions)</button>` : "") + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
+  $("sheetBody").innerHTML = search + RF.map(([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + (r && r.link ? `<button type="button" class="btn ghost" id="raceRefresh">Relire la page de la course (dates, inscriptions)</button>` : "") + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
   showSheet(!!r);
   if (!r) { setTimeout(() => $("raceQ").focus(), 50); extLinks(""); }
 }

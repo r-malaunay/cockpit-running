@@ -285,6 +285,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .brand svg.mark{width:56px;height:56px;border-radius:14px}
 @media (max-width:700px){.brand svg.mark{width:46px;height:46px;border-radius:11px}}
+/* Disciplines (code Trello) : bleu route, vert trail, violet triathlon et vélo */
+:root{--road:#0A84FF;--road-soft:rgba(10,132,255,.12);--trail:#30A46C;--trail-soft:rgba(48,164,108,.14);--tri:#AF52DE;--tri-soft:rgba(175,82,222,.13)}
+@media (prefers-color-scheme:dark){:root{--road:#409CFF;--road-soft:rgba(64,156,255,.2);--trail:#3CC47F;--trail-soft:rgba(60,196,127,.2);--tri:#BF5AF2;--tri-soft:rgba(191,90,242,.22)}}
+.row.d-road{border-left-color:var(--road)}.row.d-trail{border-left-color:var(--trail)}.row.d-tri{border-left-color:var(--tri)}
+.row.d-road .datechip{background:var(--road-soft)}.row.d-road .datechip span{color:var(--road)}
+.row.d-trail .datechip{background:var(--trail-soft)}.row.d-trail .datechip span{color:var(--trail)}
+.row.d-tri .datechip{background:var(--tri-soft)}.row.d-tri .datechip span{color:var(--tri)}
+.legend{display:flex;gap:14px;font-size:13px;font-weight:600;color:var(--muted);margin:0 6px 10px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+/* Statuts : couleurs distinctes des disciplines */
+.st-inscrit{color:var(--bg);background:var(--ink)}
+.st-attente{color:#E8590C;background:rgba(232,89,12,.13)}
+.st-a_inscrire{color:var(--accent-ink);background:var(--accent-soft)}
+.st-idee{color:var(--muted);background:var(--sunk)}
+.st-abandonne{color:var(--faint);background:var(--sunk)}
+.chip .dot.st-inscrit{background:var(--ink)}.chip .dot.st-attente{background:#E8590C}.chip .dot.st-a_inscrire{background:var(--accent)}.chip .dot.st-idee{background:var(--faint);box-shadow:inset 0 0 0 2px var(--muted)}
 </style>
 </head>
 <body>
@@ -322,7 +338,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   <main class="view" id="v-courses">
     <section class="goals" id="goals"></section>
     <section>
-      <div class="sec-h"><h2>📅 Calendrier</h2><button class="btn ghost" type="button" id="refreshBtn">Mettre à jour depuis Internet</button></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
+      <div class="sec-h"><h2>📅 Calendrier</h2><button class="btn ghost" type="button" id="refreshBtn">Mettre à jour depuis Internet</button></div><div class="legend"><span><i style="background:var(--road)"></i>Route</span><span><i style="background:var(--trail)"></i>Trail</span><span><i style="background:var(--tri)"></i>Triathlon et vélo</span></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
       <div class="card list" id="raceList"></div>
     </section>
   </main>
@@ -407,7 +423,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="knowledge.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
