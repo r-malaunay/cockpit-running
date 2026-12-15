@@ -1,5 +1,5 @@
 // Garde l'appli disponible hors connexion. Change VERSION à chaque mise à jour des fichiers.
-const VERSION = "cr-v18";
+const VERSION = "cr-v20";
 const SHELL = ["./", "index.html", "app.js", "knowledge.js", "seed.json", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

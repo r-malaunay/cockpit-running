@@ -252,6 +252,20 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
 .toast{border-radius:14px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+/* Safran avec parcimonie : texte blanc sur safran, le reste neutre */
+:root{--on-accent:#FFFFFF;--hero:linear-gradient(140deg,#F4A300 0%,#FF8A00 100%)}
+.btn.primary{background:var(--accent);color:#fff;text-shadow:0 1px 1px rgba(120,70,0,.25)}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.sheet .btn.ghost,.card .btn.ghost{background:var(--sunk);box-shadow:none}
+.goal.hero,.wk-now{background:var(--hero);color:#fff}
+.goal.hero .lab,.goal.hero .meta,.wk-now .lab{color:rgba(255,255,255,.88)}
+.goal.hero .big,.goal.hero .name,.wk-now h3,.wk-now .fig{text-shadow:0 1px 2px rgba(120,70,0,.2)}
+.wk-now .bar{background:rgba(255,255,255,.3)}.wk-now .bar i{background:#fff}
+.datechip{background:var(--sunk)}.datechip span{color:var(--accent-ink)}
+.wrow.cur{background:var(--sunk)}
+.wk-detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
+.wk-detail .blk{background:var(--surface);color:var(--ink);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);font-size:15px}
+.wk-detail .blk b{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -372,7 +386,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="knowledge.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
