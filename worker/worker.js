@@ -67,7 +67,7 @@ export default {
       if (url.pathname === "/search") {
         const q = (url.searchParams.get("q") || "").trim().slice(0, 120);
         if (q.length < 3) return json({ results: [] }, 200, cors);
-        return json(await searchRaces(q), 200, cors);
+        return json(await searchRaces(q, env), 200, cors);
       }
       if (url.pathname === "/event") {
         const target = url.searchParams.get("url") || "";
@@ -216,11 +216,56 @@ async function ddg(query) {
   } catch (e) { return []; }
 }
 
-async function searchRaces(q) {
-  const sites = RACE_SITES.slice(0, 4).map(s => "site:" + s).join(" OR ");
-  const [a, b] = await Promise.all([ddg(q + " " + sites), ddg(q + " course inscription")]);
+// Autres moteurs, essayés à la suite si le premier ne répond pas depuis Cloudflare
+async function getText(url, opt) {
+  const r = await fetch(url, Object.assign({ headers: UA }, opt || {}));
+  return { ok: r.ok, status: r.status, text: r.ok ? await r.text() : "" };
+}
+function pick(out, href, title) {
+  href = decodeEntities(href || ""); const u = href.match(/[?&]uddg=([^&]+)/); if (u) href = decodeURIComponent(u[1]);
+  if (href.startsWith("//")) href = "https:" + href;
+  if (/^https?:\/\//.test(href) && !/duckduckgo\.com|bing\.com|mojeek\.com|microsoft\.com/.test(href)) out.push({ url: href, title: stripTags(title) });
+}
+const ENGINES = {
+  async ddgHtml(q) {
+    const r = await getText("https://html.duckduckgo.com/html/", { method: "POST", headers: Object.assign({ "Content-Type": "application/x-www-form-urlencoded" }, UA), body: "q=" + encodeURIComponent(q) + "&kl=fr-fr" });
+    const out = []; let m; const re = /<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
+    while ((m = re.exec(r.text)) && out.length < 12) pick(out, m[1], m[2]);
+    return { status: r.status, out };
+  },
+  async ddgLite(q) { const out = await ddg(q); return { status: out.length ? 200 : 0, out }; },
+  async bing(q) {
+    const r = await getText("https://www.bing.com/search?format=rss&setlang=fr&cc=FR&q=" + encodeURIComponent(q));
+    const out = []; let m; const re = /<item>[\s\S]*?<title>([\s\S]*?)<\/title>[\s\S]*?<link>([\s\S]*?)<\/link>/g;
+    while ((m = re.exec(r.text)) && out.length < 12) pick(out, m[2].trim(), m[1]);
+    return { status: r.status, out };
+  },
+  async mojeek(q) {
+    const r = await getText("https://www.mojeek.com/search?q=" + encodeURIComponent(q));
+    const out = []; let m; const re = /<a[^>]+class="(?:title|ob)"[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>|<a[^>]+href="([^"]+)"[^>]+class="(?:title|ob)"[^>]*>([\s\S]*?)<\/a>/g;
+    while ((m = re.exec(r.text)) && out.length < 12) pick(out, m[1] || m[3], m[2] || m[4]);
+    return { status: r.status, out };
+  }
+};
+async function brave(q, key) {
+  const r = await fetch("https://api.search.brave.com/res/v1/web/search?country=fr&search_lang=fr&count=12&q=" + encodeURIComponent(q), { headers: { "Accept": "application/json", "X-Subscription-Token": key } });
+  if (!r.ok) return { status: r.status, out: [] };
+  const j = await r.json(); return { status: r.status, out: ((j.web && j.web.results) || []).map(x => ({ url: x.url, title: stripTags(x.title) })) };
+}
+
+async function searchRaces(q, env) {
+  const queries = [q + " course inscription", q + " site:finishers.com OR site:milesrepublic.com"];
+  const tried = []; let found = [];
+  const order = (env && env.BRAVE_KEY ? [["brave", s => brave(s, env.BRAVE_KEY)]] : []).concat(Object.entries(ENGINES));
+  for (const [name, fn] of order) {
+    try {
+      const rs = await Promise.all(queries.map(s => fn(s)));
+      const out = rs.flatMap(x => x.out); tried.push(name + ":" + rs.map(x => x.status).join("/") + ":" + out.length);
+      if (out.length) { found = out; break; }
+    } catch (e) { tried.push(name + ":erreur"); }
+  }
   const seen = new Set(), results = [];
-  for (const r of a.concat(b)) {
+  for (const r of found) {
     let host = ""; try { host = new URL(r.url).hostname.replace(/^www\./, ""); } catch (e) { continue; }
     const key = r.url.split("#")[0];
     if (seen.has(key)) continue; seen.add(key);
@@ -228,7 +273,7 @@ async function searchRaces(q) {
     results.push({ url: r.url, title: r.title.replace(/\s*[|·-]\s*(Finishers|Miles Republic|Ahotu).*$/i, ""), host, known });
   }
   results.sort((x, y) => (y.known ? 1 : 0) - (x.known ? 1 : 0));
-  return { results: results.slice(0, 8), blocked: !a.length && !b.length };
+  return { results: results.slice(0, 8), blocked: !results.length, tried };
 }
 
 const MONTHS = { janvier: 1, fevrier: 2, février: 2, mars: 3, avril: 4, mai: 5, juin: 6, juillet: 7, aout: 8, août: 8, septembre: 9, octobre: 10, novembre: 11, decembre: 12, décembre: 12,

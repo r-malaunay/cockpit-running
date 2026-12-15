@@ -255,7 +255,7 @@ async function raceSearch(q) {
   try {
     const r = await api("/search?q=" + encodeURIComponent(q)); if (seq !== qSeq) return;
     const res = (r.body && r.body.results) || [];
-    box.innerHTML = res.length ? res.map(x => `<button type="button" class="res" data-fill="${esc(x.url)}"><b>${esc(x.title || x.url)}</b><span>${esc(x.host)}</span></button>`).join("") : `<div class="sub">${r.body && r.body.blocked ? "Le moteur de recherche ne répond pas pour le moment." : "Aucun résultat."} Essaie les boutons ci dessous, puis colle le lien.</div>`;
+    box.innerHTML = res.length ? res.map(x => `<button type="button" class="res" data-fill="${esc(x.url)}"><b>${esc(x.title || x.url)}</b><span>${esc(x.host)}</span></button>`).join("") : `<div class="sub">${r.body && r.body.blocked ? "Aucun moteur de recherche n'a répondu." : "Aucun résultat."} Essaie les boutons ci dessous, puis colle le lien.${r.body && r.body.tried ? `<br><small>Diagnostic : ${esc(r.body.tried.join(" · "))}</small>` : `<br><small>Diagnostic : ancien code serveur</small>`}</div>`;
   } catch (e) { if (seq === qSeq) box.innerHTML = `<div class="sub">${e.status === 404 ? "Ton serveur n'a pas encore la recherche : recolle le nouveau code du serveur dans Cloudflare." : "Recherche impossible pour le moment."}</div>`; }
 }
 async function fillFrom(url, onlyEmpty) {
