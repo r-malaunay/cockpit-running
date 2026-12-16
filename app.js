@@ -525,19 +525,32 @@ function pacesText(P, type, mode) {
   }
   return out.join(" · ");
 }
+const REFS = [[5, "5 km", "23:30"], [10, "10 km", "48:00"], [21.0975, "Semi", "1:45:00"], [42.195, "Marathon", "3:55:00"]];
 function renderPredict() {
   $("predAdj").innerHTML = ADJ.map(a => `<button type="button" class="chip" data-adj="${a.k}" aria-pressed="${!!UI.adj[a.k]}">${a.l}</button>`).join("");
+  const R = DATA.refs || {};
+  if (!$("predRefs").contains(document.activeElement)) $("predRefs").innerHTML = `<div class="refs-h">Tes derniers chronos (facultatif, ceux que tu connais)</div>` + REFS.map(([d, l, ph]) => `<label>${l}<input type="text" inputmode="numeric" data-ref="${d}" placeholder="${ph}" value="${esc(R[d] || "")}"></label>`).join("");
+  const refs = REFS.map(([d, l]) => ({ km: d, l, sec: parseTime(R[d] || "") })).filter(r => r.sec > 0);
   const lim = today() - 90 * 864e5;
   const efforts = runs().filter(r => pd(r.date) >= lim && r.km >= 5 && r.km <= 43 && r.type !== "TrailRun" && r.sec > 0);
-  if (!efforts.length) { $("preds").innerHTML = `<div class="empty" style="grid-column:1/-1">${isGuest() ? "Prédictions à partir de Strava : " + GUEST_MSG.toLowerCase() + "." : "Il faut des sorties Strava sur route des 90 derniers jours."}</div>`; return; }
+  $("predSub").textContent = refs.length ? "D'après tes derniers chronos" : "D'après tes sorties des 90 derniers jours";
+  if (!efforts.length && !refs.length) { $("preds").innerHTML = `<div class="empty" style="grid-column:1/-1">${isGuest() ? "Indique un chrono récent ci dessus (ton dernier 5 ou 10 km par exemple) pour voir tes prédictions." : "Indique un chrono récent ci dessus, ou synchronise Strava."}</div>`; return; }
   const targets = [[5, "5 km"], [10, "10 km"], [21.0975, "Semi"], [42.195, "Marathon"], [80, "80 km (plat)"], [100, "100 km"]];
   const f = ADJ.reduce((m, a) => m * (UI.adj[a.k] ? a.f : 1), 1);
+  const kOf = d => d > 42.2 ? 1.15 : d > 21.1 ? 1.07 : 1.06;
   $("preds").innerHTML = targets.map(([d, l]) => {
-    const preds = efforts.map(r => { const k = d > 42.2 ? 1.15 : d > 21.1 ? 1.07 : 1.06; return r.sec * Math.pow(d / r.km, k); }).sort((a, b) => a - b);
-    const best = preds.slice(0, 3); const t = best.reduce((s, x) => s + x, 0) / best.length * f;
-    return `<div class="pt"><div class="k">${l}</div><div class="v">${hms(t)}</div><div class="p">${pace(t / d)} /km</div></div>`;
+    let t, src = "";
+    if (refs.length) {
+      const r = refs.slice().sort((a, b) => Math.abs(Math.log(a.km / d)) - Math.abs(Math.log(b.km / d)))[0];
+      t = r.sec * Math.pow(d / r.km, kOf(d)) * f; src = Math.abs(r.km - d) < 0.1 ? "ton chrono" : "d'après ton " + r.l;
+    } else {
+      const preds = efforts.map(r => r.sec * Math.pow(d / r.km, kOf(d))).sort((a, b) => a - b);
+      const best = preds.slice(0, 3); t = best.reduce((s, x) => s + x, 0) / best.length * f;
+    }
+    return `<div class="pt"><div class="k">${l}</div><div class="v">${hms(t)}</div><div class="p">${pace(t / d)} /km</div>${src ? `<div class="src">${src}</div>` : ""}</div>`;
   }).join("");
 }
+document.addEventListener("change", e => { const el = e.target.closest && e.target.closest("[data-ref]"); if (!el) return; const v = el.value.trim(); if (v && !(parseTime(v) > 0)) { toast("Format attendu : 48:00 ou 1:45:00"); return; } DATA.refs = Object.assign({}, DATA.refs, { [el.dataset.ref]: v }); if (!v) delete DATA.refs[el.dataset.ref]; persist(true); el.blur(); renderPredict(); });
 function renderPaceCalc() {
   const d = parseFloat($("pcDist").value), t = parseTime($("pcTime").value);
   if (!(d > 0) || !(t > 0)) { $("pcOut").innerHTML = "Indique une distance et un temps (par exemple 3:45:00)."; return; }
