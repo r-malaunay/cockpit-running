@@ -46,6 +46,8 @@ const saveUI = () => save(K.ui, { filter: UI.filter, plan: UI.plan, adj: UI.adj 
 
 /* ---------- Serveur ---------- */
 const hasServer = () => !!(SET.url && SET.token);
+const GUEST_MSG = "Indisponible pour le moment";
+const isGuest = () => !hasServer();
 async function api(path, opts) {
   const r = await fetch(SET.url.replace(/\/$/, "") + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: "Bearer " + SET.token, "Content-Type": "application/json" }, (opts && opts.headers) || {}) }));
   const body = await r.json().catch(() => ({}));
@@ -231,86 +233,14 @@ function openRace(id) {
   const r = id ? races().find(x => x.id === id) : null;
   sheet = { kind: "race", id: r ? r.id : null };
   $("sheetTitle").textContent = r ? r.name : "➕ Nouvelle course";
-  const search = r ? "" : `<div class="searchbox"><label>Chercher sur Finishers et Miles Republic<input type="text" id="raceQ" placeholder="Ex. marathon de Paris" autocomplete="off"></label><div id="raceRes" class="results"></div><div class="chips" id="raceExt"></div><div class="two"><label>Ou colle le lien de la page de la course<input type="url" id="raceUrl" placeholder="https://"></label><div style="align-self:end"><button type="button" class="btn ghost" id="raceFill">Remplir</button></div></div></div>`;
-  $("sheetBody").innerHTML = search + RF.map(([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + (r && r.link ? `<button type="button" class="btn ghost" id="raceRefresh">Relire la page de la course (dates, inscriptions)</button>` : "") + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
+  $("sheetBody").innerHTML = RF.map(([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
   showSheet(!!r);
   if (r && wxSoon(r)) {
     const box = document.createElement("div"); box.className = "wxbox"; box.textContent = "Météo du jour J…"; $("sheetBody").prepend(box);
     fetchWx(r).then(w => { if (!w) { box.textContent = "Météo indisponible pour ce lieu."; return; } const [ic, lab] = WXI(w.code); box.innerHTML = `<div class="wx-top"><span class="wx-ic">${ic}</span><div><b>${esc(lab)} à ${esc(w.city)}</b><div class="sub">${w.max}° max · ${w.min}° min · pluie ${w.rain ?? 0} % · vent ${w.wind} km/h</div></div></div><ul>${wxAdvice(w).map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="sub">Prévision Open-Meteo, mise à jour toutes les 3 h.</div>`; }).catch(() => { box.textContent = "Météo indisponible pour le moment."; });
   }
-  if (!r) { setTimeout(() => $("raceQ").focus(), 50); extLinks(""); }
+  if (!r) setTimeout(() => $("f-name") && $("f-name").focus(), 50);
 }
-/* Recherche de course via le serveur personnel */
-function extLinks(q) {
-  const e = encodeURIComponent(q || "");
-  $("raceExt").innerHTML = `<span class="sub">Ouvrir la recherche sur :</span> <a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${e}+site%3Afinishers.com">Finishers</a><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${e}+site%3Amilesrepublic.com">Miles Republic</a><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${e}+course+inscription">Google</a>`;
-}
-let qTimer = null, qSeq = 0;
-async function raceSearch(q) {
-  extLinks(q);
-  const box = $("raceRes"); if (!box) return;
-  if (q.length < 3) { box.innerHTML = ""; return; }
-  if (!hasServer()) { box.innerHTML = `<div class="sub">La recherche passe par ton serveur : configure le dans Réglages. En attendant, utilise les boutons ci dessous.</div>`; return; }
-  const seq = ++qSeq; box.innerHTML = `<div class="sub">Recherche…</div>`;
-  try {
-    const r = await api("/search?q=" + encodeURIComponent(q)); if (seq !== qSeq) return;
-    const res = (r.body && r.body.results) || [];
-    box.innerHTML = res.length ? res.map(x => `<button type="button" class="res" data-fill="${esc(x.url)}"><b>${esc(x.title || x.url)}</b><span>${esc(x.host)}</span></button>`).join("") : `<div class="sub">${r.body && r.body.blocked ? "Aucun moteur de recherche n'a répondu." : "Course introuvable sur Finishers et Miles Republic."} Remplis la fiche à la main ci dessous, ou colle le lien de la page officielle.${r.body && r.body.tried ? `<br><small>Diagnostic : ${esc(r.body.tried.join(" · "))}</small>` : `<br><small>Diagnostic : ancien code serveur</small>`}</div>`;
-  } catch (e) { if (seq === qSeq) box.innerHTML = `<div class="sub">${e.status === 404 ? "Ton serveur n'a pas encore la recherche : recolle le nouveau code du serveur dans Cloudflare." : "Recherche impossible pour le moment."}</div>`; }
-}
-async function fillFrom(url, onlyEmpty) {
-  if (!hasServer()) { toast("Configure d'abord ton serveur dans Réglages."); return; }
-  $("sheetMsg").textContent = "Lecture de la page…";
-  try {
-    const r = await api("/event?url=" + encodeURIComponent(url)); const d = r.body || {};
-    if (d.error) { $("sheetMsg").textContent = "Impossible de lire cette page. Remplis la fiche à la main."; return; }
-    let n = 0;
-    ["name", "date", "place", "distance", "dplus", "price", "reg", "regOpen", "link"].forEach(k => { const el = $("f-" + k); if (el && d[k] && (!onlyEmpty || !el.value)) { el.value = d[k]; n++; } });
-    $("sheetMsg").textContent = n ? n + " champs remplis depuis la page. Vérifie les avant d'enregistrer." : "La page ne donne pas d'infos lisibles. Remplis la fiche à la main.";
-    if ($("raceRes")) $("raceRes").innerHTML = "";
-  } catch (e) { $("sheetMsg").textContent = e.status === 404 ? "Ton serveur n'a pas encore cette fonction : recolle le nouveau code du serveur dans Cloudflare." : "Lecture impossible pour le moment."; }
-}
-document.addEventListener("input", e => { if (e.target.id === "raceQ") { clearTimeout(qTimer); const q = e.target.value.trim(); qTimer = setTimeout(() => raceSearch(q), 600); } });
-
-/* Mise à jour automatique des courses depuis Internet (via le serveur personnel).
-   Page déjà liée à la course : on peut rafraîchir dates et inscriptions.
-   Page trouvée par la recherche : on ne remplit que les champs vides, pour ne jamais écraser une info sûre. */
-async function enrichRace(r) {
-  if (!hasServer() || !r || !r.name) return 0;
-  let url = r.link, trusted = !!url;
-  if (!url) {
-    const yr = (r.date || "").slice(0, 4);
-    const res = await api("/search?q=" + encodeURIComponent(r.name + (yr ? " " + yr : "")));
-    const hit = ((res.body && res.body.results) || [])[0]; if (!hit) return 0;
-    url = hit.url;
-  }
-  const d = (await api("/event?url=" + encodeURIComponent(url))).body || {};
-  if (d.error) return 0;
-  let n = 0;
-  const set = (k, v) => { if (v && r[k] !== v) { r[k] = v; n++; } };
-  ["date", "place", "distance", "dplus", "price"].forEach(k => { if (!r[k]) set(k, d[k]); });
-  const reg = needsReg(r) || !r.status;
-  if (reg && trusted) { set("regOpen", d.regOpen); set("reg", d.reg); }
-  else if (reg) { if (!r.regOpen) set("regOpen", d.regOpen); if (!r.reg) set("reg", d.reg); }
-  if (!r.link) set("link", url);
-  r.checkedAt = Date.now();
-  return n;
-}
-const REFRESH_KEY = "cr.refresh";
-async function refreshRaces(all) {
-  if (!hasServer() || !navigator.onLine) { if (all) toast("La mise à jour passe par ton serveur : configure le dans Réglages."); return; }
-  const list = races().filter(r => r.status !== "abandonne" && (daysTo(r.date) ?? 0) >= 0 && (all || needsReg(r) || !r.date || !r.distance)).slice(0, all ? 40 : 15);
-  if (!list.length) return;
-  if (all) toast("Mise à jour de " + list.length + " courses depuis Internet…");
-  let changed = 0, touched = 0;
-  for (const r of list) {
-    try { const n = await enrichRace(r); if (n) { changed += n; touched++; } } catch (e) { if (e.status === 404) { if (all) toast("Ton serveur n'a pas encore la recherche : recolle le nouveau code dans Cloudflare."); return; } }
-  }
-  try { localStorage.setItem(REFRESH_KEY, String(Date.now())); } catch (e) {}
-  if (touched) { persist(true); render(); }
-  if (all || touched) toast(touched ? touched + " course" + (touched > 1 ? "s" : "") + " mise" + (touched > 1 ? "s" : "") + " à jour depuis Internet." : "Rien de nouveau sur tes courses.");
-}
-function autoRefresh() { let last = 0; try { last = +localStorage.getItem(REFRESH_KEY) || 0; } catch (e) {} if (Date.now() - last > 20 * 36e5) setTimeout(() => refreshRaces(false), 4000); }
 
 /* Rappel d'inscription : fichier calendrier avec deux alertes (la veille et 15 min avant) */
 function icsFor(r) {
@@ -351,7 +281,6 @@ $("sheet").addEventListener("submit", e => {
     if (prev) Object.assign(prev, body);
     else {
       let id = slug(body.name) + "-" + (body.date || "").slice(0, 4); while (races().some(r => r.id === id)) id += "x"; body.id = id; DATA.races.push(body);
-      if (hasServer() && (!body.date || !body.distance || !body.regOpen)) enrichRace(body).then(n => { if (n) { persist(true); render(); toast(n + " infos ajoutées depuis Internet pour " + body.name + ". Vérifie la fiche."); } }).catch(() => {});
     }
   } else if (sheet.kind === "shoes") {
     DATA.shoeProfile = Object.fromEntries(SHOE_F.map(([k]) => [k, $("f-shoe-" + k).value.trim()]));
@@ -428,7 +357,7 @@ function weekDetail(p, x) {
   const items = String(x.week || "").split(/[.,] /).map(s => s.replace(/\.$/, "").trim()).filter(Boolean);
   const rs = weekRuns(x.start).sort((p1, q) => String(p1.date).localeCompare(String(q.date)));
   const done = rs.reduce((s, r) => s + r.km, 0);
-  const runsHtml = rs.length ? rs.map(r => { const d = pd(r.date); return `<div class="run"><a href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a><span>${DAYS[(d.getDay() + 6) % 7]} ${fr1(r.km)} km</span></div>`; }).join("") : (a > today() ? "Semaine à venir." : ACTS.at ? "Aucune sortie de course cette semaine." : "Strava pas encore synchronisé.");
+  const runsHtml = rs.length ? rs.map(r => { const d = pd(r.date); return `<div class="run"><a href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a><span>${DAYS[(d.getDay() + 6) % 7]} ${fr1(r.km)} km</span></div>`; }).join("") : (a > today() ? "Semaine à venir." : ACTS.at ? "Aucune sortie de course cette semaine." : (isGuest() ? "Strava : " + GUEST_MSG.toLowerCase() + "." : "Strava pas encore synchronisé."));
   const rd = weekRides(x.start); const rdKm = rd.reduce((s, r) => s + r.km, 0), rdSec = rd.reduce((s, r) => s + r.sec, 0);
   const bikeHtml = (x.bike || rd.length) ? `<div class="blk"><b>🚴 Vélo${rd.length ? " · fait : " + Math.round(rdKm) + " km, " + hms(rdSec).replace(/:\d\d$/, "") : ""}</b>${x.bike ? esc(x.bike) : "Rien de prévu."}</div>` : "";
   const js = weekJudgements(p, x);
@@ -451,7 +380,7 @@ function renderPlan() {
   if (w) {
     const done = weekRuns(w.start).reduce((s, r) => s + r.km, 0), tgt = +w.km || 0, pct = tgt ? Math.min(100, done / tgt * 100) : 0;
     const a = pd(w.start), e = new Date(a); e.setDate(e.getDate() + 6); const jd = race ? daysTo(race.date) : null;
-    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + " km courus" : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>🌲 Week end</b>${esc(w.weekend)}</div><div class="blk"><b>🏃 En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>⚡ Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
+    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + " km courus" : isGuest() ? "Strava : " + GUEST_MSG.toLowerCase() : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>🌲 Week end</b>${esc(w.weekend)}</div><div class="blk"><b>🏃 En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>⚡ Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
   } else $("planTop").innerHTML = `<div class="card">Ce plan est terminé.</div>`;
   const maxKm = Math.max(...W.map(x => +x.km || 0), 1);
   const rc = races().find(r => r.id === p.race), w0 = pd(W[0].start), wl = pd(W[W.length - 1].start);
@@ -600,7 +529,7 @@ function renderPredict() {
   $("predAdj").innerHTML = ADJ.map(a => `<button type="button" class="chip" data-adj="${a.k}" aria-pressed="${!!UI.adj[a.k]}">${a.l}</button>`).join("");
   const lim = today() - 90 * 864e5;
   const efforts = runs().filter(r => pd(r.date) >= lim && r.km >= 5 && r.km <= 43 && r.type !== "TrailRun" && r.sec > 0);
-  if (!efforts.length) { $("preds").innerHTML = `<div class="empty" style="grid-column:1/-1">Il faut des sorties Strava sur route des 90 derniers jours.</div>`; return; }
+  if (!efforts.length) { $("preds").innerHTML = `<div class="empty" style="grid-column:1/-1">${isGuest() ? "Prédictions à partir de Strava : " + GUEST_MSG.toLowerCase() + "." : "Il faut des sorties Strava sur route des 90 derniers jours."}</div>`; return; }
   const targets = [[5, "5 km"], [10, "10 km"], [21.0975, "Semi"], [42.195, "Marathon"], [80, "80 km (plat)"], [100, "100 km"]];
   const f = ADJ.reduce((m, a) => m * (UI.adj[a.k] ? a.f : 1), 1);
   $("preds").innerHTML = targets.map(([d, l]) => {
@@ -744,7 +673,7 @@ function renderGen() {
   } else gl = `<b>Objectif chrono.</b> Indique un temps cible, ou synchronise Strava pour que l'appli le calcule.`;
   const P0 = g.weeks[0].paces, V = g.vol, AU = g.auto;
   const hfmt = h => Math.floor(h) + "h" + (h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, "0") : "");
-  ["gNow", "gPeak", "gLong"].forEach((id, i) => { $(id).placeholder = "Auto : " + [V.now + " km", V.peak + " km", hfmt(V.longH)][i]; });
+  ["gNow", "gPeak", "gLong"].forEach((id, i) => { $(id).placeholder = (isGuest() ? "Estimé : " : "Auto : ") + [V.now + " km", V.peak + " km", hfmt(V.longH)][i]; });
   $("gRuns").options[0].textContent = "Auto : " + AU.runs.n + " par semaine";
   $("gStart").title = AU.start ? "Auto : " + fmtD(AU.startDate) : "";
   const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>🤖 Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `Volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Pic à ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}. ` : ""}${AU.runs.auto ? `${AU.runs.n} sorties par semaine, ${esc(AU.runs.src)}.` : ""}</div>` : "";
@@ -778,7 +707,7 @@ $("gRace").addEventListener("change", () => { const r = races().find(x => x.id =
 /* ---------- Guide ---------- */
 const exHtml = x => { const an = window.animFor && window.animFor(x.name), pic = an ? window.animSvg(an) : x.fig ? (window.FIGS || {})[x.fig] || "" : ""; return `<div class="ex ${pic ? "" : "nofig"}">${pic ? `<div class="exfig">${pic}</div>` : ""}<div><b>${esc(x.name)}</b> <span class="pill st-a_inscrire">${esc(x.reps)}</span><div class="sub" style="margin-top:4px">${esc(x.cue)}</div></div></div>`; };
 function renderGuide() {
-  $("guide").innerHTML = KNOWLEDGE.guide.map((s, i) => `<details class="g" ${i === 0 ? "open" : ""}><summary>${esc(s.title)}</summary>${s.map ? bodyMapHtml() : ""}${s.intro ? `<p class="sub" style="margin:0 0 12px">${esc(s.intro)}</p>` : ""}${s.exercises ? `<div class="exs">${s.exercises.map(exHtml).join("")}</div>` : ""}${s.body && s.body.length ? `<dl class="kv">${s.body.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</details>`).join("");
+  $("guide").innerHTML = KNOWLEDGE.guide.map(s => s.personal && isGuest() ? Object.assign({}, s, { body: [["Conseils perso", GUEST_MSG + "."]] }) : s).map((s, i) => `<details class="g" ${i === 0 ? "open" : ""}><summary>${esc(s.title)}</summary>${s.map ? bodyMapHtml() : ""}${s.intro ? `<p class="sub" style="margin:0 0 12px">${esc(s.intro)}</p>` : ""}${s.exercises ? `<div class="exs">${s.exercises.map(exHtml).join("")}</div>` : ""}${s.body && s.body.length ? `<dl class="kv">${s.body.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</details>`).join("");
   renderZone();
 }
 /* Carte du corps : on touche une zone douloureuse, on obtient les exercices maison et salle */
@@ -839,7 +768,7 @@ async function scanShoes() {
 const K_ACTS = () => K.acts;
 
 /* ---------- Réglages ---------- */
-function renderSettings() { $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
+function renderSettings() { applyGuest(); $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
 $("sSave").onclick = async () => {
   SET = { url: $("sUrl").value.trim().replace(/\/$/, ""), token: $("sToken").value.trim() }; save(K.set, SET);
   if (!hasServer()) { $("sMsg").textContent = "Enregistré. Pas de serveur : tout reste sur cet appareil."; setSync("", "Local"); return; }
@@ -867,14 +796,10 @@ $("resetBtn").onclick = async () => {
 
 /* ---------- Clics ---------- */
 document.addEventListener("click", e => {
-  const fl = e.target.closest("[data-fill]"); if (fl) { fillFrom(fl.dataset.fill, false); return; }
-  if (e.target.id === "raceFill") { const u = $("raceUrl").value.trim(); if (u) fillFrom(u, false); return; }
-  if (e.target.id === "raceRefresh") { fillFrom($("f-link").value.trim(), false); return; }
   const fy = e.target.closest("[data-fyear]"); if (fy) { UI.fameYear = fy.dataset.fyear; saveUI(); renderFame(); return; }
   if (e.target.id === "shoeBtn") { openShoes(); return; }
   if (e.target.id === "shoeScan") { scanShoes(); return; }
   if (e.target.id === "fameBuild") { buildFame(); return; }
-  if (e.target.id === "refreshBtn") { refreshRaces(true); return; }
   if (e.target.id === "icsBtn") { downloadIcs({ id: sheet && sheet.id, name: $("f-name").value.trim() || "Course", regOpen: $("f-regOpen").value, reg: $("f-reg").value, link: $("f-link").value }); return; }
   const bp = e.target.closest("[data-bikepreset]");
   if (bp) { const f = $("f-bike"); if (f) { const v = bp.dataset.bikepreset; f.value = v ? (f.value ? f.value + ", " : "") + v : ""; } return; }
@@ -899,14 +824,18 @@ function route() {
 window.addEventListener("hashchange", route);
 window.addEventListener("online", () => { syncData(); syncStrava(false); });
 
-function render() { renderGoals(); renderRaces(); renderPlan(); renderTraining(); renderPredict(); renderPaceCalc(); renderGen(); setTimeout(refreshWx, 300); }
+function applyGuest() {
+  const g = isGuest(); document.body.classList.toggle("guest", g);
+  if (g) { $("stravaNote").innerHTML = `<section class="card guest-card"><div class="gc-ic">🔒</div><h3>Strava : ${GUEST_MSG.toLowerCase()}</h3><p class="sub">Kilomètres par semaine, Wall of Fame, dernières sorties et usure des chaussures arriveront plus tard. En attendant, le calendrier, les plans, les outils et le guide marchent sans compte.</p></section>`; $("stravaState").textContent = GUEST_MSG + "."; $("srvNote").textContent = "Réservé au propriétaire de l'appli, tu n'as rien à remplir ici. Tes courses et tes plans restent sur cet appareil : pense à « Exporter mes données » de temps en temps pour ne rien perdre."; }
+}
+function render() { applyGuest(); renderGoals(); renderRaces(); renderPlan(); renderTraining(); renderPredict(); renderPaceCalc(); renderGen(); applyGuest(); setTimeout(refreshWx, 300); }
 
 /* ---------- Démarrage ---------- */
 async function boot() {
   if (!DATA) { try { DATA = await fetch("seed.json").then(r => r.json()); persist(false); } catch (e) { DATA = { version: 1, races: [], plans: [] }; } }
   DATA.races = DATA.races || []; DATA.plans = DATA.plans || [];
   renderGuide(); renderSettings(); route(); render();
-  if (hasServer()) { syncData(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); autoRefresh(); }
+  if (hasServer()) { syncData(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); }
   else setSync("", "Local");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }

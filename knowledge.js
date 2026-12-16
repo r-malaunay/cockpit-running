@@ -65,7 +65,7 @@ window.KNOWLEDGE = {
       ]
     },
     {
-      id: "chaussures", title: "👟 Chaussures",
+      id: "chaussures", title: "👟 Chaussures", personal: true,
       body: [
         ["Ton profil", ""],
         ["Tailles", ""],

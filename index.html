@@ -442,6 +442,9 @@ input[type=text],input[type=date],input[type=url],input[type=number],input[type=
 @media (max-width:700px){.goals{padding-top:14px!important;padding-bottom:30px!important;margin-top:-12px!important;margin-bottom:-22px!important}.goals .goal{box-shadow:0 6px 16px rgba(120,80,60,.08),inset 0 1px 0 rgba(255,255,255,.7)!important}}
 @media (max-width:700px){.tabs{background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,250,246,.82))!important}}
 @media (max-width:700px) and (prefers-color-scheme:dark){.tabs{background:linear-gradient(160deg,rgba(40,37,46,.92),rgba(28,26,33,.88))!important}}
+.guest #v-entrainement>:not(#stravaNote){display:none!important}.guest #stravaSync,.guest #stravaConnect{display:none}
+.guest-card{text-align:center;padding:36px 22px}.guest-card .gc-ic{font-size:40px;line-height:1;margin-bottom:10px}.guest-card h3{margin:0 0 8px}.guest-card p{max-width:46ch;margin:0 auto}
+label.btn{font-size:inherit;font-weight:600}
 </style>
 </head>
 <body>
@@ -480,7 +483,7 @@ input[type=text],input[type=date],input[type=url],input[type=number],input[type=
   <main class="view" id="v-courses">
     <section class="goals" id="goals"></section>
     <section>
-      <div class="sec-h"><h2>📅 Calendrier</h2><button class="btn ghost" type="button" id="refreshBtn">Mettre à jour depuis Internet</button></div><div class="legend"><span><i style="background:var(--road)"></i>Route</span><span><i style="background:var(--trail)"></i>Trail</span><span><i style="background:var(--tri)"></i>Triathlon et vélo</span></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
+      <div class="sec-h"><h2>📅 Calendrier</h2></div><div class="legend"><span><i style="background:var(--road)"></i>Route</span><span><i style="background:var(--trail)"></i>Trail</span><span><i style="background:var(--tri)"></i>Triathlon et vélo</span></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
       <div class="card list" id="raceList"></div>
     </section>
   </main>
@@ -537,7 +540,7 @@ input[type=text],input[type=date],input[type=url],input[type=number],input[type=
   <main class="view" id="v-reglages" hidden>
     <section class="card form">
       <h3>🖥️ Serveur personnel</h3>
-      <div class="note">L'appli marche sans serveur, tout est gardé sur cet appareil. Le serveur sert à synchroniser téléphone et ordi, et à lire Strava. Voir le guide d'installation.</div>
+      <div class="note" id="srvNote">L'appli marche sans serveur, tout est gardé sur cet appareil. Le serveur sert à synchroniser téléphone et ordi, et à lire Strava. Voir le guide d'installation.</div>
       <label>Adresse du serveur<input type="url" id="sUrl" placeholder="https://cockpit-running.ton-compte.workers.dev"></label>
       <label>Code d'accès<input type="password" id="sToken" autocomplete="off"></label>
       <div class="actions"><span class="sub" id="sMsg"></span><button class="btn primary" type="button" id="sSave">Enregistrer et tester</button></div>
@@ -567,9 +570,9 @@ input[type=text],input[type=date],input[type=url],input[type=number],input[type=
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=34"></script>
-<script src="body.js?v=34"></script>
-<script src="anim.js?v=34"></script>
-<script src="app.js?v=34"></script>
+<script src="knowledge.js?v=35"></script>
+<script src="body.js?v=35"></script>
+<script src="anim.js?v=35"></script>
+<script src="app.js?v=35"></script>
 </body>
 </html>
