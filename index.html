@@ -447,7 +447,37 @@ input[type=text],input[type=date],input[type=url],input[type=number],input[type=
 label.btn{font-size:inherit;font-weight:600}
 .refs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.refs label{font-size:13px}.refs input{font-variant-numeric:tabular-nums}.refs-h{grid-column:1/-1;font-size:13px;color:var(--muted,#6b6b76)}@media (max-width:560px){.refs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pt .src{font-size:12px;opacity:.7;margin-top:2px}
+.logi{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--sunk)}.logi-r{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.logi-r>span{font-weight:600;white-space:nowrap}.logi .seg button{font-size:13px;padding:6px 10px}
+.logi .seg{background:rgba(120,120,128,.14)}
+@media (max-width:700px) and (prefers-color-scheme:dark){.sheet{background:rgba(30,28,36,.92)}.tabs a[aria-current=page]{background:rgba(255,255,255,.14)}.goals .goal{box-shadow:0 6px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)!important}}
+@media (prefers-color-scheme:dark){.tabs,.tabs[class]{box-shadow:inset 0 1px 0 rgba(255,255,255,.1),var(--lg-sh)!important}}
+.install-tip{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:12px;border-radius:16px;background:var(--accent-soft,rgba(244,163,0,.14));font-size:14px}.install-tip button{border:0;background:none;font-size:16px;cursor:pointer;color:inherit;padding:0 4px}
 </style>
+<script>
+/* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
+(function () {
+  var META = [];
+  window.applyTheme = function (mode) {
+    try { mode = mode || localStorage.getItem("cr.theme") || "auto"; } catch (e) { mode = mode || "auto"; }
+    var dark = mode === "dark", light = mode === "light";
+    [].forEach.call(document.styleSheets, function (s) {
+      var rules; try { rules = s.cssRules; } catch (e) { return; }
+      [].forEach.call(rules, function (r) {
+        if (!r.media) return;
+        if (r.__orig == null) { if (!/prefers-color-scheme/.test(r.media.mediaText)) return; r.__orig = r.media.mediaText; }
+        r.media.mediaText = mode === "auto" ? r.__orig : r.__orig.replace(/\(prefers-color-scheme:\s*(dark|light)\)/g, function (m, k) { return (k === "dark") === dark ? "(min-width: 0px)" : "(max-width: 0px)"; });
+      });
+    });
+    document.documentElement.style.colorScheme = dark ? "dark" : light ? "light" : "";
+    document.documentElement.dataset.theme = mode;
+    [].forEach.call(document.querySelectorAll('meta[name="theme-color"]'), function (m) {
+      if (!m.__media) m.__media = m.getAttribute("media") || "";
+      if (mode === "auto") m.setAttribute("media", m.__media); else m.setAttribute("media", /dark/.test(m.__media) === dark ? "all" : "not all");
+    });
+  };
+  window.applyTheme();
+})();
+</script>
 </head>
 <body>
 <div class="lg-bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
@@ -550,8 +580,13 @@ label.btn{font-size:inherit;font-weight:600}
     </section>
     <section class="card form">
       <h3>🔗 Strava</h3>
-      <div id="stravaState" class="sub">Pas encore connecté.</div>
+      <div id="stravaState" class="sub">Pas encore connecté.</div><div id="stravaCache" class="sub"></div>
       <div class="actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn primary" type="button" id="stravaConnect">Connecter Strava</button></div>
+    </section>
+    <section class="card form">
+      <h3>🎨 Apparence</h3>
+      <div class="seg" id="themeSeg"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light">☀️ Clair</button><button type="button" data-theme-set="dark">🌙 Sombre</button></div>
+      <div class="sub">Auto suit le réglage de ton téléphone.</div>
     </section>
     <section class="card form">
       <h3>💾 Sauvegarde</h3>
@@ -573,9 +608,9 @@ label.btn{font-size:inherit;font-weight:600}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=36"></script>
-<script src="body.js?v=36"></script>
-<script src="anim.js?v=36"></script>
-<script src="app.js?v=36"></script>
+<script src="knowledge.js?v=38"></script>
+<script src="body.js?v=38"></script>
+<script src="anim.js?v=38"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>

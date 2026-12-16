@@ -11,3 +11,7 @@ APP_URL = "https://r-malaunay.github.io/cockpit-running/"
 [[kv_namespaces]]
 binding = "STORE"
 id = "fd64569d83eb459c99cdfd3183a62ffe"
+
+# Mise à jour automatique de Strava, toutes les heures
+[triggers]
+crons = ["17 * * * *"]

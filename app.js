@@ -108,12 +108,40 @@ async function buildFame() {
   } catch (e) { toast("Strava ne répond pas pour le moment, réessaie plus tard."); return; }
   mergeFame(all); ACTS.fameAt = Date.now(); save(K.acts, ACTS); render(); toast(all.length + " activités parcourues, Wall of Fame à jour.");
 }
+// Strava gardé sur le serveur : un seul appel ramène tout l'historique, les records et les chaussures
+async function syncFromCache(manual) {
+  if (manual) { try { await api("/strava/refresh", { method: "POST" }); } catch (e) { if (e.status === 404) return false; } }
+  const r = await api("/strava/cache?since=" + (manual ? 0 : (ACTS.cacheAt || 0)));
+  const b = r.body || {}; ACTS.meta = b.meta || {}; ACTS.cacheMode = true;
+  if (!b.same && (b.list || []).length) {
+    const all = b.list || [], lim = Date.now() - 400 * 864e5;
+    ACTS.list = all.filter(x => new Date(x.date).getTime() >= lim);
+    ACTS.fame = all.filter(keepFame);
+    ACTS.be = Object.assign({}, ACTS.be, b.be || {});
+    if (b.shoes && b.shoes.length) ACTS.shoes = b.shoes;
+    ACTS.cacheAt = (b.meta && b.meta.updatedAt) || 0; ACTS.fameAt = ACTS.fameAt || Date.now();
+  }
+  ACTS.at = Date.now(); save(K.acts, ACTS); stravaStatus();
+  // Historique encore en cours côté serveur : on repasse dans une minute tant que l'appli est ouverte
+  if (ACTS.meta && (!ACTS.meta.fullAt || ACTS.meta.pendingBest) && !syncFromCache.again) { syncFromCache.again = true; setTimeout(() => { syncFromCache.again = false; syncFromCache(false).catch(() => {}); }, 60e3); }
+  if (manual) { const m = ACTS.meta; toast(m.limited ? "Strava demande une pause : la suite se fera toute seule dans un quart d'heure." : m.fullAt ? (m.pendingBest ? "À jour. Records encore en calcul sur " + m.pendingBest + " sorties, ça se complète tout seul." : "Strava est à jour.") : "Je remonte ton historique Strava, ça continue tout seul en arrière plan."); }
+  render(); return true;
+}
+function stravaStatus() {
+  const m = ACTS.meta || {}; if (!ACTS.cacheMode) return;
+  const parts = [m.count ? m.count + " activités gardées sur ton serveur" : "Historique en cours de récupération"];
+  if (m.count && !m.fullAt) parts.push("récupération de l'historique en cours");
+  if (m.pendingBest) parts.push(m.pendingBest + " sorties dont les records restent à calculer");
+  if (m.limited) parts.push("pause imposée par Strava jusqu'à " + new Date(m.limited).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
+  const el = $("stravaCache"); if (el) el.textContent = parts.join(" · ") + ".";
+}
 async function syncStrava(manual) {
   if (!hasServer() || !navigator.onLine) { if (manual) toast("Configure d'abord ton serveur dans Réglages."); return; }
   try {
     const st = await api("/strava/status");
-    $("stravaState").textContent = st.body.connected ? "Connecté" + (st.body.athlete ? " : " + st.body.athlete.firstname + " " + (st.body.athlete.lastname || "") : "") + "." : "Pas encore connecté.";
+    $("stravaState").textContent = st.body.connected ? "Connecté" + (st.body.athlete ? " : " + [st.body.athlete.firstname, st.body.athlete.lastname].filter(Boolean).join(" ") : "") + "." : "Pas encore connecté.";
     if (!st.body.connected) { if (manual) toast("Connecte Strava d'abord."); return; }
+    try { if (await syncFromCache(manual)) return; } catch (e) { if (e.status !== 404) throw e; }
     const lastDate = ACTS.list.length ? Math.max(...ACTS.list.map(a => new Date(a.date).getTime())) : 0;
     const after = lastDate ? Math.floor(lastDate / 1000) - 3 * 86400 : Math.floor((Date.now() - 400 * 864e5) / 1000);
     let page = 1, got = [];
@@ -130,7 +158,7 @@ async function syncStrava(manual) {
     ACTS.list = [...map.values()].filter(a => new Date(a.date).getTime() >= limit).sort((a, b) => String(b.date).localeCompare(String(a.date)));
     try { const ath = await api("/strava/athlete"); ACTS.shoes = (ath.body.shoes || []).map(s => ({ id: s.id, name: s.name, km: (s.distance || 0) / 1000, retired: !!s.retired })); } catch (e) { /* les chaussures sont un bonus */ }
     ACTS.at = Date.now(); save(K.acts, ACTS);
-    if (!ACTS.fameAt && !manual) setTimeout(buildFame, 1500);
+    if (!ACTS.fameAt && !manual && !ACTS.cacheMode) setTimeout(buildFame, 1500);
     if (manual) toast(got.length ? got.length + " sortie(s) mise(s) à jour." : "Rien de nouveau sur Strava.");
     render();
   } catch (e) { if (manual) toast("Strava ne répond pas pour le moment."); }
@@ -198,6 +226,21 @@ async function refreshWx() {
   for (const r of races().filter(wxSoon)) { try { const c = WX[r.id]; if (!c || Date.now() - c.at >= 3 * 36e5) { if (await fetchWx(r)) n++; } } catch (e) {} }
   wxBusy = false; if (n) { renderRaces(); renderGoals(); }
 }
+/* Logistique : dossard, transport, hébergement. Valeurs : "" à faire, "ok" fait, "na" pas besoin */
+const LOGI = [["dossard", "🎟️", "Dossard"], ["transport", "🚆", "Transport"], ["hebergement", "🏨", "Hébergement"]];
+const logiOf = r => { const l = Object.assign({}, r.logi || {}); if (!l.dossard && r.status === "inscrit") l.dossard = "ok"; return l; };
+const logiActive = r => ["inscrit", "attente", "a_inscrire"].includes(r.status) && (daysTo(r.date) ?? -1) >= 0;
+function logiBadge(r) {
+  if (!logiActive(r)) return "";
+  const l = logiOf(r), todo = LOGI.filter(([k]) => !l[k]);
+  if (!todo.length) return `<span class="lv lv-ok">🧳 Logistique OK</span>`;
+  const n = daysTo(r.date), cls = n != null && n <= 30 ? "lv-bad" : "lv-warn";
+  return `<span class="lv ${cls}" title="À faire : ${todo.map(([, , t]) => t.toLowerCase()).join(", ")}">À faire : ${todo.map(([, e]) => e).join(" ")}</span>`;
+}
+function logiHtml(r) {
+  const l = sheet.logi;
+  return `<div class="logi"><b>🧳 Logistique</b>${LOGI.map(([k, e, t]) => `<div class="logi-r"><span>${e} ${t}</span><div class="seg">${[["", "À faire"], ["ok", "Fait"], ["na", "Pas besoin"]].map(([v, lab]) => `<button type="button" data-logi="${k}" data-v="${v}" aria-pressed="${(l[k] || "") === v}">${lab}</button>`).join("")}</div></div>`).join("")}</div>`;
+}
 function renderRaces() {
   const live = races().filter(r => r.status !== "abandonne" && (daysTo(r.date) ?? 0) >= 0);
   const cnt = k => k === "avenir" ? live.length : k === "passees" ? races().filter(r => (daysTo(r.date) ?? 0) < 0 && r.status !== "abandonne").length : k === "abandonne" ? races().filter(r => r.status === "abandonne").length : live.filter(r => r.status === k).length;
@@ -214,7 +257,7 @@ function renderRaces() {
     const n = daysTo(r.date); const when = n == null ? "" : n < 0 ? "passée" : n === 0 ? "aujourd'hui" : n <= 60 ? "dans " + n + " j" : "dans " + Math.floor(n / 7) + " sem.";
     const meta = [r.distance, r.dplus ? r.dplus + " m D+" : "", r.place].filter(Boolean).map(esc).join(" · ");
     const ri = regInfo(r);
-    html += `<button type="button" class="row row-${esc(r.status)} d-${discOf(r).c}" data-race="${esc(r.id)}"><div class="datechip"><b>${d ? d.getDate() : "?"}</b><span>${d ? MON[d.getMonth()].replace(".", "") : ""}</span></div><div><div class="t">${esc(r.name)}${isObj(r) ? '<span class="objtag">Objectif</span>' : ""}</div><div class="s">${meta}</div>${ri ? `<span class="lv ${ri.cls}">${esc(ri.txt)}</span>` : ""}${wxBadge(r)}</div><div class="when">${when}<br><span class="pill st-${esc(r.status)}">${SL[r.status] || ""}</span></div></button>`;
+    html += `<button type="button" class="row row-${esc(r.status)} d-${discOf(r).c}" data-race="${esc(r.id)}"><div class="datechip"><b>${d ? d.getDate() : "?"}</b><span>${d ? MON[d.getMonth()].replace(".", "") : ""}</span></div><div><div class="t">${esc(r.name)}${isObj(r) ? '<span class="objtag">Objectif</span>' : ""}</div><div class="s">${meta}</div>${ri ? `<span class="lv ${ri.cls}">${esc(ri.txt)}</span>` : ""}${logiBadge(r)}${wxBadge(r)}</div><div class="when">${when}<br><span class="pill st-${esc(r.status)}">${SL[r.status] || ""}</span></div></button>`;
   });
   $("raceList").innerHTML = html || `<div class="empty">Aucune course ici.</div>`;
 }
@@ -231,9 +274,9 @@ function field(k, l, t, v) {
 }
 function openRace(id) {
   const r = id ? races().find(x => x.id === id) : null;
-  sheet = { kind: "race", id: r ? r.id : null };
+  sheet = { kind: "race", id: r ? r.id : null, logi: r ? logiOf(r) : {} };
   $("sheetTitle").textContent = r ? r.name : "➕ Nouvelle course";
-  $("sheetBody").innerHTML = RF.map(([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
+  $("sheetBody").innerHTML = RF.map(([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + logiHtml(r) + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
   showSheet(!!r);
   if (r && wxSoon(r)) {
     const box = document.createElement("div"); box.className = "wxbox"; box.textContent = "Météo du jour J…"; $("sheetBody").prepend(box);
@@ -277,6 +320,7 @@ $("sheet").addEventListener("submit", e => {
     const body = Object.assign({}, prev || {});
     RF.forEach(([k]) => body[k] = $("f-" + k).value.trim());
     if (!body.name) { $("sheetMsg").textContent = "Il faut au moins un nom."; return; }
+    body.logi = Object.assign({}, sheet.logi);
     body.role = $("f-obj").checked ? "objectif" : (prev && prev.role !== "objectif" ? prev.role || "" : "");
     if (prev) Object.assign(prev, body);
     else {
@@ -441,7 +485,7 @@ function recFor(all, d, key) {
 }
 let beBusy = false;
 async function fetchBest(list) {
-  if (beBusy || !hasServer() || !list.length) return; beBusy = true;
+  if (beBusy || !hasServer() || !list.length || ACTS.cacheMode) return; beBusy = true;
   ACTS.be = ACTS.be || {}; let n = 0;
   for (const a of list.slice(0, 8)) { try { const r = await api("/strava/activity?id=" + encodeURIComponent(a.id)); if (r.body && r.body.best_efforts) { ACTS.be[a.id] = r.body.best_efforts; n++; } } catch (e) { if (e.status === 404) break; } }
   beBusy = false; if (n) { save(K.acts, ACTS); renderFame(); }
@@ -743,6 +787,9 @@ function renderZone() {
   <div class="bm-tip">💡 ${esc(z.tip)}</div>${z.avoid ? `<div class="bm-tip bm-avoid">⚠️ À éviter : ${esc(z.avoid)}</div>` : ""}`;
 }
 document.addEventListener("click", e => {
+  if (e.target.id === "installTipX") { try { localStorage.setItem("cr.installTip", "1"); } catch (x) {} $("installTip").remove(); return; }
+  const th = e.target.closest("[data-theme-set]"); if (th) { try { localStorage.setItem("cr.theme", th.dataset.themeSet); } catch (x) {} window.applyTheme(th.dataset.themeSet); markTheme(); return; }
+  const lg = e.target.closest("[data-logi]"); if (lg && sheet && sheet.kind === "race") { sheet.logi[lg.dataset.logi] = lg.dataset.v; lg.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === lg)); return; }
   const bv = e.target.closest("[data-bview]"); if (bv) { UI.bodyView = bv.dataset.bview; saveUI(); renderGuide(); return; }
   const zt = e.target.closest("[data-ztab]"); if (zt) { UI.zoneTab = zt.dataset.ztab; saveUI(); renderZone(); return; }
   const zn = e.target.closest("[data-zone]"); if (zn) {
@@ -761,7 +808,7 @@ function openShoes() {
   sheet = { kind: "shoes" };
   $("sheetTitle").textContent = "👟 Ta prochaine paire";
   const q = n => encodeURIComponent(n);
-  $("sheetBody").innerHTML = `<div class="sub">Présélection faite à partir de ton profil et de ton ressenti. Le bouton 🔄 va chercher en ligne la dernière version et un test de chaque modèle.</div>
+  $("sheetBody").innerHTML = `<div class="sub">Présélection faite à partir de ton profil, de ton ressenti, des tests labo RTINGS et RunRepeat (nov. 2026) et des études résumées dans Guide, Chaussures. Le bouton 🔄 va chercher en ligne la dernière version et un test de chaque modèle.</div>
   <button type="button" class="btn primary" id="shoeScan">🔄 Rafraîchir depuis Internet</button>${scan.at ? `<div class="sub">Dernière vérification : ${new Date(scan.at).toLocaleDateString("fr-FR")}</div>` : ""}
   ${K.picks.map((p, i) => { const r = (scan.res || {})[p.name]; return `<div class="shoe"><div class="shoe-h"><span class="pn">${i + 1}</span><div><b>${esc(p.name)}</b><span class="pill st-idee">${esc(p.tag)}</span></div></div><div class="sub">✅ ${esc(p.why)}</div><div class="sub">⚠️ ${esc(p.watch)}</div>${r ? `<a class="shoe-r" href="${esc(r.url)}" target="_blank" rel="noopener">🔎 ${esc(r.title)} <span>${esc(r.host)}</span></a>` : ""}<div class="chips"><a class="chip" target="_blank" rel="noopener" href="https://www.i-run.fr/recherche/?q=${q(p.name)}">i-run</a><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q(p.name + " runrepeat")}">Test RunRepeat</a><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q(p.name + " test avis")}">Avis</a></div></div>`; }).join("")}
   <details class="g"><summary>🧭 Sites qui te conseillent une paire</summary><div style="padding:0 12px 12px">${K.finders.map(f => `<div class="fame-it"><a href="${esc(f.url)}" target="_blank" rel="noopener"><b>${esc(f.name)}</b></a><span>${esc(f.note)}</span></div>`).join("")}<div class="sub" style="margin-top:8px">Réponses à donner : ${esc(pr.gabarit)}, ${esc(pr.foulee.toLowerCase())}, ${esc(pr.usage.toLowerCase())}.</div></div></details>
@@ -781,7 +828,8 @@ async function scanShoes() {
 const K_ACTS = () => K.acts;
 
 /* ---------- Réglages ---------- */
-function renderSettings() { applyGuest(); $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
+function markTheme() { let m = "auto"; try { m = localStorage.getItem("cr.theme") || "auto"; } catch (e) {} document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeSet === m)); }
+function renderSettings() { applyGuest(); stravaStatus(); markTheme(); $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
 $("sSave").onclick = async () => {
   SET = { url: $("sUrl").value.trim().replace(/\/$/, ""), token: $("sToken").value.trim() }; save(K.set, SET);
   if (!hasServer()) { $("sMsg").textContent = "Enregistré. Pas de serveur : tout reste sur cet appareil."; setSync("", "Local"); return; }
@@ -789,7 +837,12 @@ $("sSave").onclick = async () => {
   try { await api("/data"); $("sMsg").textContent = "Connexion au serveur réussie."; syncData(); syncStrava(false); }
   catch (e) { $("sMsg").textContent = e.status === 401 ? "Code d'accès refusé." : "Serveur injoignable. Vérifie l'adresse."; }
 };
-$("stravaConnect").onclick = () => { if (!hasServer()) { toast("Configure d'abord ton serveur."); return; } location.href = SET.url + "/strava/connect?key=" + encodeURIComponent(SET.token); };
+$("stravaConnect").onclick = async () => {
+  if (!hasServer()) { toast("Configure d'abord ton serveur."); return; }
+  // Lien à usage unique : le code d'accès ne passe plus dans l'adresse
+  try { const r = await api("/strava/link", { method: "POST" }); if (r.body && r.body.url) { location.href = r.body.url; return; } } catch (e) { if (e.status !== 404) { toast("Serveur injoignable."); return; } }
+  location.href = SET.url + "/strava/connect?key=" + encodeURIComponent(SET.token);
+};
 $("stravaSync").onclick = () => syncStrava(true);
 $("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify({ data: DATA, acts: ACTS }, null, 1)], { type: "application/json" });
@@ -839,6 +892,15 @@ window.addEventListener("online", () => { syncData(); syncStrava(false); });
 
 function applyGuest() {
   const g = isGuest(); document.body.classList.toggle("guest", g);
+  if (g) ["gNow", "gPeak", "gLong"].forEach(id => { const el = $(id); if (el && el.placeholder === "Auto") el.placeholder = "Estimé"; });
+  // iPhone : hors écran d'accueil, Safari peut effacer les données après 7 jours sans visite
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  let seen = false; try { seen = localStorage.getItem("cr.installTip") === "1"; } catch (e) {}
+  if (g && ios && !standalone && !seen && !$("installTip")) {
+    const t = document.createElement("div"); t.id = "installTip"; t.className = "install-tip";
+    t.innerHTML = `<span>📲 Ajoute RunHub à ton écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil ») : sinon Safari peut effacer tes courses après 7 jours sans visite.</span><button type="button" aria-label="Fermer" id="installTipX">✕</button>`;
+    document.querySelector(".wrap").prepend(t);
+  }
   if (g) { $("stravaNote").innerHTML = `<section class="card guest-card"><div class="gc-ic">🔒</div><h3>Strava : ${GUEST_MSG.toLowerCase()}</h3><p class="sub">Kilomètres par semaine, Wall of Fame, dernières sorties et usure des chaussures arriveront plus tard. En attendant, le calendrier, les plans, les outils et le guide marchent sans compte.</p></section>`; $("stravaState").textContent = GUEST_MSG + "."; $("srvNote").textContent = "Réservé au propriétaire de l'appli, tu n'as rien à remplir ici. Tes courses et tes plans restent sur cet appareil : pense à « Exporter mes données » de temps en temps pour ne rien perdre."; }
 }
 function render() { applyGuest(); renderGoals(); renderRaces(); renderPlan(); renderTraining(); renderPredict(); renderPaceCalc(); renderGen(); applyGuest(); setTimeout(refreshWx, 300); }

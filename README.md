@@ -101,3 +101,8 @@ L'appli s'ouvre alors comme une vraie appli, et fonctionne hors connexion. Les c
 * Strava limite l'API à 100 appels par 15 minutes : largement suffisant.
 * La synchro est simple : si deux appareils modifient en même temps, c'est la version arrivée la première sur le serveur qui gagne, et l'autre appareil est prévenu.
 * Pense à **exporter une sauvegarde** de temps en temps (Réglages).
+
+
+## Mise à jour automatique de Strava
+
+Le serveur garde tout ton historique Strava (activités, meilleurs efforts, chaussures) dans son espace KV. Il se met à jour tout seul quand tu ouvres l'appli. Pour qu'il le fasse aussi appli fermée : Cloudflare, ton Worker, Settings, Triggers, Cron Triggers, ajoute `17 * * * *` (toutes les heures). Il reste sous les limites de Strava (100 appels par quart d'heure, 1 000 par jour) : le premier remplissage des records peut prendre quelques heures.

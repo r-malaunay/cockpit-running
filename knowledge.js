@@ -68,9 +68,10 @@ window.KNOWLEDGE = {
       id: "chaussures", title: "👟 Chaussures", personal: true,
       body: [
         ["Ton profil", ""],
+        ["Pronation : ce que disent les études", ""],
+        ["Amorti : ce que disent les études", ""],
+        ["Ce qu'on regarde au labo", "Base large au talon (plus de 115 mm), mousse qui garde sa forme sous forte charge, torsion rigide, existence en large (2E). Le poids passe après."],
         ["Tailles", ""],
-        ["Choix sûr", ""],
-        ["Plus léger et tenu", "Saucony Triumph 23 (272 g) : mousse plutôt ferme, semelle très large, talon très tenu."],
         ["À éviter", ""],
         ["Durée de vie", ""]
       ]
@@ -88,20 +89,22 @@ window.KNOWLEDGE = {
       ressenti: "",
       eviter: ""
     },
+    // Présélection revue en décembre 2026 : tests labo RTINGS et RunRepeat + études (voir Guide > Chaussures)
     picks: [
-      { name: "Brooks Glycerin GTS", tag: "Stabilité, amorti max", why: "", watch: "" },
-      { name: "Saucony Hurricane", tag: "Stabilité, amorti max", why: "", watch: "" },
-      { name: "Mizuno Wave Horizon", tag: "Stabilité, amorti max", why: "", watch: "" },
-      { name: "ASICS Gel-Kayano", tag: "Stabilité, amorti max", why: "", watch: "" },
-      { name: "Nike Vomero 18", tag: "Neutre, amorti max", why: "", watch: "" },
-      { name: "Saucony Triumph 23", tag: "Neutre, base large", why: "", watch: "" }
+      { name: "Saucony Hurricane 26", tag: "Stabilité, amorti max", why: "", watch: "" },
+      { name: "Brooks Glycerin GTS 23", tag: "Stabilité, choix sûr", why: "", watch: "" },
+      { name: "HOKA Arahi 9", tag: "Stabilité légère", why: "", watch: "" },
+      { name: "Mizuno Wave Horizon 9", tag: "Soutien maximal", why: "", watch: "" },
+      { name: "ASICS Gel-Nimbus 28", tag: "Neutre, base stable", why: "", watch: "" },
+      { name: "Brooks Adrenaline GTS 25", tag: "Stabilité, quotidien", why: "", watch: "" }
     ],
     finders: [
       { name: "Brooks ShoeFinder", url: "https://www.brooksrunning.com/ShoeFinder", note: "Questionnaire de la marque (foulée, usage, sensations)." },
       { name: "21RUN conseil en ligne", url: "https://21run.com/fr/online-shoe-advisor", note: "Toutes marques, en français." },
       { name: "i-run : trouver votre chaussure", url: "https://www.i-run.fr/trouver_votre_chaussure.html", note: "Filtres par usage, poids et foulée, livraison en France." },
       { name: "Rundida : coureurs lourds", url: "https://rundida.com/tools/shoe-match/heavy-runners/", note: "Modèles classés par poids maximal annoncé par les marques." },
-      { name: "RunRepeat : stabilité", url: "https://runrepeat.com/fr/catalog/stability-running-shoes", note: "Tests en laboratoire : poids, fermeté de la mousse, largeur." }
+      { name: "RunRepeat : stabilité", url: "https://runrepeat.com/fr/catalog/stability-running-shoes", note: "Tests en laboratoire : poids, fermeté de la mousse, largeur." },
+      { name: "RTINGS : coureurs lourds", url: "https://www.rtings.com/running-shoes/reviews/best/heavy-runners", note: "Amorti mesuré sous les plus fortes charges, poids, drop, tailles larges." }
     ]
   },
 
