@@ -140,6 +140,7 @@ async function syncStrava(manual) {
   try {
     const st = await api("/strava/status");
     $("stravaState").textContent = st.body.connected ? "Connecté" + (st.body.athlete ? " : " + [st.body.athlete.firstname, st.body.athlete.lastname].filter(Boolean).join(" ") : "") + "." : "Pas encore connecté.";
+    $("stravaDisc").hidden = !st.body.connected; $("stravaConnect").hidden = !!st.body.connected;
     if (!st.body.connected) { if (manual) toast("Connecte Strava d'abord."); return; }
     try { if (await syncFromCache(manual)) return; } catch (e) { if (e.status !== 404) throw e; }
     const lastDate = ACTS.list.length ? Math.max(...ACTS.list.map(a => new Date(a.date).getTime())) : 0;
@@ -401,7 +402,7 @@ function weekDetail(p, x) {
   const items = String(x.week || "").split(/[.,] /).map(s => s.replace(/\.$/, "").trim()).filter(Boolean);
   const rs = weekRuns(x.start).sort((p1, q) => String(p1.date).localeCompare(String(q.date)));
   const done = rs.reduce((s, r) => s + r.km, 0);
-  const runsHtml = rs.length ? rs.map(r => { const d = pd(r.date); return `<div class="run"><a href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a><span>${DAYS[(d.getDay() + 6) % 7]} ${fr1(r.km)} km</span></div>`; }).join("") : (a > today() ? "Semaine à venir." : ACTS.at ? "Aucune sortie de course cette semaine." : (isGuest() ? "Strava : " + GUEST_MSG.toLowerCase() + "." : "Strava pas encore synchronisé."));
+  const runsHtml = rs.length ? rs.map(r => { const d = pd(r.date); return `<div class="run"><span>${esc(r.name)} <a class="vos" href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener">View on Strava</a></span><span>${DAYS[(d.getDay() + 6) % 7]} ${fr1(r.km)} km</span></div>`; }).join("") : (a > today() ? "Semaine à venir." : ACTS.at ? "Aucune sortie de course cette semaine." : (isGuest() ? "Strava : " + GUEST_MSG.toLowerCase() + "." : "Strava pas encore synchronisé."));
   const rd = weekRides(x.start); const rdKm = rd.reduce((s, r) => s + r.km, 0), rdSec = rd.reduce((s, r) => s + r.sec, 0);
   const bikeHtml = (x.bike || rd.length) ? `<div class="blk"><b>🚴 Vélo${rd.length ? " · fait : " + Math.round(rdKm) + " km, " + hms(rdSec).replace(/:\d\d$/, "") : ""}</b>${x.bike ? esc(x.bike) : "Rien de prévu."}</div>` : "";
   const js = weekJudgements(p, x);
@@ -499,9 +500,9 @@ function renderFame() {
   $("fameYears").innerHTML = [["all", "Tout"], ...years.map(y => [y, y])].map(([k, l]) => `<button type="button" class="chip" data-fyear="${k}" aria-pressed="${Y === k}">${l}</button>`).join("");
   const inY = a => Y === "all" || String(a.date).startsWith(Y);
   const pool = pool0.filter(inY), all = all0.filter(inY);
-  const card = (a, big, extra) => { const d = pd(a.date); return `<div class="fame-it"><a href="https://www.strava.com/activities/${esc(a.id)}" target="_blank" rel="noopener"><b>${esc(a.name)}</b></a><span>${d ? d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() : ""} · ${a.km.toFixed(1).replace(".", ",")} km${a.dplus >= 300 ? " · " + Math.round(a.dplus) + " m D+" : ""}${extra ? " · " + extra : ""}</span></div>`; };
+  const card = (a, big, extra) => { const d = pd(a.date); return `<div class="fame-it"><b>${esc(a.name)}</b> <a class="vos" href="https://www.strava.com/activities/${esc(a.id)}" target="_blank" rel="noopener">View on Strava</a><span>${d ? d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() : ""} · ${a.km.toFixed(1).replace(".", ",")} km${a.dplus >= 300 ? " · " + Math.round(a.dplus) + " m D+" : ""}${extra ? " · " + extra : ""}</span></div>`; };
   let need = [];
-  const recs = RECS.map(([l, d, key, e]) => { const R = recFor(all, d, key); need = need.concat(R.toFetch); const x = R.best; return x ? `<a class="rec" href="https://www.strava.com/activities/${esc(x.a.id)}" target="_blank" rel="noopener"><span class="rl">${e} ${l}</span><span class="rt">${x.exact ? "" : "≈ "}${hms(x.t)}</span><span class="rs">${pace(x.t / d)} /km · ${pd(x.a.date).getFullYear()} · ${esc(x.a.name)}</span></a>` : `<div class="rec off"><span class="rl">${e} ${l}</span><span class="rt">·</span><span class="rs">Pas encore</span></div>`; }).join("");
+  const recs = RECS.map(([l, d, key, e]) => { const R = recFor(all, d, key); need = need.concat(R.toFetch); const x = R.best; return x ? `<div class="rec"><span class="rl">${e} ${l}</span><span class="rt">${x.exact ? "" : "≈ "}${hms(x.t)}</span><span class="rs">${pace(x.t / d)} /km · ${pd(x.a.date).getFullYear()} · ${esc(x.a.name)}</span><a class="vos" href="https://www.strava.com/activities/${esc(x.a.id)}" target="_blank" rel="noopener">View on Strava</a></div>` : `<div class="rec off"><span class="rl">${e} ${l}</span><span class="rt">·</span><span class="rs">Pas encore</span></div>`; }).join("");
   setTimeout(() => fetchBest([...new Map(need.map(a => [a.id, a])).values()]), 0);
   const longest = [...pool].sort((a, b) => b.km - a.km)[0], climb = [...pool].sort((a, b) => b.dplus - a.dplus)[0];
   const top = all.filter(a => a.type !== "TrailRun" && a.km >= 5 && a.km <= 43.5 && chrono(a) > 0).map(a => ({ a, eq: chrono(a) * Math.pow(42.195 / a.km, 1.06) })).sort((x, y) => x.eq - y.eq);
@@ -509,7 +510,7 @@ function renderFame() {
   const epic = [...pool].sort((a, b) => (b.km + b.dplus / 100) - (a.km + a.dplus / 100)).slice(0, 3);
   const races = pool.filter(a => a.race).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   if (!all.length) { $("fame").innerHTML = `<div class="empty">${all0.length ? "Aucune sortie marquante cette année là." : "Synchronise Strava pour remplir ton Wall of Fame."}</div>`; return; }
-  $("fame").innerHTML = `<div class="recs">${recs}${longest ? `<a class="rec" href="https://www.strava.com/activities/${esc(longest.id)}" target="_blank" rel="noopener"><span class="rl">🦶 Plus longue</span><span class="rt">${longest.km.toFixed(1).replace(".", ",")} km</span><span class="rs">${esc(longest.name)}</span></a>` : ""}${climb && climb.dplus > 0 ? `<a class="rec" href="https://www.strava.com/activities/${esc(climb.id)}" target="_blank" rel="noopener"><span class="rl">⛰️ Plus gros D+</span><span class="rt">${Math.round(climb.dplus)} m</span><span class="rs">${esc(climb.name)}</span></a>` : ""}</div>
+  $("fame").innerHTML = `<div class="recs">${recs}${longest ? `<div class="rec"><span class="rl">🦶 Plus longue</span><span class="rt">${longest.km.toFixed(1).replace(".", ",")} km</span><span class="rs">${esc(longest.name)}</span><a class="vos" href="https://www.strava.com/activities/${esc(longest.id)}" target="_blank" rel="noopener">View on Strava</a></div>` : ""}${climb && climb.dplus > 0 ? `<div class="rec"><span class="rl">⛰️ Plus gros D+</span><span class="rt">${Math.round(climb.dplus)} m</span><span class="rs">${esc(climb.name)}</span><a class="vos" href="https://www.strava.com/activities/${esc(climb.id)}" target="_blank" rel="noopener">View on Strava</a></div>` : ""}</div>
   <div class="fame-cols"><div><h4>🥇 Top 3 de tes perfs</h4><div class="sub" style="margin-bottom:6px">Comparées en équivalent marathon (formule de Riegel)</div>${top3.map((x, i) => `<div class="podium p${i + 1}"><span class="pn">${i + 1}</span>${card(x.a, true, hms(chrono(x.a)) + " · vaut " + hms(x.eq) + " sur marathon")}</div>`).join("") || `<div class="sub">Pas encore de course sur route.</div>`}</div>
   <div><h4>🔥 Tes épopées</h4><div class="sub" style="margin-bottom:6px">Les plus longues et les plus dures</div>${epic.map(a => card(a, false, hms(chrono(a)))).join("")}</div></div>
   ${races.length ? `<details class="g"><summary>🏁 Toutes tes courses Strava (${races.length})</summary><div style="padding:0 12px 12px">${races.map(a => card(a, false, hms(chrono(a)))).join("")}</div></details>` : ""}
@@ -529,7 +530,7 @@ function renderTraining() {
   const p = curPlan(); const goals = {}; if (p) p.weeks.forEach(w => goals[w.start] = +w.km || 0);
   const weeks = []; for (let i = 15; i >= 0; i--) { const a = new Date(m0); a.setDate(a.getDate() - 7 * i); weeks.push(a); }
   bars($("weekChart"), weeks.map((a, i) => { const v = weekRuns(iso(a)).reduce((s, r) => s + r.km, 0); return { v, lab: a.getDate() + "/" + (a.getMonth() + 1), c: i === 15 ? "var(--accent)" : "var(--todo)", goal: goals[iso(a)] || 0, tip: `Semaine du ${a.getDate()} ${MON[a.getMonth()]} : ${fr1(v)} km${goals[iso(a)] ? ", " + goals[iso(a)] + " km visés" : ""}` }; }), "Kilomètres par semaine");
-  $("recent").innerHTML = rs.length ? `<table><thead><tr><th>Date</th><th>Sortie</th><th class="r">Km</th><th class="r">Allure</th><th class="r">D+</th></tr></thead><tbody>${rs.slice(0, 12).map(r => { const d = pd(r.date); return `<tr><td>${d.getDate()} ${MON[d.getMonth()]}</td><td><a href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.name)}</a></td><td class="r">${fr1(r.km)}</td><td class="r">${pace(r.sec / r.km)}</td><td class="r">${Math.round(r.dplus)}</td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">Pas encore de sorties.</div>`;
+  $("recent").innerHTML = rs.length ? `<table><thead><tr><th>Date</th><th>Sortie</th><th class="r">Km</th><th class="r">Allure</th><th class="r">D+</th></tr></thead><tbody>${rs.slice(0, 12).map(r => { const d = pd(r.date); return `<tr><td>${d.getDate()} ${MON[d.getMonth()]}</td><td>${esc(r.name)} <a class="vos" href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener">View on Strava</a></td><td class="r">${fr1(r.km)}</td><td class="r">${pace(r.sec / r.km)}</td><td class="r">${Math.round(r.dplus)}</td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">Pas encore de sorties.</div>`;
   const shoes = (ACTS.shoes || []).filter(s => !s.retired).sort((a, b) => b.km - a.km);
   $("shoes").innerHTML = shoes.length ? shoes.map(s => `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin-bottom:12px"><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</span><b>${Math.round(s.km)} km</b><div class="trk" style="grid-column:1/-1;height:9px"><i style="width:${Math.min(100, s.km / 1500 * 100)}%;background:${s.km > 1000 ? "var(--wait)" : "var(--ok)"}"></i></div></div>`).join("") : `<div class="empty">Les chaussures arrivent avec la synchro Strava.</div>`;
 }
@@ -836,6 +837,12 @@ $("sSave").onclick = async () => {
   $("sMsg").textContent = "Test…";
   try { await api("/data"); $("sMsg").textContent = "Connexion au serveur réussie."; syncData(); syncStrava(false); }
   catch (e) { $("sMsg").textContent = e.status === 401 ? "Code d'accès refusé." : "Serveur injoignable. Vérifie l'adresse."; }
+};
+$("stravaDisc").onclick = async e => {
+  const b = e.currentTarget;
+  if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Confirmer : tout effacer"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Déconnecter Strava"; }, 4000); return; }
+  try { await api("/strava/disconnect", { method: "POST" }); } catch (x) { toast("Serveur injoignable."); return; }
+  ACTS = { list: [], shoes: [], at: 0 }; save(K.acts, ACTS); toast("Strava déconnecté : accès révoqué et données Strava effacées du serveur."); renderSettings(); render();
 };
 $("stravaConnect").onclick = async () => {
   if (!hasServer()) { toast("Configure d'abord ton serveur."); return; }

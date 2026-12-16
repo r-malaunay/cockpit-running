@@ -452,6 +452,12 @@ label.btn{font-size:inherit;font-weight:600}
 @media (max-width:700px) and (prefers-color-scheme:dark){.sheet{background:rgba(30,28,36,.92)}.tabs a[aria-current=page]{background:rgba(255,255,255,.14)}.goals .goal{box-shadow:0 6px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)!important}}
 @media (prefers-color-scheme:dark){.tabs,.tabs[class]{box-shadow:inset 0 1px 0 rgba(255,255,255,.1),var(--lg-sh)!important}}
 .install-tip{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:12px;border-radius:16px;background:var(--accent-soft,rgba(244,163,0,.14));font-size:14px}.install-tip button{border:0;background:none;font-size:16px;cursor:pointer;color:inherit;padding:0 4px}
+.strava-btn{border:0;padding:0;background:none;cursor:pointer;border-radius:6px;line-height:0}.strava-btn img{height:48px;width:auto;display:block}.strava-actions{flex-wrap:wrap;align-items:center}
+.pwrd{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px}.pwrd img{height:20px;width:auto}.pwrd a{color:inherit;opacity:.75}
+.on-dark{display:none!important}
+@media (prefers-color-scheme:dark){.on-light{display:none!important}.on-dark{display:block!important}}
+.vos{color:#FC5200;font-weight:700;font-size:12px;white-space:nowrap;text-decoration:none}.vos:hover{text-decoration:underline}
+.wdet .run>span:first-child{white-space:normal;color:var(--ink);min-width:0}.rec .vos{margin-top:4px}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -532,7 +538,7 @@ label.btn{font-size:inherit;font-weight:600}
     <section class="card"><div class="sec-h"><h3>📈 Kilomètres par semaine</h3><span class="sub">Course et trail, 16 dernières semaines</span></div><div class="chart" id="weekChart"></div></section>
     <section class="card fame"><div class="sec-h"><h3>🏆 Wall of Fame</h3><div class="chips" id="fameYears"></div></div><div id="fame"></div></section>
     <div class="grid2">
-      <section class="card"><div class="sec-h"><h3>🏃 Dernières sorties</h3></div><div class="tablewrap" id="recent"></div></section>
+      <section class="card"><div class="sec-h"><h3>🏃 Dernières sorties</h3></div><div class="tablewrap" id="recent"></div><div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"></div></section>
       <section class="card"><div class="sec-h"><h3>👟 Chaussures</h3><button class="btn ghost" type="button" id="shoeBtn">🔄 Ma prochaine paire</button></div><div class="sub" style="margin:-6px 0 10px">Repère d'usure à 1 000 km</div><div id="shoes"></div></section>
     </div>
   </main>
@@ -581,7 +587,8 @@ label.btn{font-size:inherit;font-weight:600}
     <section class="card form">
       <h3>🔗 Strava</h3>
       <div id="stravaState" class="sub">Pas encore connecté.</div><div id="stravaCache" class="sub"></div>
-      <div class="actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn primary" type="button" id="stravaConnect">Connecter Strava</button></div>
+      <div class="actions strava-actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn ghost" type="button" id="stravaDisc" hidden>Déconnecter Strava</button><button class="strava-btn" type="button" id="stravaConnect" aria-label="Connect with Strava"><img class="on-light" src="img/strava/btn_strava_connect_with_orange.svg" alt="Connect with Strava" height="48"><img class="on-dark" src="img/strava/btn_strava_connect_with_white.svg" alt="Connect with Strava" height="48"></button></div>
+      <div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"><a href="privacy.html">Confidentialité et données</a></div>
     </section>
     <section class="card form">
       <h3>🎨 Apparence</h3>
@@ -608,9 +615,9 @@ label.btn{font-size:inherit;font-weight:600}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=38"></script>
-<script src="body.js?v=38"></script>
-<script src="anim.js?v=38"></script>
-<script src="app.js?v=38"></script>
+<script src="knowledge.js?v=39"></script>
+<script src="body.js?v=39"></script>
+<script src="anim.js?v=39"></script>
+<script src="app.js?v=39"></script>
 </body>
 </html>
