@@ -564,6 +564,7 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
   #zonePanel,.bm-chips{display:none!important}
 }
 .info-b{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:6px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;position:relative;vertical-align:middle}.info-b::after{content:"";position:absolute;inset:-9px}.info-b .hi{width:19px;height:19px;margin:0}.info-b[aria-expanded="true"]{color:var(--accent-ink,var(--ink));background:var(--sunk)}.info-n{margin-top:12px}h3 .info-b .hi{color:inherit;opacity:1}
+.xtra{border:0;padding:0;margin:0;min-width:0}.xtra legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted);font-weight:500}.xtra .chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px}.xtra .chip .hi{color:inherit;opacity:1;margin-right:.4em}.xtra .chip[aria-pressed=true]::before{content:"✓";margin-right:.35em}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -669,11 +670,11 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
         <h3><i data-ic="pencil"></i>Générateur de plan</h3>
         <label>Course objectif<select id="gRace"></select></label>
         <div class="two"><label>Type<select id="gType"><option value="trail">Trail ou ultra</option><option value="marathon">Marathon</option><option value="semi">Semi</option></select></label><label>Km actuels / sem.<input type="number" id="gNow" placeholder="Auto"></label></div>
-        <div class="two"><label>Début du plan<input type="date" id="gStart"></label><label>Sortie longue max (h)<input type="number" id="gLong" step="0.5" placeholder="Auto"></label></div>
+        <label>Début du plan<input type="date" id="gStart"></label>
         <label>Sorties running par semaine<select id="gRuns"><option value="">Auto</option><option value="2">2 sorties</option><option value="3">3 sorties</option><option value="4">4 sorties</option><option value="5">5 sorties</option><option value="6">6 sorties</option><option value="7">7 sorties</option></select></label>
         <label>Objectif<select id="gGoal"><option value="finisher">Juste finir, en profitant</option><option value="chrono">Faire un chrono</option></select></label>
         <div class="two" id="gAmbRow" hidden><label>Ambition<select id="gAmb"><option value="prudent">Prudent (3 % plus lent que ta forme)</option><option value="realiste" selected>Réaliste (ta forme actuelle)</option><option value="ambitieux">Ambitieux (3 % plus rapide)</option></select></label><label>Ou un temps cible précis<input type="text" id="gTarget" placeholder="Ex. 1:55:00" inputmode="numeric"></label></div>
-        <label>Vélo<select id="gBike"><option value="none">Pas de vélo</option><option value="one">1 sortie vélo en plus par semaine</option><option value="swap">Remplacer 1 footing par du vélo (genou, récupération)</option></select></label>
+        <fieldset class="xtra"><legend>En plus de la course</legend><input type="hidden" id="gCross" value=""><div class="chips"><button type="button" class="chip" data-cross="bike" data-for="gCross" aria-pressed="false"><i data-ic="bike"></i>Vélo</button><button type="button" class="chip" data-cross="swim" data-for="gCross" aria-pressed="false"><i data-ic="drop"></i>Piscine</button><button type="button" class="chip" data-cross="gym" data-for="gCross" aria-pressed="false"><i data-ic="dumbbell"></i>Renfo en salle</button></div></fieldset>
         <div class="result" id="gOut"></div>
         <button class="btn primary" type="button" id="gSave">Créer ce plan</button>
       </section>
@@ -721,9 +722,9 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=50"></script>
-<script src="body.js?v=50"></script>
-<script src="anim.js?v=50"></script>
-<script src="app.js?v=50"></script>
+<script src="knowledge.js?v=51"></script>
+<script src="body.js?v=51"></script>
+<script src="anim.js?v=51"></script>
+<script src="app.js?v=51"></script>
 </body>
 </html>

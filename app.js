@@ -5,7 +5,7 @@
 
 /* ---------- Outils ---------- */
 const $ = id => document.getElementById(id);
-const ICONS = {"calendar":'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',"list":'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',"chart":'<path d="M5 20V11M10.5 20V5M16 20v-7M21 20H3"/>',"trophy":'<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5A3 3 0 0 0 8 10M16 6h3.5A3 3 0 0 1 16 10M12 13v4M8.5 20h7"/>',"pulse":'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',"shoe":'<path d="M3 17V9.5l3 .5 2 2.5 4 1 6.3 1.2A2.8 2.8 0 0 1 21 17.4v.6H3zM10 12.5l1-2M13 13.5l1-2"/>',"gauge":'<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 13.5l4-4"/><circle cx="12" cy="13.5" r="1.2"/>',"timer":'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/>',"pencil":'<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>',"server":'<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/>',"link":'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',"theme":'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',"save":'<path d="M12 4v10M7.5 10 12 14.5 16.5 10M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',"flag":'<path d="M5 21V4h11l-2 4 2 4H5"/>',"target":'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9"/>',"bell":'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',"sun":'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',"pin":'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',"bike":'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.5 6.5H7M12 16l3-7"/>',"award":'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.3 7 21l5-2.5 5 2.5-1.5-7.7"/>',"mountain":'<path d="M3 19 9.5 8l3.5 6 2.5-3.5L21 19z"/>',"ruler":'<path d="M4 15.5 15.5 4 20 8.5 8.5 20zM8 11.5l2 2M11 8.5l2 2M14 5.5l2 2"/>',"compass":'<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',"user":'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',"refresh":'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/>',"plus":'<path d="M12 5v14M5 12h14"/>',"alert":'<path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2h.01"/>',"body":'<circle cx="12" cy="4.5" r="2"/><path d="M7.5 8.5h9M12 8.5v6l-3 6.5M12 14.5l3 6.5M7.5 8.5 6 13M16.5 8.5 18 13"/>',"drop":'<path d="M12 3.5s6 6.5 6 10.5a6 6 0 0 1-12 0c0-4 6-10.5 6-10.5z"/>',"phone":'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',"luggage":'<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/>',"moon":'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',"info":'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>',"run":'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3.5-6 3 2.5V22M8 10l3-3 3.5 2 2 3 3 .5M11 7l-1.5 5 3 3"/>'};
+const ICONS = {"calendar":'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',"list":'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',"chart":'<path d="M5 20V11M10.5 20V5M16 20v-7M21 20H3"/>',"trophy":'<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5A3 3 0 0 0 8 10M16 6h3.5A3 3 0 0 1 16 10M12 13v4M8.5 20h7"/>',"pulse":'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',"shoe":'<path d="M3 17V9.5l3 .5 2 2.5 4 1 6.3 1.2A2.8 2.8 0 0 1 21 17.4v.6H3zM10 12.5l1-2M13 13.5l1-2"/>',"gauge":'<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 13.5l4-4"/><circle cx="12" cy="13.5" r="1.2"/>',"timer":'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/>',"pencil":'<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>',"server":'<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/>',"link":'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',"theme":'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',"save":'<path d="M12 4v10M7.5 10 12 14.5 16.5 10M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',"flag":'<path d="M5 21V4h11l-2 4 2 4H5"/>',"target":'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9"/>',"bell":'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',"sun":'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',"pin":'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',"bike":'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.5 6.5H7M12 16l3-7"/>',"award":'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.3 7 21l5-2.5 5 2.5-1.5-7.7"/>',"mountain":'<path d="M3 19 9.5 8l3.5 6 2.5-3.5L21 19z"/>',"ruler":'<path d="M4 15.5 15.5 4 20 8.5 8.5 20zM8 11.5l2 2M11 8.5l2 2M14 5.5l2 2"/>',"compass":'<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',"user":'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',"refresh":'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/>',"plus":'<path d="M12 5v14M5 12h14"/>',"alert":'<path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2h.01"/>',"body":'<circle cx="12" cy="4.5" r="2"/><path d="M7.5 8.5h9M12 8.5v6l-3 6.5M12 14.5l3 6.5M7.5 8.5 6 13M16.5 8.5 18 13"/>',"drop":'<path d="M12 3.5s6 6.5 6 10.5a6 6 0 0 1-12 0c0-4 6-10.5 6-10.5z"/>',"phone":'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',"luggage":'<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/>',"moon":'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',"info":'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>',"dumbbell":'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',"run":'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3.5-6 3 2.5V22M8 10l3-3 3.5 2 2 3 3 .5M11 7l-1.5 5 3 3"/>'};
 const icon = (n, c = "hi") => ICONS[n] ? `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>` : "";
 document.querySelectorAll("i[data-ic]").forEach(i => { i.outerHTML = icon(i.dataset.ic); });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -323,7 +323,7 @@ function openWeekEdit(planId, weekId) {
   const p = (DATA.plans || []).find(x => x.id === planId); const w = p && p.weeks.find(x => x.id === weekId); if (!w) return;
   sheet = { kind: "week", plan: planId, id: weekId };
   $("sheetTitle").innerHTML = icon("calendar") + esc(w.label + ", semaine du " + fmtD(w.start));
-  $("sheetBody").innerHTML = field("phase", "Phase", "phase", w.phase) + field("km", "Km visés", "number", w.km) + field("weekend", "Week end", "area", w.weekend) + field("week", "En semaine", "area", w.week) + field("bike", "Vélo (facultatif)", "area", w.bike || "") + `<div class="chips">${BIKE_PRESETS.map(b => `<button type="button" class="chip" data-bikepreset="${esc(b)}">+ ${esc(b)}</button>`).join("")}<button type="button" class="chip" data-bikepreset="">Effacer</button></div>`;
+  $("sheetBody").innerHTML = field("phase", "Phase", "phase", w.phase) + field("km", "Km visés", "number", w.km) + field("weekend", "Week end", "area", w.weekend) + field("week", "En semaine", "area", w.week) + field("bike", "En plus : vélo, piscine (facultatif)", "area", w.bike || "") + `<div class="chips">${BIKE_PRESETS.map(b => `<button type="button" class="chip" data-bikepreset="${esc(b)}">+ ${esc(b)}</button>`).join("")}<button type="button" class="chip" data-bikepreset="">Effacer</button></div>`;
   showSheet(false);
 }
 function showSheet(canDelete) { const sb = $("saveBtn"); sb.hidden = false; sb.textContent = "Enregistrer"; sb.classList.remove("danger-fill"); sb.disabled = false; $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; clearTimeout(closeSheet.t); $("sheetBg").classList.remove("closing"); $("sheetBg").hidden = false; buzz(); }
@@ -357,7 +357,7 @@ $("sheet").addEventListener("submit", e => {
     p.name = $("f-pname").value.trim() || p.name;
     if ($("f-regen").checked) {
       const params = Object.fromEntries(GEN.map(id => [id, $("f-" + id).value])), keep = readGen();
-      writeGen(params); const g = genWeeks(); writeGen(keep); renderGen();
+      writeGen(params); const g = genWeeks(); writeGen(keep); syncCross("gCross"); renderGen();
       if (!g || g.err) { $("sheetMsg").textContent = g ? g.err : "Choisis une course."; return; }
       Object.assign(p, { race: g.race.id, type: g.type, goal: g.goal, params, weeks: g.weeks }); UI.openWeek = undefined; saveUI();
     }
@@ -428,7 +428,7 @@ function weekDetail(p, x) {
   const done = rs.reduce((s, r) => s + r.km, 0);
   const runsHtml = rs.length ? rs.map(r => { const d = pd(r.date); return `<div class="run"><span>${esc(r.name)} <a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(r.id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></span><span>${DAYS[(d.getDay() + 6) % 7]} ${fr1(r.km)} km</span></div>`; }).join("") : (a > today() ? "Semaine à venir." : ACTS.at ? "Aucune sortie de course cette semaine." : (isGuest() ? "Strava : " + GUEST_MSG.toLowerCase() + "." : "Strava pas encore synchronisé."));
   const rd = weekRides(x.start); const rdKm = rd.reduce((s, r) => s + r.km, 0), rdSec = rd.reduce((s, r) => s + r.sec, 0);
-  const bikeHtml = (x.bike || rd.length) ? `<div class="blk"><b>${icon("bike")}Vélo${rd.length ? " · fait : " + Math.round(rdKm) + " km, " + hms(rdSec).replace(/:\d\d$/, "") : ""}</b>${x.bike ? esc(x.bike) : "Rien de prévu."}</div>` : "";
+  const bikeHtml = (x.bike || rd.length) ? `<div class="blk"><b>${icon(rd.length ? "bike" : "plus")}En plus de la course${rd.length ? " · vélo fait : " + Math.round(rdKm) + " km, " + hms(rdSec).replace(/:\d\d$/, "") : ""}</b>${x.bike ? esc(x.bike) : "Rien de prévu."}</div>` : "";
   const js = weekJudgements(p, x);
   const jHtml = js.length ? `<div class="blk"><b>${icon("flag")}Courses cette semaine</b>${js.map(j => `<div style="margin-bottom:6px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.label)}</strong><br>${esc(j.tip)}</div>`).join("")}</div>` : "";
   return `<div class="wdet">${jHtml}<div class="blk"><b>Du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]} · ${esc(x.phase)} · ${+x.km || 0} km visés</b>${esc(x.weekend)}</div><div class="blk"><b>${icon("calendar")}En semaine</b><ul>${items.map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>${x.paces ? `<div class="blk"><b>${icon("gauge")}Tes allures</b><ul>${x.paces.split(" · ").map(s => `<li>${esc(s)}</li>`).join("")}</ul></div>` : ""}${bikeHtml}<div class="blk"><b>${icon("pin")}Tes sorties${rs.length ? " · " + fr1(done) + " km" : ""}</b>${runsHtml}</div><div><button type="button" class="btn ghost" data-editweek="${esc(x.id)}">Modifier cette semaine</button></div></div>`;
@@ -467,16 +467,17 @@ function openPlanEdit() {
   const p = curPlan(); if (!p) return;
   sheet = { kind: "plan", id: p.id };
   $("sheetTitle").innerHTML = icon("pencil") + "Modifier le plan";
-  const P = Object.assign({ gRace: p.race, gType: objType(p), gGoal: (p.goal && p.goal.mode) || "finisher", gAmb: (p.goal && p.goal.amb) || "realiste", gStart: p.weeks[0].start, gRuns: "", gNow: "", gPeak: "", gLong: "", gTarget: "", gBike: "none" }, p.params || {});
+  const P = Object.assign({ gRace: p.race, gType: objType(p), gGoal: (p.goal && p.goal.mode) || "finisher", gAmb: (p.goal && p.goal.amb) || "realiste", gStart: p.weeks[0].start, gRuns: "", gNow: "", gTarget: "", gCross: "" }, p.params || {});
+  if (P.gCross === "" && P.gBike && P.gBike !== "none") P.gCross = "bike";
   const sel = (id, lab) => `<label>${lab}<select id="f-${id}">${$(id).innerHTML.replace(/ selected/g, "").replace(/ \([^)]*\)</g, "<")}</select></label>`;
   const inp = (id, lab, type, ph) => `<label>${lab}<input type="${type}" id="f-${id}" placeholder="${ph || "Auto"}"></label>`;
   $("sheetBody").innerHTML = field("pname", "Nom du plan", "text", p.name)
     + sel("gRace", "Course objectif") + sel("gType", "Type") + sel("gRuns", "Sorties par semaine")
     + sel("gGoal", "Objectif") + sel("gAmb", "Ambition (chrono)") + inp("gTarget", "Temps cible (chrono, facultatif)", "text", "Ex. 1:55:00")
-    + `<div class="two">${inp("gNow", "Km actuels / sem.", "number")}${inp("gLong", "Sortie longue max (h)", "number")}</div>`
-    + inp("gStart", "Début du plan", "date") + sel("gBike", "Vélo")
+    + `<div class="two">${inp("gNow", "Km actuels / sem.", "number")}${inp("gStart", "Début du plan", "date")}</div>`
+    + $("gCross").closest("fieldset").outerHTML.replace(/id="gCross"/, 'id="f-gCross"').replace(/data-for="gCross"/g, 'data-for="f-gCross"')
     + `<label class="check"><input type="checkbox" id="f-regen" checked>Régénérer les semaines avec ces réglages</label><div class="sub">Les semaines que tu as modifiées à la main seront remplacées. Décoche pour ne changer que le nom.</div>`;
-  GEN.forEach(id => { const el = $("f-" + id); if (el) el.value = P[id] ?? ""; });
+  GEN.forEach(id => { const el = $("f-" + id); if (el) el.value = P[id] ?? ""; }); syncCross("f-gCross");
   showSheet(true); $("delBtn").textContent = "Supprimer le plan";
 }
 $("editPlanBtn").onclick = openPlanEdit;
@@ -684,9 +685,9 @@ function genWeeks() {
   const n = Math.round((rd - start) / (7 * 864e5)) + 1;
   // Champs laissés vides : l'appli propose elle même les valeurs
   const A = autoVolumes(race, type, n, $("gGoal").value);
-  const now = +$("gNow").value || A.now, peak = Math.max(A.peak, now), longH = +$("gLong").value || A.longH;
+  const now = +$("gNow").value || A.now, peak = Math.max(A.peak, now), longH = A.longH;
   const RW = runsPerWeek();
-  const auto = { runs: RW, start: autoStart, ideal, startDate: iso(start), now: !+$("gNow").value, peak: true, longH: !+$("gLong").value, src: A.src, why: A.why };
+  const auto = { runs: RW, start: autoStart, ideal, startDate: iso(start), now: !+$("gNow").value, peak: true, longH: true, src: A.src, why: A.why };
   if (n < 4) return { err: "Il faut au moins 4 semaines avant la course." };
   if (n > 30) return { err: "Plus de 30 semaines : choisis une date de début plus proche." };
   const taper = type === "semi" ? 1 : type === "marathon" ? 2 : 2;
@@ -729,11 +730,18 @@ function genWeeks() {
       }
     });
   });
-  const bikeMode = $("gBike") ? $("gBike").value : "none";
+  // Activités en plus de la course, cochées par la personne
+  const X = new Set(String($("gCross").value || "").split(",").filter(Boolean));
+  const BIKE = { "Affûtage": "45 min facile", "Pic": "1h facile, jambes légères", "Allégée": "1h facile" };
+  const SWIM = { "Affûtage": "30 min très facile", "Pic": "30 min souple", "Allégée": "45 min, récupération" };
   weeks.forEach(w => {
-    if (bikeMode === "none" || w.phase === "Course") return;
-    if (bikeMode === "one") w.bike = w.phase === "Affûtage" ? "45 min facile" : w.phase === "Pic" ? "1h facile, jambes légères" : w.phase === "Allégée" ? "1h facile" : "1h30 en endurance";
-    if (bikeMode === "swap") { w.bike = "1 footing remplacé par 1h de vélo"; w.km = Math.round(w.km * .85); }
+    w.week = w.week.replace(/\brenfo\b/g, X.has("gym") ? "renfo en salle" : "renfo maison");
+    if (!X.has("bike")) w.week = w.week.replace(/, vélo libre/g, "");
+    if (w.phase === "Course") return;
+    const add = [];
+    if (X.has("bike")) add.push("Vélo : " + (BIKE[w.phase] || "1h30 en endurance"));
+    if (X.has("swim")) add.push("Piscine : " + (SWIM[w.phase] || "45 min souple"));
+    if (add.length) w.bike = add.join(". ");
   });
   return { race, weeks, notes, type, auto, vol: { now, peak, longH }, goal: { mode, amb, target: targetSec ? Math.round(targetSec) : null, pred: predRace ? Math.round(predRace) : null, D } };
 }
@@ -757,13 +765,13 @@ function renderGen() {
   } else gl = `<b>Objectif chrono.</b> Indique un temps cible, ou synchronise Strava pour que l'appli le calcule.`;
   const P0 = g.weeks[0].paces, V = g.vol, AU = g.auto;
   const hfmt = h => Math.floor(h) + "h" + (h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, "0") : "");
-  ["gNow", "gLong"].forEach((id, i) => { $(id).placeholder = (isGuest() ? "Estimé : " : "Auto : ") + [V.now + " km", hfmt(V.longH)][i]; });
+  $("gNow").placeholder = (isGuest() ? "Estimé : " : "Auto : ") + V.now + " km";
   $("gRuns").options[0].textContent = "Auto : " + AU.runs.n + " par semaine";
   $("gStart").title = AU.start ? "Auto : " + fmtD(AU.startDate) : "";
   const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `Volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Semaine la plus chargée : ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}. ` : ""}${AU.runs.auto ? `${AU.runs.n} sorties par semaine, ${esc(AU.runs.src)}.` : ""}</div>` : "";
   $("gOut").innerHTML = `<div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${gl}${P0 ? `<div class="sub" style="margin-top:6px">${esc(P0)}</div>` : ""}${autoTxt}</div><div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>${g.notes.length ? `<div style="margin-top:10px;display:grid;gap:8px"><b style="font-size:13px">${icon("flag")}Les autres courses de ton calendrier</b>${g.notes.map(j => `<div style="font-size:13px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.week)} · ${esc(j.label)}</strong><br><span class="sub">${esc(j.tip)}</span></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">Aucune autre course pendant ce plan.</div>`}`;
 }
-const GEN = ["gRace", "gType", "gNow", "gStart", "gLong", "gRuns", "gGoal", "gAmb", "gTarget", "gBike"];
+const GEN = ["gRace", "gType", "gNow", "gStart", "gRuns", "gGoal", "gAmb", "gTarget", "gCross"];
 const readGen = () => Object.fromEntries(GEN.map(id => [id, $(id).value]));
 const writeGen = o => GEN.forEach(id => { if (o[id] !== undefined) $(id).value = o[id]; });
 $("gSave").onclick = () => {
@@ -785,7 +793,7 @@ function markPreset() {
 $("pcRange").addEventListener("input", () => { $("pcDist").value = String(PRESETS[+$("pcRange").value]).replace(".", ","); markPreset(); renderPaceCalc(); });
 $("pcDist").addEventListener("input", markPreset);
 markPreset();
-["gRace", "gType", "gNow", "gStart", "gLong", "gBike", "gGoal", "gAmb", "gTarget", "gRuns"].forEach(id => $(id).addEventListener("input", renderGen));
+["gRace", "gType", "gNow", "gStart", "gCross", "gGoal", "gAmb", "gTarget", "gRuns"].forEach(id => $(id).addEventListener("input", renderGen));
 $("gRace").addEventListener("change", () => { const r = races().find(x => x.id === $("gRace").value); if (r && raceKm(r)) { $("gType").value = objType({ race: r.id }); renderGen(); } });
 
 /* ---------- Guide ---------- */
@@ -970,7 +978,7 @@ window.addEventListener("online", () => { syncData(); syncStrava(false); });
 
 function applyGuest() {
   const g = isGuest(); document.body.classList.toggle("guest", g);
-  if (g) ["gNow", "gLong"].forEach(id => { const el = $(id); if (el && el.placeholder === "Auto") el.placeholder = "Estimé"; });
+  if (g) ["gNow"].forEach(id => { const el = $(id); if (el && el.placeholder === "Auto") el.placeholder = "Estimé"; });
   // iPhone : hors écran d'accueil, Safari peut effacer les données après 7 jours sans visite
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   let seen = false; try { seen = localStorage.getItem("cr.installTip") === "1"; } catch (e) {}
@@ -993,6 +1001,14 @@ async function boot() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 $("predInfoBtn").addEventListener("click", e => { const b = e.currentTarget, n = $("predInfo"), o = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", o); n.hidden = !o; });
+function syncCross(id) { const v = new Set(String(($(id) || {}).value || "").split(",").filter(Boolean)); document.querySelectorAll(`[data-for="${id}"]`).forEach(b => b.setAttribute("aria-pressed", v.has(b.dataset.cross))); }
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-cross]"); if (!b) return;
+  const inp = $(b.dataset.for); if (!inp) return;
+  const v = new Set(String(inp.value || "").split(",").filter(Boolean)), k = b.dataset.cross;
+  v.has(k) ? v.delete(k) : v.add(k); inp.value = [...v].join(","); syncCross(b.dataset.for); buzz();
+  inp.dispatchEvent(new Event("input"));
+});
 boot();
 })();
 
