@@ -163,12 +163,17 @@ function stravaStatus() {
   if (m.limited) parts.push("pause imposée par Strava jusqu'à " + new Date(m.limited).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }));
   const el = $("stravaCache"); if (el) el.textContent = parts.join(" · ") + ".";
 }
+function stravaShow(on, athlete) {
+  $("stravaState").textContent = on ? "Connecté" + (athlete ? " : " + [athlete.firstname, athlete.lastname].filter(Boolean).join(" ") : "") + "." : "Pas encore connecté.";
+  $("stravaDisc").hidden = !on; $("stravaConnect").hidden = !!on;
+  const pl = $("stravaPill"); pl.hidden = false; pl.className = "cr-pill" + (on ? " on" : ""); pl.textContent = on ? "Connecté" : "Non connecté";
+}
+async function stravaStatus() { if (!hasServer()) return; try { const st = await api("/strava/status"); stravaShow(st.body.connected, st.body.athlete); } catch (e) { /* hors ligne */ } }
 async function syncStrava(manual) {
   if (!hasServer() || !navigator.onLine) { if (manual) toast("Configure d'abord ton serveur dans Réglages."); return; }
   try {
     const st = await api("/strava/status");
-    $("stravaState").textContent = st.body.connected ? "Connecté" + (st.body.athlete ? " : " + [st.body.athlete.firstname, st.body.athlete.lastname].filter(Boolean).join(" ") : "") + "." : "Pas encore connecté.";
-    $("stravaDisc").hidden = !st.body.connected; $("stravaConnect").hidden = !!st.body.connected;
+    stravaShow(st.body.connected, st.body.athlete);
     if (!st.body.connected) { if (manual) toast("Connecte Strava d'abord."); return; }
     try { if (await syncFromCache(manual)) return; } catch (e) { if (e.status !== 404) throw e; }
     const lastDate = ACTS.list.length ? Math.max(...ACTS.list.map(a => new Date(a.date).getTime())) : 0;
@@ -1145,7 +1150,7 @@ async function boot() {
   if (!DATA) { try { DATA = await fetch("seed.json").then(r => r.json()); persist(false); } catch (e) { DATA = { version: 1, races: [], plans: [] }; } }
   DATA.races = DATA.races || []; DATA.plans = DATA.plans || [];
   renderGuide(); renderSettings(); route(); render();
-  if (hasServer()) { syncData(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); if (Date.now() - (COR.at || 0) > 30 * 60e3) syncCoros(false); corosStatus(); }
+  if (hasServer()) { syncData(); stravaStatus(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); if (Date.now() - (COR.at || 0) > 30 * 60e3) syncCoros(false); corosStatus(); }
   else { setSync("", "Local"); if (isFriend() && Date.now() - (COR.at || 0) > 30 * 60e3) syncCoros(false); corosStatus(); }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }

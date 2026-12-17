@@ -706,7 +706,7 @@ body.ob-open .gary-cheer{display:none}
 @media (prefers-reduced-motion:reduce){.mk-hit{animation:none}}
 .invite-out{margin-top:12px;display:grid;gap:8px}.invite-out p{margin:0}.invite-out input{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);width:100%}
 /* Carte Coros */
-.coros-card .cr-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.cr-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}.cr-head h3{margin:0}
 .coros-card .cr-h{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .cr-logo{height:30px;width:auto;display:block}.cr-d{display:none}
 @media (prefers-color-scheme:dark){.cr-l{display:none}.cr-d{display:block}}
@@ -860,7 +860,7 @@ body.ob-open .gary-cheer{display:none}
       <div class="actions"><span class="sub" id="sMsg"></span><button class="btn primary" type="button" id="sSave">Enregistrer et tester</button></div>
     </section>
     <section class="card form">
-      <h3><i data-ic="link"></i>Strava</h3>
+      <div class="cr-head"><h3><i data-ic="link"></i>Strava</h3><span id="stravaPill" class="cr-pill" hidden></span></div>
       <div id="stravaState" class="sub">Pas encore connecté.</div><div id="stravaCache" class="sub"></div>
       <div class="actions strava-actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn ghost" type="button" id="stravaDisc" hidden>Déconnecter Strava</button><button class="strava-btn" type="button" id="stravaConnect" aria-label="Connect with Strava"><img class="on-light" src="img/strava/btn_strava_connect_with_orange.svg" alt="Connect with Strava" height="48"><img class="on-dark" src="img/strava/btn_strava_connect_with_white.svg" alt="Connect with Strava" height="48"></button></div>
       <div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"><a href="privacy.html">Confidentialité et données</a></div>
@@ -906,10 +906,10 @@ body.ob-open .gary-cheer{display:none}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=79"></script>
-<script src="body.js?v=79"></script>
-<script src="anim.js?v=79"></script>
-<script src="importer.js?v=79"></script>
-<script src="app.js?v=79"></script>
+<script src="knowledge.js?v=80"></script>
+<script src="body.js?v=80"></script>
+<script src="anim.js?v=80"></script>
+<script src="importer.js?v=80"></script>
+<script src="app.js?v=80"></script>
 </body>
 </html>
