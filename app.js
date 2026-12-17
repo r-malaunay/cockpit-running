@@ -386,7 +386,7 @@ function glossify(text, x) {
       const key = gid + term, first = !used.has(key); used.add(key);
       const before = esc(seg.slice(0, m.index)), after = seg.slice(m.index + m[0].length), trail = after.match(/[.;]?$/)[0];
       const h = first && !/×/.test(seg) ? ` <span class="gl-h">(${esc(hint())})</span>` : "";
-      return `${before}<a class="gl" href="#guide" data-gid="${gid}" data-term="${esc(term)}">${esc(m[0])}</a>${esc(after.slice(0, after.length - trail.length))}${h}${esc(trail)}`;
+      return `${before}<a class="gl" role="button" tabindex="0" data-gid="${gid}" data-term="${esc(term)}">${esc(m[0])}</a>${esc(after.slice(0, after.length - trail.length))}${h}${esc(trail)}`;
     }
     return esc(seg);
   }).join("");
@@ -403,7 +403,28 @@ function applyGuideTarget() {
     t.scrollIntoView({ block: "center", behavior: "smooth" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); }, 120);
 }
 document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-goto-refs]")) return; e.stopPropagation(); location.hash = "#outils"; setTimeout(() => { const r = $("predRefs"); if (!r) return; const d = r.closest("details"); if (d) d.open = true; r.scrollIntoView({ block: "center", behavior: "smooth" }); const i = r.querySelector("input"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 500); }, 150); }, true);
-document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a.gl"); if (!a) return; e.preventDefault(); e.stopPropagation(); openGuideAt(a.dataset.gid, a.dataset.term); }, true);
+// Toucher une séance du plan : une bulle translucide explique ce que c'est pendant 3 secondes
+const GL_EXTRA = { corps: ["Renfo", "20 à 30 min de gainage et de renforcement des jambes (squats, fentes, mollets, fessiers). À la maison au poids du corps, ou en salle avec des machines. Les exercices sont dans le Guide, rubrique Douleurs et renfo."] };
+function glossText(gid, term) {
+  if (GL_EXTRA[gid] && !term) return GL_EXTRA[gid];
+  const s = KNOWLEDGE.guide.find(x => x.id === gid); const row = s && (s.body || []).find(([k]) => k === term);
+  return row ? [row[0], row[1]] : null;
+}
+function showGloss(el) {
+  const t = glossText(el.dataset.gid, el.dataset.term); if (!t) return;
+  let b = $("glPop"); if (!b) { b = document.createElement("div"); b.id = "glPop"; b.setAttribute("role", "status"); document.body.appendChild(b); b.addEventListener("click", () => b.classList.remove("on")); }
+  b.innerHTML = `<b>${esc(t[0])}</b><span>${esc(t[1])}</span><i></i>`;
+  b.classList.remove("on", "below"); b.style.left = "0px"; b.style.top = "0px";
+  const r = el.getBoundingClientRect(), W = Math.min(320, innerWidth - 24); b.style.width = W + "px";
+  const h = b.offsetHeight, x = Math.max(12, Math.min(innerWidth - W - 12, r.left + r.width / 2 - W / 2));
+  let y = r.top - h - 10; if (y < 12) { y = r.bottom + 10; b.classList.add("below"); }
+  b.style.left = x + "px"; b.style.top = y + "px"; b.style.setProperty("--ax", Math.max(16, Math.min(W - 16, r.left + r.width / 2 - x)) + "px");
+  void b.offsetWidth; b.classList.add("on"); buzz();
+  clearTimeout(showGloss.t); showGloss.t = setTimeout(() => b.classList.remove("on"), 3000);
+}
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a.gl"); if (!a) return; e.preventDefault(); e.stopPropagation(); showGloss(a); }, true);
+document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("a.gl")) { e.preventDefault(); showGloss(e.target); } });
+addEventListener("scroll", () => { const b = $("glPop"); if (b) b.classList.remove("on"); }, { passive: true, capture: true });
 function renderNoteLinks() { const box = $("f-links"), ta = $("f-notes"); if (!box || !ta) return; const ls = findLinks(ta.value); box.hidden = !ls.length; box.innerHTML = ls.map(u => `<a href="${esc(hrefOf(u))}" target="_blank" rel="noopener">${icon("link")}<span>${esc(linkLabel(u))}</span></a>`).join(""); }
 function openRace(id) {
   const r = id ? races().find(x => x.id === id) : null;
