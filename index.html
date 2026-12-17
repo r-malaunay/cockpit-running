@@ -563,6 +563,7 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
   .bm-hint{display:none}
   #zonePanel,.bm-chips{display:none!important}
 }
+.info-b{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:6px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;position:relative;vertical-align:middle}.info-b::after{content:"";position:absolute;inset:-9px}.info-b .hi{width:19px;height:19px;margin:0}.info-b[aria-expanded="true"]{color:var(--accent-ink,var(--ink));background:var(--sunk)}.info-n{margin-top:12px}h3 .info-b .hi{color:inherit;opacity:1}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -650,11 +651,11 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 
   <main class="view" id="v-outils" hidden>
     <section class="card form">
-      <div class="sec-h"><h3><i data-ic="gauge"></i>Prédicteur de chrono</h3><span class="sub" id="predSub">D'après tes sorties des 90 derniers jours</span></div>
+      <div class="sec-h"><h3><i data-ic="gauge"></i>Prédicteur de chrono<button class="info-b" type="button" id="predInfoBtn" aria-expanded="false" aria-controls="predInfo" aria-label="Comment c'est calculé ?"><i data-ic="info"></i></button></h3><span class="sub" id="predSub">D'après tes sorties des 90 derniers jours</span></div>
       <div class="refs" id="predRefs"></div>
       <div class="chips" id="predAdj"></div>
       <div class="preds" id="preds"></div>
-      <div class="note">Formule de Riegel à partir de ton chrono récent le plus proche de la distance visée (ou de tes meilleurs efforts Strava), corrigée si tu ne fais ni fractionné ni sortie longue. Depuis un 5 ou un 10 km, la prédiction marathon et au delà est souvent trop optimiste (de 5 à 10 %) : renseigne ton semi ou ton marathon pour plus de justesse. Au delà du marathon, c'est une estimation grossière.</div>
+      <div class="note info-n" id="predInfo" hidden>Formule de Riegel à partir de ton chrono récent le plus proche de la distance visée (ou de tes meilleurs efforts Strava), corrigée si tu ne fais ni fractionné ni sortie longue. Depuis un 5 ou un 10 km, la prédiction marathon et au delà est souvent trop optimiste (de 5 à 10 %) : renseigne ton semi ou ton marathon pour plus de justesse. Au delà du marathon, c'est une estimation grossière.</div>
     </section>
     <div class="grid2">
       <section class="card form">
@@ -720,9 +721,9 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=49"></script>
-<script src="body.js?v=49"></script>
-<script src="anim.js?v=49"></script>
-<script src="app.js?v=49"></script>
+<script src="knowledge.js?v=50"></script>
+<script src="body.js?v=50"></script>
+<script src="anim.js?v=50"></script>
+<script src="app.js?v=50"></script>
 </body>
 </html>
