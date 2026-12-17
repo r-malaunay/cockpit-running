@@ -6,8 +6,8 @@
 <title>RunHub</title>
 <meta name="theme-color" content="#FCE3CF" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0F0D13" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192-v2.png" type="image/png">
-<link rel="apple-touch-icon" href="icon-180-v2.png">
+<link rel="icon" href="icon-96-v3.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-180-v3.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="RunHub">
 <style>
@@ -190,7 +190,7 @@ body{font-size:15px;letter-spacing:-.01em}
 .wrap{padding-top:calc(8px + env(safe-area-inset-top,0px))}
 .top{position:sticky;top:0;z-index:15;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 14px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 .brand{display:flex;align-items:center;gap:12px}
-.brand svg.mark{width:46px;height:46px;flex:none;border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px var(--line)}
+.brand .mark{width:46px;height:46px;flex:none;border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px var(--line)}
 h1{font-size:clamp(30px,5vw,40px);font-weight:800;letter-spacing:-.03em;line-height:1}
 h1 .hub{color:var(--accent)}
 #subtitle{font-size:15px;margin-top:3px}
@@ -226,7 +226,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .tabs a[aria-current=page]{color:var(--ink)}
 @media (max-width:700px){
   .top{position:sticky}
-  .brand svg.mark{width:38px;height:38px;border-radius:10px}
+  .brand .mark{width:38px;height:38px;border-radius:10px}
   .top .btn.primary{padding:9px 14px;font-size:15px}
   .tabs{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 var(--line);padding-top:6px}
   .tabs a{flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--faint);padding:4px 2px}
@@ -283,8 +283,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 #v-outils .grid2{align-items:start}
 .dslider .ticks span.on{color:var(--accent-ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.brand svg.mark{width:56px;height:56px;border-radius:16px}
-@media (max-width:700px){.brand svg.mark{width:46px;height:46px;border-radius:10px}}
+.brand .mark{width:56px;height:56px;border-radius:16px}
+@media (max-width:700px){.brand .mark{width:46px;height:46px;border-radius:10px}}
 /* Disciplines (code Trello) : bleu route, vert trail, violet triathlon et vélo */
 :root{--road:#0A84FF;--road-soft:rgba(10,132,255,.12);--trail:#30A46C;--trail-soft:rgba(48,164,108,.14);--tri:#AF52DE;--tri-soft:rgba(175,82,222,.13)}
 @media (prefers-color-scheme:dark){:root{--road:#409CFF;--road-soft:rgba(64,156,255,.2);--trail:#3CC47F;--trail-soft:rgba(60,196,127,.2);--tri:#BF5AF2;--tri-soft:rgba(191,90,242,.22)}}
@@ -596,20 +596,7 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 <div class="lg-bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#FFFFFF"/>
-  <g transform="translate(-16 14)" fill="none" stroke-width="34">
-    <g stroke="#1C1C1E">
-      <path d="M104 84 V230 M104 101 H140 A38 38 0 0 1 140 177 H104 M140 177 L190 230"/>
-      <path d="M226 130 V184 A38 38 0 0 0 302 184 V130 M302 170 V230"/>
-      <path d="M350 130 V230 M350 188 A42 42 0 0 1 434 188 V230"/>
-    </g>
-    <g stroke="#F4A300">
-      <path d="M104 254 V400 M178 254 V400 M104 328 H178"/>
-      <path d="M226 300 V354 A38 38 0 0 0 302 354 V300 M302 340 V400"/>
-      <path d="M350 254 V400"/>
-    </g>
-    <circle cx="398" cy="352" r="42" stroke="#F4A300" stroke-width="34"/><circle cx="398" cy="352" r="11" fill="#F4A300"/>
-  </g></svg><span class="scr-title" id="scrTitle" aria-hidden="true">Courses</span><h1 class="sr">RunHub</h1></div>
+    <div class="brand"><img class="mark" src="icon-192-v3.png" alt="" width="46" height="46"><span class="scr-title" id="scrTitle" aria-hidden="true">Courses</span><h1 class="sr">RunHub</h1></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="sync" id="sync"><i></i><span>Local</span></span>
       <button class="btn primary" id="addRace" type="button">+ Course</button>
@@ -722,9 +709,9 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=51"></script>
-<script src="body.js?v=51"></script>
-<script src="anim.js?v=51"></script>
-<script src="app.js?v=51"></script>
+<script src="knowledge.js?v=52"></script>
+<script src="body.js?v=52"></script>
+<script src="anim.js?v=52"></script>
+<script src="app.js?v=52"></script>
 </body>
 </html>

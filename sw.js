@@ -1,6 +1,6 @@
 // Garde l'appli disponible hors connexion. Change VERSION à chaque mise à jour des fichiers.
-const VERSION = "cr-v64";
-const SHELL = ["./", "index.html", "app.js", "knowledge.js", "body.js", "anim.js", "seed.json", "manifest.webmanifest", "icon.svg", "icon-180-v2.png", "icon-192-v2.png", "icon-512-v2.png", "icon-maskable-512.png", "img/strava/btn_strava_connect_with_orange.svg", "img/strava/btn_strava_connect_with_white.svg", "img/strava/api_logo_pwrdBy_strava_horiz_orange.svg", "img/strava/api_logo_pwrdBy_strava_horiz_white.svg"];
+const VERSION = "cr-v65";
+const SHELL = ["./", "index.html", "app.js", "knowledge.js", "body.js", "anim.js", "seed.json", "manifest.webmanifest", "icon.svg", "icon-96-v3.png", "icon-180-v3.png", "icon-192-v3.png", "icon-512-v3.png", "icon-maskable-512-v3.png", "img/strava/btn_strava_connect_with_orange.svg", "img/strava/btn_strava_connect_with_white.svg", "img/strava/api_logo_pwrdBy_strava_horiz_orange.svg", "img/strava/api_logo_pwrdBy_strava_horiz_white.svg"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
