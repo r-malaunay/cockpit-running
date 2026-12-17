@@ -184,7 +184,7 @@ function renderGoals() {
   $("goals").innerHTML = cards.length ? cards.map(c => `<button type="button" class="goal ${c.hero ? "hero" : ""}" data-race="${esc(c.r.id)}"><div class="lab">${c.lab}</div><div class="big">${c.reg ? esc(c.reg.txt.replace("Inscriptions dans ", "")) : countdown(c.r)}</div><div class="name">${esc(c.r.name)}</div><div class="meta">${c.reg ? "Ouverture le " + c.reg.d.toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : fmtD(c.r.date) + (c.r.distance ? " · " + esc(c.r.distance) : "")}</div>${c.reg ? "" : wxBadge(c.r)}</button>`).join("") : `<div class="card empty">Ajoute une course pour lancer le compte à rebours.</div>`;
 }
 
-const FILTERS = [{ k: "avenir", l: "À venir" }, { k: "inscrit", l: "Inscrit" }, { k: "attente", l: "Liste d'attente" }, { k: "a_inscrire", l: "À s'inscrire" }, { k: "idee", l: "Idées" }, { k: "passees", l: "Passées" }, { k: "abandonne", l: "Abandonnées" }];
+const FILTERS = [{ k: "avenir", l: "À venir" }, { k: "a_inscrire", l: "À s'inscrire" }, { k: "idee", l: "Idées" }, { k: "passees", l: "Passées" }];
 // Ouverture des inscriptions : date et heure locales au format AAAA-MM-JJTHH:MM
 const regDate = r => { if (!r.regOpen) return null; const [d, t] = String(r.regOpen).split("T"); const x = pd(d); if (!x) return null; const [h, m] = (t || "09:00").split(":").map(Number); x.setHours(h || 0, m || 0, 0, 0); return x; };
 const needsReg = r => ["a_inscrire", "attente", "idee"].includes(r.status) && (daysTo(r.date) ?? 0) >= 0;
@@ -243,6 +243,7 @@ function logiHtml(r) {
   return `<div class="logi"><b>🧳 Logistique</b>${LOGI.map(([k, e, t]) => `<div class="logi-r"><span>${e} ${t}</span><div class="seg">${[["", "À faire"], ["ok", "Fait"], ["na", "Pas besoin"]].map(([v, lab]) => `<button type="button" data-logi="${k}" data-v="${v}" aria-pressed="${(l[k] || "") === v}">${lab}</button>`).join("")}</div></div>`).join("")}</div>`;
 }
 function renderRaces() {
+  if (!FILTERS.some(f => f.k === UI.filter)) UI.filter = "avenir";
   const live = races().filter(r => r.status !== "abandonne" && (daysTo(r.date) ?? 0) >= 0);
   const cnt = k => k === "avenir" ? live.length : k === "passees" ? races().filter(r => (daysTo(r.date) ?? 0) < 0 && r.status !== "abandonne").length : k === "abandonne" ? races().filter(r => r.status === "abandonne").length : live.filter(r => r.status === k).length;
   $("filters").innerHTML = FILTERS.map(f => `<button type="button" class="chip ${f.k === "abandonne" ? "muted" : ""}" data-filter="${f.k}" aria-pressed="${UI.filter === f.k}"><i class="dot st-${f.k}"></i>${f.l} <span class="n">${cnt(f.k)}</span></button>`).join("");
