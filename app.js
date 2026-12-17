@@ -259,21 +259,14 @@ function renderGoals() {
   GC.i = 0; requestAnimationFrame(goalsDots);
 }
 
-// Bandeau du haut sur mobile (prochaine course, objectifs…) : défile tout seul d'une carte à l'autre, s'arrête dès qu'on le touche
+// Bandeau du haut sur mobile (prochaine course, objectifs…) : petits points qui suivent la carte affichée quand on fait glisser
 const GC = { i: 0, pause: 0 };
 const goalsOn = () => { const g = $("goals"); return g && matchMedia("(max-width:700px)").matches && g.children.length > 1 && g.scrollWidth > g.clientWidth + 4; };
 const goalsPad = g => parseFloat(getComputedStyle(g).paddingLeft) || 0;
 function goalsIndex() { const g = $("goals"), pl = goalsPad(g); let best = 0, bd = 1e9; [...g.children].forEach((c, k) => { const d = Math.abs(c.offsetLeft - pl - g.scrollLeft); if (d < bd) { bd = d; best = k; } }); return g.scrollLeft + g.clientWidth >= g.scrollWidth - 4 ? g.children.length - 1 : best; }
 function goalsDots() { const d = $("goalDots"); if (!d) return; const on = goalsOn(); d.hidden = !on; if (on) d.innerHTML = [...$("goals").children].map((_, k) => `<span class="${k === GC.i ? "on" : ""}"></span>`).join(""); }
-function goalsTick() {
-  const g = $("goals"); if (!goalsOn() || document.hidden || $("v-courses").hidden || Date.now() < GC.pause || matchMedia("(prefers-reduced-motion: reduce)").matches || !$("sheetBg").hidden) return;
-  const n = g.children.length, i = (goalsIndex() + 1) % n;
-  g.scrollTo({ left: i === 0 ? 0 : g.children[i].offsetLeft - goalsPad(g), behavior: "smooth" });
-}
-setInterval(goalsTick, 4500);
 { const g = $("goals"); let t;
   g.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(() => { const i = goalsIndex(); if (i !== GC.i) { GC.i = i; goalsDots(); } }, 80); }, { passive: true });
-  ["touchstart", "pointerdown", "wheel"].forEach(ev => g.addEventListener(ev, () => { GC.pause = Date.now() + 10000; }, { passive: true }));
   addEventListener("resize", goalsDots); }
 const FILTERS = [{ k: "avenir", l: "À venir" }, { k: "a_inscrire", l: "À s'inscrire" }, { k: "idee", l: "Idées" }];
 // Ouverture des inscriptions : date et heure locales au format AAAA-MM-JJTHH:MM
