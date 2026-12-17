@@ -572,7 +572,7 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 .gw .gb{transform-origin:50% 90%;animation:puff .42s ease-in-out .5s 2}
 .gw .gx{transform-origin:72% 86%;animation:blast .42s ease-out .5s 2 both}
 .gs-name{font-weight:800;font-size:38px;letter-spacing:-.02em;color:#1C1C1E;animation:upIn .4s ease .35s both}
-.gary-cheer{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:150;display:flex;align-items:flex-end;gap:6px;pointer-events:none}
+.gary-cheer{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:150;display:flex;align-items:flex-end;gap:6px;cursor:pointer}
 .gary-cheer .gw{width:86px;flex:none;animation:gPop .55s cubic-bezier(.2,1.5,.4,1) both;filter:drop-shadow(0 6px 12px rgba(0,0,0,.2))}
 .gary-cheer .say{max-width:min(230px,60vw);background:var(--surface,#fff);color:var(--ink);border-radius:18px 18px 4px 18px;padding:10px 14px;font-weight:700;font-size:15px;line-height:1.3;box-shadow:0 8px 24px rgba(0,0,0,.16);margin-bottom:40px;animation:upIn .3s ease .25s both}
 .gary-cheer.out{animation:gsOut .3s ease forwards}
@@ -584,6 +584,12 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 @keyframes upIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
 @keyframes gsOut{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.gary-cheer .gw,.gary-cheer .say,.gw .gb,.gw .gx{animation:none}.gw .gx{opacity:1}}
+.wx-ic .hi{width:1em;height:1em;margin:0;color:var(--ink);opacity:1}.guest-card .gc-ic .hi{margin:0;color:var(--muted)}.rec .rl .hi{margin-right:.35em}
+.review{display:grid;gap:10px}.rv-head{display:flex;gap:12px;align-items:center}.rv-gary{width:52px;height:auto;flex:none}
+.rv-say{margin:2px 0 0;font-weight:700;font-size:15px;line-height:1.35}
+.rv-bar{height:10px;border-radius:999px;background:var(--sunk);overflow:hidden}.rv-bar i{display:block;height:100%;border-radius:inherit;background:var(--ok)}
+.review-moyen .rv-bar i{background:var(--accent)}.review-bas .rv-bar i{background:var(--bad,#E5484D)}.review-trop .rv-bar i{background:var(--wait,#F5A524)}
+.rv-stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}.rv-stats b{color:var(--ink)}.rv-stats .ko{color:var(--bad,#E5484D)}.rv-stats .ok{color:var(--ok)}.rv-stats .hi{color:inherit}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -642,6 +648,7 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
   <main class="view" id="v-plan" hidden>
     <div class="sec-h" style="margin-bottom:0"><select id="planSel" style="max-width:420px"></select><div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="editPlanBtn">Modifier ou supprimer</button><button class="btn ghost" type="button" id="newPlanBtn">Nouveau plan</button></div></div>
     <div id="planTop"></div>
+    <div id="planReview"></div>
     <section class="card"><div class="sec-h"><h3><i data-ic="list"></i>Les semaines</h3><span class="sub">Clique sur une semaine pour voir ou modifier son programme</span></div><div id="planWeeks"></div></section>
   </main>
 
@@ -728,9 +735,9 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=55"></script>
-<script src="body.js?v=55"></script>
-<script src="anim.js?v=55"></script>
-<script src="app.js?v=55"></script>
+<script src="knowledge.js?v=56"></script>
+<script src="body.js?v=56"></script>
+<script src="anim.js?v=56"></script>
+<script src="app.js?v=56"></script>
 </body>
 </html>

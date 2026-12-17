@@ -5,7 +5,7 @@
 
 /* ---------- Outils ---------- */
 const $ = id => document.getElementById(id);
-const ICONS = {"calendar":'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',"list":'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',"chart":'<path d="M5 20V11M10.5 20V5M16 20v-7M21 20H3"/>',"trophy":'<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5A3 3 0 0 0 8 10M16 6h3.5A3 3 0 0 1 16 10M12 13v4M8.5 20h7"/>',"pulse":'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',"shoe":'<path d="M3 17V9.5l3 .5 2 2.5 4 1 6.3 1.2A2.8 2.8 0 0 1 21 17.4v.6H3zM10 12.5l1-2M13 13.5l1-2"/>',"gauge":'<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 13.5l4-4"/><circle cx="12" cy="13.5" r="1.2"/>',"timer":'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/>',"pencil":'<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>',"server":'<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/>',"link":'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',"theme":'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',"save":'<path d="M12 4v10M7.5 10 12 14.5 16.5 10M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',"flag":'<path d="M5 21V4h11l-2 4 2 4H5"/>',"target":'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9"/>',"bell":'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',"sun":'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',"pin":'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',"bike":'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.5 6.5H7M12 16l3-7"/>',"award":'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.3 7 21l5-2.5 5 2.5-1.5-7.7"/>',"mountain":'<path d="M3 19 9.5 8l3.5 6 2.5-3.5L21 19z"/>',"ruler":'<path d="M4 15.5 15.5 4 20 8.5 8.5 20zM8 11.5l2 2M11 8.5l2 2M14 5.5l2 2"/>',"compass":'<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',"user":'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',"refresh":'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/>',"plus":'<path d="M12 5v14M5 12h14"/>',"alert":'<path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2h.01"/>',"body":'<circle cx="12" cy="4.5" r="2"/><path d="M7.5 8.5h9M12 8.5v6l-3 6.5M12 14.5l3 6.5M7.5 8.5 6 13M16.5 8.5 18 13"/>',"drop":'<path d="M12 3.5s6 6.5 6 10.5a6 6 0 0 1-12 0c0-4 6-10.5 6-10.5z"/>',"phone":'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',"luggage":'<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/>',"moon":'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',"info":'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>',"dumbbell":'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',"run":'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3.5-6 3 2.5V22M8 10l3-3 3.5 2 2 3 3 .5M11 7l-1.5 5 3 3"/>'};
+const ICONS = {"calendar":'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',"list":'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',"chart":'<path d="M5 20V11M10.5 20V5M16 20v-7M21 20H3"/>',"trophy":'<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5A3 3 0 0 0 8 10M16 6h3.5A3 3 0 0 1 16 10M12 13v4M8.5 20h7"/>',"pulse":'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',"shoe":'<path d="M3 17V9.5l3 .5 2 2.5 4 1 6.3 1.2A2.8 2.8 0 0 1 21 17.4v.6H3zM10 12.5l1-2M13 13.5l1-2"/>',"gauge":'<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 13.5l4-4"/><circle cx="12" cy="13.5" r="1.2"/>',"timer":'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/>',"pencil":'<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>',"server":'<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/>',"link":'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',"theme":'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',"save":'<path d="M12 4v10M7.5 10 12 14.5 16.5 10M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',"flag":'<path d="M5 21V4h11l-2 4 2 4H5"/>',"target":'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9"/>',"bell":'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',"sun":'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',"pin":'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',"bike":'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.5 6.5H7M12 16l3-7"/>',"award":'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.3 7 21l5-2.5 5 2.5-1.5-7.7"/>',"mountain":'<path d="M3 19 9.5 8l3.5 6 2.5-3.5L21 19z"/>',"ruler":'<path d="M4 15.5 15.5 4 20 8.5 8.5 20zM8 11.5l2 2M11 8.5l2 2M14 5.5l2 2"/>',"compass":'<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',"user":'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',"refresh":'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/>',"plus":'<path d="M12 5v14M5 12h14"/>',"alert":'<path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2h.01"/>',"body":'<circle cx="12" cy="4.5" r="2"/><path d="M7.5 8.5h9M12 8.5v6l-3 6.5M12 14.5l3 6.5M7.5 8.5 6 13M16.5 8.5 18 13"/>',"drop":'<path d="M12 3.5s6 6.5 6 10.5a6 6 0 0 1-12 0c0-4 6-10.5 6-10.5z"/>',"phone":'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',"luggage":'<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/>',"moon":'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',"info":'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>',"dumbbell":'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',"cloud":'<path d="M7 18.5h10a4 4 0 0 0 .6-7.96A5.5 5.5 0 0 0 7 11a3.75 3.75 0 0 0 0 7.5z"/>',"cloudsun":'<path d="M9 5.5V4M4.6 7.1l-1-1M13.4 7.1l1-1M3 11.5H1.8"/><path d="M5.3 12a4 4 0 0 1 7.6-2.3"/><path d="M9 20h9a3.5 3.5 0 0 0 .4-7 4.8 4.8 0 0 0-9.2 1A3 3 0 0 0 9 20z"/>',"fog":'<path d="M4 9h16M3 13h18M5 17h14M8 21h8"/>',"rain":'<path d="M7 15h10a3.75 3.75 0 0 0 .5-7.47A5 5 0 0 0 7.8 8 3.5 3.5 0 0 0 7 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',"snow":'<path d="M7 14h10a3.75 3.75 0 0 0 .5-7.47A5 5 0 0 0 7.8 7 3.5 3.5 0 0 0 7 14zM8 18h.01M12 20h.01M16 18h.01M10 22h.01M14 22h.01"/>',"storm":'<path d="M7 14h10a3.75 3.75 0 0 0 .5-7.47A5 5 0 0 0 7.8 7 3.5 3.5 0 0 0 7 14zM13 14l-3 4h4l-3 4"/>',"ticket":'<path d="M3.5 8a2 2 0 0 0 0 4v4.5h17V12a2 2 0 0 1 0-4V3.5h-17zM14 4v2M14 9v2M14 14v2"/>',"train":'<rect x="5.5" y="3" width="13" height="14" rx="3"/><path d="M5.5 10h13M9 13.5h.01M15 13.5h.01M8 21l2-4M16 21l-2-4"/>',"bed":'<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12.5a1.8 1.8 0 1 0 0-.01"/>',"bolt":'<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',"wind":'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/>',"home":'<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',"bulb":'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',"lock":'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/>',"run":'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3.5-6 3 2.5V22M8 10l3-3 3.5 2 2 3 3 .5M11 7l-1.5 5 3 3"/>'};
 const icon = (n, c = "hi") => ICONS[n] ? `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>` : "";
 document.querySelectorAll("i[data-ic]").forEach(i => { i.outerHTML = icon(i.dataset.ic); });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -45,7 +45,7 @@ function persist(dirty) {
   save(K.data, DATA);
   if (dirty) scheduleSync();
 }
-const saveUI = () => save(K.ui, { filter: UI.filter, plan: UI.plan, adj: UI.adj });
+const saveUI = () => save(K.ui, { filter: UI.filter, plan: UI.plan, adj: UI.adj, reviewSeen: UI.reviewSeen });
 
 /* ---------- Serveur ---------- */
 const hasServer = () => !!(SET.url && SET.token);
@@ -202,7 +202,7 @@ function regInfo(r) {
 /* Météo des courses à 7 jours ou moins (Open-Meteo, gratuit, sans clé) */
 const WX_KEY = "cr.wx";
 let WX = {}; try { WX = JSON.parse(localStorage.getItem(WX_KEY)) || {}; } catch (e) {}
-const WXI = c => c === 0 ? ["☀️", "Grand soleil"] : c <= 2 ? ["🌤️", "Plutôt ensoleillé"] : c === 3 ? ["☁️", "Couvert"] : c <= 48 ? ["🌫️", "Brouillard"] : c <= 57 ? ["🌦️", "Bruine"] : c <= 67 ? ["🌧️", "Pluie"] : c <= 77 ? ["🌨️", "Neige"] : c <= 82 ? ["🌧️", "Averses"] : c <= 86 ? ["🌨️", "Averses de neige"] : ["⛈️", "Orage"];
+const WXI = c => c === 0 ? ["sun", "Grand soleil"] : c <= 2 ? ["cloudsun", "Plutôt ensoleillé"] : c === 3 ? ["cloud", "Couvert"] : c <= 48 ? ["fog", "Brouillard"] : c <= 57 ? ["rain", "Bruine"] : c <= 67 ? ["rain", "Pluie"] : c <= 77 ? ["snow", "Neige"] : c <= 82 ? ["rain", "Averses"] : c <= 86 ? ["snow", "Averses de neige"] : ["storm", "Orage"];
 const wxSoon = r => { const d = daysTo(r.date); return d != null && d >= 0 && d <= 7 && r.place && r.status !== "abandonne"; };
 async function fetchWx(r) {
   const c = WX[r.id]; if (c && Date.now() - c.at < 3 * 36e5) return c;
@@ -215,7 +215,7 @@ async function fetchWx(r) {
   WX[r.id] = w; try { localStorage.setItem(WX_KEY, JSON.stringify(WX)); } catch (e) {}
   return w;
 }
-const wxBadge = r => { const w = WX[r.id]; return w && wxSoon(r) ? `<span class="wx">${WXI(w.code)[0]} ${w.max}° / ${w.min}° · 💧 ${w.rain ?? 0} %</span>` : ""; };
+const wxBadge = r => { const w = WX[r.id]; return w && wxSoon(r) ? `<span class="wx">${icon(WXI(w.code)[0])}${w.max}° / ${w.min}° · ${icon("drop")}${w.rain ?? 0} %</span>` : ""; };
 function wxAdvice(w) {
   const t = [];
   if (w.max >= 24) t.push("Chaleur : bois plus tôt et plus souvent, pars plus lentement, casquette et crème.");
@@ -231,7 +231,7 @@ async function refreshWx() {
   wxBusy = false; if (n) { renderRaces(); renderGoals(); }
 }
 /* Logistique : dossard, transport, hébergement. Valeurs : "" à faire, "ok" fait, "na" pas besoin */
-const LOGI = [["dossard", "🎟️", "Dossard"], ["transport", "🚆", "Transport"], ["hebergement", "🏨", "Hébergement"]];
+const LOGI = [["dossard", "ticket", "Dossard"], ["transport", "train", "Transport"], ["hebergement", "bed", "Hébergement"]];
 const logiOf = r => { const l = Object.assign({}, r.logi || {}); if (!l.dossard && r.status === "inscrit") l.dossard = "ok"; return l; };
 const logiActive = r => ["inscrit", "attente", "a_inscrire"].includes(r.status) && (daysTo(r.date) ?? -1) >= 0;
 function logiBadge(r) {
@@ -243,7 +243,7 @@ function logiBadge(r) {
 }
 function logiHtml(r) {
   const l = sheet.logi;
-  return `<div class="logi"><b>${icon("luggage")}Logistique</b>${LOGI.map(([k, e, t]) => `<div class="logi-r"><span>${e} ${t}</span><div class="seg">${[["", "À faire"], ["ok", "Fait"], ["na", "Pas besoin"]].map(([v, lab]) => `<button type="button" data-logi="${k}" data-v="${v}" aria-pressed="${(l[k] || "") === v}">${lab}</button>`).join("")}</div></div>`).join("")}</div>`;
+  return `<div class="logi"><b>${icon("luggage")}Logistique</b>${LOGI.map(([k, e, t]) => `<div class="logi-r"><span>${icon(e)}${t}</span><div class="seg">${[["", "À faire"], ["ok", "Fait"], ["na", "Pas besoin"]].map(([v, lab]) => `<button type="button" data-logi="${k}" data-v="${v}" aria-pressed="${(l[k] || "") === v}">${lab}</button>`).join("")}</div></div>`).join("")}</div>`;
 }
 function renderRaces() {
   if (!FILTERS.some(f => f.k === UI.filter)) UI.filter = "avenir";
@@ -296,7 +296,7 @@ function openRace(id) {
   showSheet(!!r);
   if (r && wxSoon(r)) {
     const box = document.createElement("div"); box.className = "wxbox"; box.textContent = "Météo du jour J…"; $("sheetBody").prepend(box);
-    fetchWx(r).then(w => { if (!w) { box.textContent = "Météo indisponible pour ce lieu."; return; } const [ic, lab] = WXI(w.code); box.innerHTML = `<div class="wx-top"><span class="wx-ic">${ic}</span><div><b>${esc(lab)} à ${esc(w.city)}</b><div class="sub">${w.max}° max · ${w.min}° min · pluie ${w.rain ?? 0} % · vent ${w.wind} km/h</div></div></div><ul>${wxAdvice(w).map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="sub">Prévision Open-Meteo, mise à jour toutes les 3 h.</div>`; }).catch(() => { box.textContent = "Météo indisponible pour le moment."; });
+    fetchWx(r).then(w => { if (!w) { box.textContent = "Météo indisponible pour ce lieu."; return; } const [ic, lab] = WXI(w.code); box.innerHTML = `<div class="wx-top"><span class="wx-ic">${icon(ic)}</span><div><b>${esc(lab)} à ${esc(w.city)}</b><div class="sub">${w.max}° max · ${w.min}° min · pluie ${w.rain ?? 0} % · vent ${w.wind} km/h</div></div></div><ul>${wxAdvice(w).map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="sub">Prévision Open-Meteo, mise à jour toutes les 3 h.</div>`; }).catch(() => { box.textContent = "Météo indisponible pour le moment."; });
   }
   if (!r) setTimeout(() => $("f-name") && $("f-name").focus(), 50);
 }
@@ -437,7 +437,7 @@ function renderPlan() {
   $("planSel").innerHTML = ps.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") || `<option>Aucun plan</option>`;
   const p = curPlan();
   $("editPlanBtn").hidden = !p;
-  if (!p) { $("planTop").innerHTML = `<div class="card empty">Aucun plan. Crée en un depuis l'onglet Outils.</div>`; $("planWeeks").innerHTML = ""; return; }
+  if (!p) { $("planTop").innerHTML = `<div class="card empty">Aucun plan. Crée en un depuis l'onglet Outils.</div>`; $("planWeeks").innerHTML = ""; $("planReview").innerHTML = ""; return; }
   $("planSel").value = p.id;
   const W = p.weeks.slice().sort((a, b) => a.start.localeCompare(b.start));
   const m0 = monday(today()).getTime();
@@ -450,16 +450,17 @@ function renderPlan() {
     const a = pd(w.start), e = new Date(a); e.setDate(e.getDate() + 6); const jd = race ? daysTo(race.date) : null;
     $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + " km courus" : isGuest() ? "Strava : " + GUEST_MSG.toLowerCase() : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>${icon("sun")}Week end</b>${esc(w.weekend)}</div><div class="blk"><b>${icon("calendar")}En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>${icon("gauge")}Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
   } else $("planTop").innerHTML = `<div class="card">Ce plan est terminé.</div>`;
+  renderReview(p);
   const maxKm = Math.max(...W.map(x => +x.km || 0), 1);
   const rc = races().find(r => r.id === p.race), w0 = pd(W[0].start), wl = pd(W[W.length - 1].start);
   const nPast = W.filter((x, i) => pd(x.start).getTime() < m0 && i !== cur).length;
-  $("planWeeks").innerHTML = `<div class="tl-cap tl-start">🚦 <b>Début de la prépa</b> · ${w0.getDate()} ${MON[w0.getMonth()]}${nPast ? ` · ${nPast} semaine${nPast > 1 ? "s" : ""} passée${nPast > 1 ? "s" : ""}` : ""}</div>` + W.map((x, i) => {
+  $("planWeeks").innerHTML = `<div class="tl-cap tl-start">${icon("run")}<b>Début de la prépa</b> · ${w0.getDate()} ${MON[w0.getMonth()]}${nPast ? ` · ${nPast} semaine${nPast > 1 ? "s" : ""} passée${nPast > 1 ? "s" : ""}` : ""}</div>` + W.map((x, i) => {
     const a = pd(x.start), past = a.getTime() <= m0, done = past && ACTS.at ? weekRuns(x.start).reduce((s, r) => s + r.km, 0) : null, tgt = +x.km || 0, open = UI.openWeek === x.id;
     const gone = a.getTime() < m0 && i !== cur, last = i === W.length - 1;
     const st = gone ? "tl-past" : i === cur ? "tl-cur" : "tl-next";
     if (gone && !open) return `<div class="wrow tl ${st} mini" data-week="${esc(x.id)}" role="button" tabindex="0" aria-expanded="false"><div class="mini-l"><b>${esc(x.label)}</b> · ${a.getDate()} ${MON[a.getMonth()]} · ${esc(x.phase)}</div><div class="mini-r">${done != null ? done.toFixed(0) + " / " : ""}${tgt} km</div></div>`;
     return `<div class="wrow tl ${st} ${last ? "tl-end" : ""} ${i === cur ? "cur" : ""}" data-week="${esc(x.id)}" role="button" tabindex="0" aria-expanded="${open}"><div><div class="wn">${esc(x.label)} ${open ? "▾" : "▸"}</div><div class="wd">${a.getDate()} ${MON[a.getMonth()]}</div></div><span class="ph phc ph-${esc(x.phase)}">${esc(x.phase)}</span><div class="ses">${weekJudgements(p, x).map(j => `<span class="lv lv-${j.level}">${esc(j.r.short || j.r.name)}</span> `).join("")}${esc(x.weekend)}<small>${esc(x.week)}${x.bike ? " · Vélo : " + esc(x.bike) : ""}</small></div><div class="kmc"><b>${done != null ? done.toFixed(0) + " / " : ""}${tgt} km</b><div class="trk"><i style="width:${done != null ? Math.min(100, done / maxKm * 100) : 0}%"></i></div></div>${open ? weekDetail(p, x) : ""}</div>`;
-  }).join("") + `<div class="tl-cap tl-finish">🏁 <b>Arrivée</b> · ${esc(rc ? rc.name : "course objectif")}${rc && rc.date ? " · " + fmtD(rc.date) : ""}</div>`;
+  }).join("") + `<div class="tl-cap tl-finish">${icon("flag")}<b>Arrivée</b> · ${esc(rc ? rc.name : "course objectif")}${rc && rc.date ? " · " + fmtD(rc.date) : ""}</div>`;
 }
 $("planSel").onchange = () => { UI.plan = $("planSel").value; UI.openWeek = undefined; saveUI(); renderPlan(); };
 function openPlanEdit() {
@@ -499,7 +500,7 @@ function bars(el, items, aria) {
 const chrono = a => (a.race && a.el) ? a.el : a.sec;
 // Records : on prend le « meilleur effort » calculé par Strava sur la distance exacte (42,195 km, 21,1 km…),
 // pas le temps total de la sortie, qui compte les mètres en trop. En attendant le détail Strava, estimation au prorata, marquée ≈.
-const RECS = [["Marathon", 42.195, "Marathon", "🏅"], ["Semi", 21.0975, "Half-Marathon", "🥈"], ["10 km", 10, "10k", "⚡"], ["5 km", 5, "5k", "💨"]];
+const RECS = [["Marathon", 42.195, "Marathon", "award"], ["Semi", 21.0975, "Half-Marathon", "award"], ["10 km", 10, "10k", "bolt"], ["5 km", 5, "5k", "wind"]];
 const bestOf = (a, key) => { const b = (ACTS.be || {})[a.id]; if (!b) return null; const e = b.find(x => x.name === key); return e ? e.sec : 0; };
 function recFor(all, d, key) {
   // Un meilleur effort Strava compte même si le GPS a mesuré un peu moins que la distance ; l'estimation, elle, demande la distance complète
@@ -527,7 +528,8 @@ function renderFame() {
   const pool = pool0.filter(inY), all = all0.filter(inY);
   const card = (a, big, extra) => { const d = pd(a.date); return `<div class="fame-it"><b>${esc(a.name)}</b> <a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(a.id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><span>${d ? d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() : ""} · ${a.km.toFixed(1).replace(".", ",")} km${a.dplus >= 300 ? " · " + Math.round(a.dplus) + " m D+" : ""}${extra ? " · " + extra : ""}</span></div>`; };
   let need = [];
-  const recs = RECS.map(([l, d, key, e]) => { const R = recFor(all, d, key); need = need.concat(R.toFetch); const x = R.best; return x ? `<div class="rec"><span class="rl">${e} ${l}</span><span class="rt">${x.exact ? "" : "≈ "}${hms(x.t)}</span><span class="rs">${pace(x.t / d)} /km · ${pd(x.a.date).getFullYear()} · ${esc(x.a.name)}</span><a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(x.a.id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>` : `<div class="rec off"><span class="rl">${e} ${l}</span><span class="rs">Pas encore de chrono</span></div>`; }).join("");
+  if (Y === "all") noteRecords(RECS.map(([l, d, key]) => [l, d, key, recFor(all, d, key).best]));
+  const recs = RECS.map(([l, d, key, e]) => { const R = recFor(all, d, key); need = need.concat(R.toFetch); const x = R.best; return x ? `<div class="rec"><span class="rl">${icon(e)}${l}</span><span class="rt">${x.exact ? "" : "≈ "}${hms(x.t)}</span><span class="rs">${pace(x.t / d)} /km · ${pd(x.a.date).getFullYear()} · ${esc(x.a.name)}</span><a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(x.a.id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>` : `<div class="rec off"><span class="rl">${icon(e)}${l}</span><span class="rs">Pas encore de chrono</span></div>`; }).join("");
   setTimeout(() => fetchBest([...new Map(need.map(a => [a.id, a])).values()]), 0);
   const longest = [...pool].sort((a, b) => b.km - a.km)[0], climb = [...pool].sort((a, b) => b.dplus - a.dplus)[0];
   const top = all.filter(a => a.type !== "TrailRun" && a.km >= 5 && a.km <= 43.5 && chrono(a) > 0).map(a => ({ a, eq: chrono(a) * Math.pow(42.195 / a.km, 1.06) })).sort((x, y) => x.eq - y.eq);
@@ -535,7 +537,7 @@ function renderFame() {
   const epic = [...pool].sort((a, b) => (b.km + b.dplus / 100) - (a.km + a.dplus / 100)).slice(0, 3);
   const races = pool.filter(a => a.race).sort((a, b) => String(b.date).localeCompare(String(a.date)));
   if (!all.length) { $("fame").innerHTML = `<div class="empty">${all0.length ? "Aucune sortie marquante cette année là." : "Synchronise Strava pour remplir ton Mur des records."}</div>`; return; }
-  $("fame").innerHTML = `<div class="recs">${recs}${longest ? `<div class="rec"><span class="rl">🦶 Plus longue</span><span class="rt">${longest.km.toFixed(1).replace(".", ",")} km</span><span class="rs">${esc(longest.name)}</span><a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(longest.id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>` : ""}${climb && climb.dplus > 0 ? `<div class="rec"><span class="rl">⛰️ Plus gros D+</span><span class="rt">${Math.round(climb.dplus)} m</span><span class="rs">${esc(climb.name)}</span><a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(climb.id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>` : ""}</div>
+  $("fame").innerHTML = `<div class="recs">${recs}${longest ? `<div class="rec"><span class="rl">${icon("ruler")}Plus longue</span><span class="rt">${longest.km.toFixed(1).replace(".", ",")} km</span><span class="rs">${esc(longest.name)}</span><a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(longest.id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>` : ""}${climb && climb.dplus > 0 ? `<div class="rec"><span class="rl">${icon("mountain")}Plus gros D+</span><span class="rt">${Math.round(climb.dplus)} m</span><span class="rs">${esc(climb.name)}</span><a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(climb.id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>` : ""}</div>
   <div class="fame-cols"><div><h4>${icon("award")}Top 3 de tes perfs</h4><div class="sub" style="margin-bottom:6px">Comparées en équivalent marathon (formule de Riegel)</div>${top3.map((x, i) => `<div class="podium p${i + 1}"><span class="pn">${i + 1}</span>${card(x.a, true, hms(chrono(x.a)) + " · vaut " + hms(x.eq) + " sur marathon")}</div>`).join("") || `<div class="sub">Pas encore de course sur route.</div>`}</div>
   <div><h4>${icon("mountain")}Tes épopées</h4><div class="sub" style="margin-bottom:6px">Les plus longues et les plus dures</div>${epic.map(a => card(a, false, hms(chrono(a)))).join("")}</div></div>
   ${races.length ? `<details class="g"><summary>${icon("flag")}Toutes tes courses Strava (${races.length})</summary><div style="padding:0 12px 12px">${races.map(a => card(a, false, hms(chrono(a)))).join("")}</div></details>` : ""}
@@ -845,9 +847,9 @@ function renderZone() {
   const tab = UI.zoneTab || "home", list = tab === "home" ? z.home : z.gym;
   if (inSheet) $("sheetTitle").textContent = z.name;
   el.innerHTML = `${inSheet ? "" : `<h4>${esc(z.name)}</h4>`}<p class="sub" style="margin:2px 0 12px">${esc(z.sym)}</p>
-  <div class="seg"><button type="button" data-ztab="home" aria-pressed="${tab === "home"}">🏠 À la maison</button><button type="button" data-ztab="gym" aria-pressed="${tab === "gym"}">🏋️ À la salle</button></div>
+  <div class="seg"><button type="button" data-ztab="home" aria-pressed="${tab === "home"}">${icon("home")}À la maison</button><button type="button" data-ztab="gym" aria-pressed="${tab === "gym"}">${icon("dumbbell")}À la salle</button></div>
   <div class="exs" style="margin-top:12px">${list.map(exHtml).join("")}</div>
-  <div class="bm-tip">💡 ${esc(z.tip)}</div>${z.avoid ? `<div class="bm-tip bm-avoid">⚠️ À éviter : ${esc(z.avoid)}</div>` : ""}`;
+  <div class="bm-tip">${icon("bulb")}${esc(z.tip)}</div>${z.avoid ? `<div class="bm-tip bm-avoid">${icon("alert")}À éviter : ${esc(z.avoid)}</div>` : ""}`;
 }
 document.addEventListener("click", e => {
   if (e.target.id === "installTipX") { try { localStorage.setItem("cr.installTip", "1"); } catch (x) {} $("installTip").remove(); return; }
@@ -988,7 +990,7 @@ function applyGuest() {
     t.innerHTML = `<span>${icon("phone")}Ajoute Gary à ton écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil ») : sinon Safari peut effacer tes courses après 7 jours sans visite.</span><button type="button" aria-label="Fermer" id="installTipX">✕</button>`;
     document.querySelector(".wrap").prepend(t);
   }
-  if (g) { $("stravaNote").innerHTML = `<section class="card guest-card"><div class="gc-ic">🔒</div><h3>Strava : ${GUEST_MSG.toLowerCase()}</h3><p class="sub">Kilomètres par semaine, Mur des records, dernières sorties et usure des chaussures arriveront plus tard. En attendant, le calendrier, les plans, les outils et le guide marchent sans compte.</p></section>`; $("stravaState").textContent = GUEST_MSG + "."; $("srvNote").textContent = "Réservé au propriétaire de l'appli, tu n'as rien à remplir ici. Tes courses et tes plans restent sur cet appareil : pense à « Exporter mes données » de temps en temps pour ne rien perdre."; }
+  if (g) { $("stravaNote").innerHTML = `<section class="card guest-card"><div class="gc-ic">${icon("lock")}</div><h3>Strava : ${GUEST_MSG.toLowerCase()}</h3><p class="sub">Kilomètres par semaine, Mur des records, dernières sorties et usure des chaussures arriveront plus tard. En attendant, le calendrier, les plans, les outils et le guide marchent sans compte.</p></section>`; $("stravaState").textContent = GUEST_MSG + "."; $("srvNote").textContent = "Réservé au propriétaire de l'appli, tu n'as rien à remplir ici. Tes courses et tes plans restent sur cet appareil : pense à « Exporter mes données » de temps en temps pour ne rien perdre."; }
 }
 function render() { applyGuest(); renderGoals(); renderRaces(); renderPlan(); renderTraining(); renderPredict(); renderPaceCalc(); renderGen(); applyGuest(); setTimeout(refreshWx, 300); }
 
@@ -1010,6 +1012,62 @@ document.addEventListener("click", e => {
   v.has(k) ? v.delete(k) : v.add(k); inp.value = [...v].join(","); syncCross(b.dataset.for); buzz();
   inp.dispatchEvent(new Event("input"));
 });
+
+/* ---------- Bilan de la semaine passée, par Gary ---------- */
+// Durée de la sortie longue prévue, lue dans le texte du week end (« Sortie longue de 2h10 », « Sortie de 45 min »)
+const plannedLong = t => { const m = String(t || "").match(/(\d+)h(\d{2})?|(\d+) min/); return m ? (m[3] ? +m[3] / 60 : +m[1] + (+m[2] || 0) / 60) : 0; };
+function weekReview(p) {
+  if (!p || !ACTS.at || isGuest()) return null;
+  const last = monday(today()); last.setDate(last.getDate() - 7);
+  const w = p.weeks.find(x => x.start === iso(last)); if (!w || w.phase === "Course") return null;
+  const rs = weekRuns(w.start), km = rs.reduce((s, r) => s + r.km, 0), tgt = +w.km || 0;
+  const longDone = Math.max(0, ...rs.map(r => (r.sec || 0) / 3600)), longPlan = plannedLong(w.weekend);
+  const ratio = tgt ? km / tgt : 1;
+  const lvl = ratio > 1.15 ? "trop" : ratio >= 0.9 ? "ok" : ratio >= 0.7 ? "moyen" : "bas";
+  const longOk = !longPlan || longDone >= longPlan * 0.85;
+  const K = Math.round(km), T = Math.round(tgt);
+  const say = {
+    ok: longOk ? `Semaine validée : ${K} km sur ${T}, sortie longue comprise. Continue comme ça !` : `${K} km sur ${T}, c'est bien. Par contre, la sortie longue a manqué : c'est elle qui compte le plus.`,
+    trop: `${K} km au lieu de ${T}. Doucement : les kilomètres en trop ne rapportent rien, ils fatiguent.`,
+    moyen: `${K} km sur ${T}. Pas mal, mais cette semaine on ne lâche rien !` + (longOk ? "" : " Et on n'oublie pas la sortie longue."),
+    bas: `${K} km sur ${T}. Ça a coincé ? On reprend tranquillement, sans chercher à rattraper.`
+  }[lvl];
+  return { w, km, tgt, n: rs.length, runs: w.runs || 0, longDone, longPlan, longOk, lvl, say };
+}
+function renderReview(p) {
+  const el = $("planReview"); if (!el) return;
+  const R = weekReview(p); if (!R) { el.innerHTML = ""; return; }
+  const pct = R.tgt ? Math.min(100, R.km / R.tgt * 100) : 0;
+  const hT = h => { const m = Math.round(h * 60); return m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : ""); };
+  el.innerHTML = `<section class="card review review-${R.lvl}"><div class="rv-head"><img src="img/gary.png" alt="" class="rv-gary"><div><div class="sub">Bilan de la semaine dernière · ${esc(R.w.label)}</div><p class="rv-say"></p></div></div>
+  <div class="rv-bar" role="img" aria-label="${Math.round(R.km)} km faits sur ${Math.round(R.tgt)}"><i style="width:${pct}%"></i></div>
+  <div class="rv-stats"><span><b>${fr1(R.km)}</b> / ${R.tgt} km</span><span><b>${R.n}</b>${R.runs ? " / " + R.runs : ""} sorties</span>${R.longPlan ? `<span class="${R.longOk ? "ok" : "ko"}">${icon(R.longOk ? "flag" : "alert")}Sortie longue ${R.longDone ? hT(R.longDone) : "non faite"} / ${hT(R.longPlan)}</span>` : ""}</div></section>`;
+  el.querySelector(".rv-say").textContent = R.say;
+}
+function reviewCheer() {
+  const p = curPlan(), R = weekReview(p); if (!R) return;
+  if (UI.reviewSeen === R.w.start) return;
+  UI.reviewSeen = R.w.start; saveUI();
+  setTimeout(() => garyCheer(R.say, 5200), calm() ? 300 : 2100);
+}
+
+/* ---------- Gary fête les nouveaux records ---------- */
+function noteRecords(list) {
+  if (isGuest() || !ACTS.at) return;
+  const first = !ACTS.recSeen; ACTS.recSeen = ACTS.recSeen || {};
+  const lim = today() - 21 * 864e5, msgs = [];
+  list.forEach(([l, d, key, x]) => {
+    if (!x) return; const prev = ACTS.recSeen[key];
+    if (prev == null || x.t < prev - 1) {
+      // On ne fête que les vrais chronos : meilleur effort Strava ou sortie de la bonne distance, pas une estimation
+      if (!first && prev != null && pd(x.a.date) >= lim && (x.exact || Math.abs(x.a.km - d) / d < 0.02)) msgs.push(`Nouveau record sur ${l} : ${hms(x.t)} ! Là, je suis fier de toi.`);
+      ACTS.recSeen[key] = x.t;
+    }
+  });
+  save(K.acts, ACTS);
+  if (msgs.length) setTimeout(() => garyCheer(msgs[0], 5200), calm() ? 300 : 2100);
+}
+
 /* ---------- Gary, le coach : écran d'ouverture et encouragements ---------- */
 const GARY = {
   race: ["Course ajoutée. Maintenant, on s'entraîne !", "Inscrit ? Alors plus d'excuses !", "Une de plus au calendrier. Allez, en piste !"],
@@ -1017,13 +1075,19 @@ const GARY = {
 };
 const garyHtml = () => `<div class="gw" aria-hidden="true"><img class="gb" src="img/gary.png" alt=""><img class="gx" src="img/gary-blast.png" alt=""></div>`;
 const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-function garyCheer(kind) {
-  const list = GARY[kind] || [kind], msg = list[Math.floor(Math.random() * list.length)];
-  document.querySelectorAll(".gary-cheer").forEach(x => x.remove());
-  const el = document.createElement("div"); el.className = "gary-cheer"; el.setAttribute("role", "status");
-  el.innerHTML = `<div class="say"></div>${garyHtml()}`; el.querySelector(".say").textContent = msg;
-  document.body.appendChild(el); buzz();
-  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 320); }, 2800);
+let garyBusy = 0;
+function garyCheer(kind, ms) {
+  const list = GARY[kind] || [kind], msg = list[Math.floor(Math.random() * list.length)], dur = ms || 2800;
+  // Une bulle à la fois : la suivante attend que la précédente soit partie
+  const wait = Math.max(0, garyBusy - Date.now()); garyBusy = Date.now() + wait + dur + 450;
+  setTimeout(() => {
+    document.querySelectorAll(".gary-cheer").forEach(x => x.remove());
+    const el = document.createElement("div"); el.className = "gary-cheer"; el.setAttribute("role", "status");
+    el.innerHTML = `<div class="say"></div>${garyHtml()}`; el.querySelector(".say").textContent = msg;
+    el.addEventListener("click", () => el.remove());
+    document.body.appendChild(el); buzz();
+    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 320); }, dur);
+  }, wait);
 }
 function garySplash() {
   if (calm()) return;
@@ -1035,5 +1099,6 @@ function garySplash() {
 }
 garySplash();
 boot();
+reviewCheer();
 })();
 
