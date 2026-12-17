@@ -403,7 +403,7 @@ function applyGuideTarget() {
     t.scrollIntoView({ block: "center", behavior: "smooth" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); }, 120);
 }
 document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-goto-refs]")) return; e.stopPropagation(); location.hash = "#outils"; setTimeout(() => { const r = $("predRefs"); if (!r) return; const d = r.closest("details"); if (d) d.open = true; r.scrollIntoView({ block: "center", behavior: "smooth" }); const i = r.querySelector("input"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 500); }, 150); }, true);
-// Toucher une séance du plan : une bulle translucide explique ce que c'est pendant 3 secondes
+// Toucher une séance du plan : une bulle translucide explique ce que c'est pendant 5 secondes
 const GL_EXTRA = { corps: ["Renfo", "20 à 30 min de gainage et de renforcement des jambes (squats, fentes, mollets, fessiers). À la maison au poids du corps, ou en salle avec des machines. Les exercices sont dans le Guide, rubrique Douleurs et renfo."] };
 function glossText(gid, term) {
   if (GL_EXTRA[gid] && !term) return GL_EXTRA[gid];
@@ -420,7 +420,7 @@ function showGloss(el) {
   let y = r.top - h - 10; if (y < 12) { y = r.bottom + 10; b.classList.add("below"); }
   b.style.left = x + "px"; b.style.top = y + "px"; b.style.setProperty("--ax", Math.max(16, Math.min(W - 16, r.left + r.width / 2 - x)) + "px");
   void b.offsetWidth; b.classList.add("on"); buzz(); showGloss.at = Date.now(); showGloss.y = scrollY;
-  clearTimeout(showGloss.t); showGloss.t = setTimeout(() => b.classList.remove("on"), 3000);
+  clearTimeout(showGloss.t); showGloss.t = setTimeout(() => b.classList.remove("on"), 5000);
 }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a.gl"); if (!a) return; e.preventDefault(); e.stopPropagation(); showGloss(a); }, true);
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("a.gl")) { e.preventDefault(); showGloss(e.target); } });
