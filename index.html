@@ -754,6 +754,14 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 .inv-box{display:flex;gap:8px;margin-top:10px}.inv-box input{flex:1;min-width:0}.inv-box .btn{flex:none}
 #instBox .mk-row{max-width:440px}#instBox{margin-top:4px}
 .mk-ph:has(> .mk-shot){background:none;padding:0;box-shadow:none;border-radius:0;aspect-ratio:auto}.mk-shot{display:block;width:100%;height:auto}
+.fr-box{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.fr-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.fr-head b{font-size:15px}.fr-head span{color:var(--muted);font-size:13px;white-space:nowrap}
+.fr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.fr-row:last-of-type{border-bottom:0}.fr-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr-meta{grid-column:1;color:var(--muted);font-size:13px}.fr-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.fr-tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--muted)}.fr-tag.on{background:color-mix(in srgb,#2EA043 16%,var(--surface));color:#1F7A33}
+.fr-rm{grid-column:2;grid-row:1/span 2;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;color:#C2410C;cursor:pointer}.fr-rm.sure{background:#C2410C;color:#fff;border-color:#C2410C}
+.fr-empty{color:var(--muted);font-size:14px;padding:6px 0}.fr-revoke{margin-top:10px;background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
 <script>
 /* Mode essai (?essai) : un bac à sable. Toutes les données vont dans des clés à part, rien ne touche aux vraies,
@@ -889,6 +897,7 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
       <div class="sub">Crée un lien pour un ami : il pourra brancher son Strava ou sa montre Coros dans son propre Gary. Il ne verra jamais tes courses, tes plans ni tes sorties.</div>
       <div class="actions"><button class="btn primary" type="button" id="corosInvite">Créer un lien d'invitation</button></div>
       <div id="corosInviteOut" class="invite-out" hidden></div>
+      <div id="friendsBox" class="fr-box"></div>
     </section>
     <section class="card form" id="srvCard">
       <h3><i data-ic="server"></i>Serveur personnel</h3>
@@ -957,6 +966,6 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 <script src="body.js?v=96"></script>
 <script src="anim.js?v=94"></script>
 <script src="importer.js?v=94"></script>
-<script src="app.js?v=117"></script>
+<script src="app.js?v=118"></script>
 </body>
 </html>

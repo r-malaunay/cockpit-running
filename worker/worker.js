@@ -56,6 +56,19 @@ export default {
         return json({ code, friends: ids.length }, 200, cors);
       }
 
+      // Gestion des amis : liste, retrait d'un ami, annulation des liens d'invitation encore valables
+      if (url.pathname === "/friends" && req.method === "GET") return json(await friendsList(env), 200, cors);
+      if (url.pathname === "/friends/remove" && req.method === "POST") {
+        const b = await req.json().catch(() => ({})), id = String(b.id || "").replace(/[^a-f0-9]/g, "");
+        if (!id) return json({ error: "id" }, 400, cors);
+        await friendRemove(env, id);
+        return json(await friendsList(env), 200, cors);
+      }
+      if (url.pathname === "/invites/revoke" && req.method === "POST") {
+        const l = await env.STORE.list({ prefix: "invite:" });
+        await Promise.all(l.keys.map(k => env.STORE.delete(k.name)));
+        return json({ ok: true, revoked: l.keys.length }, 200, cors);
+      }
       if (url.pathname === "/data" && req.method === "GET") {
         const data = await env.STORE.get("data", "json");
         return json(data || { empty: true }, 200, cors);
@@ -820,7 +833,32 @@ async function friendAuth(req, env) {
   const h = req.headers.get("Authorization") || "", key = h.replace(/^Friend\s+/i, "");
   if (!/^[a-f0-9]{48}$/.test(key)) return null;
   const id = (await sha(key)).slice(0, 24);
-  return (await env.STORE.get("friend:" + id)) ? { id } : null;
+  const f = await env.STORE.get("friend:" + id, "json"); if (!f) return null;
+  // Dernière visite, notée au plus une fois toutes les 6 heures pour économiser les écritures
+  if (!f.seen || Date.now() - f.seen > 6 * 3600e3) { f.seen = Date.now(); await env.STORE.put("friend:" + id, JSON.stringify(f)); }
+  return { id };
+}
+async function friendsList(env) {
+  const ids = (await env.STORE.get("friends", "json")) || [];
+  const out = await Promise.all(ids.map(async id => {
+    const P = "u:" + id + ":";
+    const [f, st, co] = await Promise.all([env.STORE.get("friend:" + id, "json"), env.STORE.get(P + "strava", "json"), env.STORE.get(P + "coros")]);
+    const a = st && st.athlete;
+    return { id, at: f ? f.at : 0, seen: f ? f.seen || 0 : 0, name: a ? [a.firstname, a.lastname].filter(Boolean).join(" ") : "", strava: !!st, coros: !!co };
+  }));
+  const inv = await env.STORE.list({ prefix: "invite:" });
+  return { friends: out, max: 30, invites: inv.keys.length };
+}
+async function friendRemove(env, id) {
+  const P = "u:" + id + ":";
+  // Révoque l'accès Strava chez Strava, puis efface tout ce qui appartient à l'ami
+  try { const tok = await freshToken(env, P); if (tok) await fetch(STRAVA + "/oauth/deauthorize", { method: "POST", headers: { Authorization: "Bearer " + tok } }); } catch (e) {}
+  await wipeStrava(env, P);
+  let cursor;
+  do { const l = await env.STORE.list({ prefix: P, cursor }); await Promise.all(l.keys.map(k => env.STORE.delete(k.name))); cursor = l.list_complete ? null : l.cursor; } while (cursor);
+  await env.STORE.delete("friend:" + id);
+  const ids = ((await env.STORE.get("friends", "json")) || []).filter(x => x !== id);
+  await env.STORE.put("friends", JSON.stringify(ids));
 }
 async function friendRoute(url, req, env, cors, P, ctx) {
   const p = url.pathname.slice(2);

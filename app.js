@@ -88,6 +88,7 @@ let FR = load("cr.friend", {});
 async function fapi(path, opts) {
   const r = await fetch(FR.srv.replace(/\/$/, "") + "/f" + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: "Friend " + FR.key, "Content-Type": "application/json" }, (opts && opts.headers) || {}) }));
   const body = await r.json().catch(() => ({}));
+  if (r.status === 401 && FR.key) { FR = {}; save("cr.friend", FR); toast("Ton accès au serveur a été retiré. Tes courses et tes plans restent sur cet appareil."); setTimeout(() => { render(); renderSettings(); }, 50); }
   if (!r.ok) { const e = new Error(body.error || ("HTTP " + r.status)); e.status = r.status; throw e; }
   return { status: r.status, body };
 }
@@ -1168,7 +1169,7 @@ const K_ACTS = () => K.acts;
 /* ---------- Réglages ---------- */
 function markTheme() { let m = "auto"; try { m = localStorage.getItem("cr.theme") || "auto"; } catch (e) {} document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeSet === m)); }
 function markSex() { const s = UI.bodySex === "f" ? "f" : "h"; document.querySelectorAll("#sexSeg [data-bsex]").forEach(b => b.setAttribute("aria-pressed", b.dataset.bsex === s)); }
-function renderSettings() { applyGuest(); stravaStatus(); markTheme(); markSex(); renderInstall(); $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
+function renderSettings() { applyGuest(); stravaStatus(); markTheme(); markSex(); renderInstall(); renderFriends(); $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
 $("sSave").onclick = async () => {
   SET = { url: $("sUrl").value.trim().replace(/\/$/, ""), token: $("sToken").value.trim() }; save(K.set, SET);
   if (!hasServer()) { $("sMsg").textContent = "Enregistré. Pas de serveur : tout reste sur cet appareil."; setSync("", "Local"); return; }
@@ -1258,7 +1259,7 @@ function route() {
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("addRace").hidden = cur !== "courses";
   // Le Guide s'ouvre toujours avec toutes les sections repliées
-  if (cur === "guide") document.querySelectorAll("#guide > details.g").forEach(g => g.open = false); if (cur === "guide") applyGuideTarget();
+  if (cur === "guide") document.querySelectorAll("#guide > details.g").forEach(g => g.open = false); if (cur === "reglages") renderFriends(); if (cur === "guide") applyGuideTarget();
   window.scrollTo(0, 0);
   if (route.prev !== cur) { if (route.prev) buzz(); route.at = Date.now(); const v = $("v-" + cur); v.classList.remove("view-in"); void v.offsetWidth; v.classList.add("view-in"); requestAnimationFrame(() => enterMotion(v)); }
   route.prev = cur;
@@ -1382,6 +1383,31 @@ $("corosConnect").onclick = async () => {
   catch (e) { toast(e.status === 404 ? "Recolle d'abord le nouveau code du Worker dans Cloudflare." : "Serveur injoignable."); }
 };
 $("corosSync").onclick = () => syncCoros(true);
+// Personnes invitées : liste, retrait, annulation des liens (réservé au propriétaire)
+const dFR = t => t ? new Date(t).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "";
+async function renderFriends() {
+  const box = $("friendsBox"); if (!box) return;
+  if (!hasServer()) { box.innerHTML = ""; return; }
+  let r; try { r = (await api("/friends")).body; } catch (e) { box.innerHTML = e.status === 404 ? `<div class="fr-empty">Recolle le nouveau code du Worker dans Cloudflare pour gérer tes invités.</div>` : ""; return; }
+  const F = (r.friends || []).sort((x, y) => (y.at || 0) - (x.at || 0));
+  box.innerHTML = `<div class="fr-head"><b>Personnes qui ont accès</b><span>${F.length} sur ${r.max || 30}</span></div>` +
+    (F.length ? F.map((f, i) => `<div class="fr-row"><div class="fr-name">${esc(f.name || "Ami " + (F.length - i))}</div><button type="button" class="fr-rm" data-frrm="${esc(f.id)}">Retirer</button><div class="fr-meta">Depuis le ${dFR(f.at)}${f.seen ? " · vu le " + dFR(f.seen) : ""}<div class="fr-tags"><span class="fr-tag${f.strava ? " on" : ""}">Strava${f.strava ? "" : " non branché"}</span><span class="fr-tag${f.coros ? " on" : ""}">Coros${f.coros ? "" : " non branché"}</span></div></div></div>`).join("") : `<div class="fr-empty">Personne pour l'instant.</div>`) +
+    (r.invites ? `<button type="button" class="fr-revoke" id="frRevoke">Annuler ${r.invites > 1 ? "les " + r.invites + " liens d'invitation encore valables" : "le lien d'invitation encore valable"}</button>` : "");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("[data-frrm]");
+  if (b) {
+    if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "Confirmer"; setTimeout(() => { if (b.isConnected) { b.classList.remove("sure"); b.textContent = "Retirer"; } }, 4000); return; }
+    b.disabled = true; b.textContent = "…";
+    try { await api("/friends/remove", { method: "POST", body: JSON.stringify({ id: b.dataset.frrm }) }); toast("Accès retiré : son Strava est déconnecté et ses données effacées de ton serveur."); } catch (x) { toast("Serveur injoignable."); }
+    renderFriends(); return;
+  }
+  if (e.target.id === "frRevoke") {
+    const t = e.target; if (!t.dataset.sure) { t.dataset.sure = "1"; t.textContent = "Confirmer : plus personne ne pourra rejoindre avec ces liens"; return; }
+    try { await api("/invites/revoke", { method: "POST" }); toast("Liens d'invitation annulés. Les personnes déjà inscrites gardent leur accès."); $("corosInviteOut").hidden = true; } catch (x) { toast("Serveur injoignable."); }
+    renderFriends();
+  }
+});
 $("corosInvite").onclick = async () => {
   const box = $("corosInviteOut");
   try {
@@ -1389,7 +1415,7 @@ $("corosInvite").onclick = async () => {
     const link = (location.origin + location.pathname).replace(/index\.html$/, "") + "?invite=" + r.body.code + "&srv=" + encodeURIComponent(SET.url.replace(/\/$/, ""));
     box.hidden = false;
     box.innerHTML = `<p class="sub">Envoie ce lien à ton ami. S'il n'a pas encore Gary, il l'ouvre et c'est tout. S'il a déjà Gary, il le colle dans Réglages, carte Strava. Il pourra ensuite brancher son Strava ou sa montre Coros. Valable 30 jours, ${30 - r.body.friends} place${30 - r.body.friends > 1 ? "s" : ""} restante${30 - r.body.friends > 1 ? "s" : ""}.</p><input type="text" readonly id="corosInviteLink" aria-label="Lien d'invitation"><div class="actions"><button type="button" class="btn ghost" id="corosInviteCopy">Copier</button>${navigator.share ? '<button type="button" class="btn primary" id="corosInviteShare">Envoyer</button>' : ""}</div>`;
-    $("corosInviteLink").value = link;
+    $("corosInviteLink").value = link; renderFriends();
     $("corosInviteCopy").onclick = async () => { try { await navigator.clipboard.writeText(link); toast("Lien copié."); } catch (e) { $("corosInviteLink").select(); toast("Sélectionne le lien et copie le."); } };
     if ($("corosInviteShare")) $("corosInviteShare").onclick = () => navigator.share({ title: "Gary", text: "Viens t'entraîner avec Gary, ton coach de course à pied. Si tu as déjà Gary, colle ce lien dans Réglages, carte Strava :", url: link }).catch(() => {});
   } catch (e) { toast(e.status === 404 ? "Recolle d'abord le nouveau code du Worker dans Cloudflare." : "Serveur injoignable."); }
