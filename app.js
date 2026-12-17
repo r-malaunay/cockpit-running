@@ -1176,6 +1176,7 @@ $("stravaConnect").onclick = async () => {
   location.href = SET.url + "/strava/connect?key=" + encodeURIComponent(SET.token);
 };
 $("stravaSync").onclick = () => syncStrava(true);
+$("srvOpen").onclick = () => { UI.showSrv = true; saveUI(); applyGuest(); $("srvCard").scrollIntoView({ block: "center", behavior: "smooth" }); };
 $("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify({ data: DATA, acts: ACTS, imports: IMP, coros: COR }, null, 1)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "cockpit-running-" + iso(today()) + ".json"; document.body.appendChild(a); a.click(); a.remove();
@@ -1280,6 +1281,8 @@ function applyGuest() {
   if (g && IMP.length) { $("stravaNote").innerHTML = `<div class="note">${IMP.length} sortie${IMP.length > 1 ? "s importées" : " importée"} depuis des fichiers. Pour en ajouter : Réglages, Importer des sorties.</div>`; }
   else if (g) { $("stravaNote").innerHTML = `<section class="card guest-card"><div class="gc-ic">${icon("lock")}</div><h3>Strava : ${GUEST_MSG.toLowerCase()}</h3><p class="sub">Kilomètres par semaine, Mur des records, dernières sorties et usure des chaussures arriveront plus tard. En attendant, le calendrier, les plans, les outils et le guide marchent sans compte.</p></section>`; }
   if (g) $("stravaState").textContent = GUEST_MSG + ".";
+  // Carte serveur : réservée au propriétaire. Les invités et les amis ne la voient pas, sauf s'ils l'ouvrent eux mêmes.
+  { const show = hasServer() || UI.showSrv; $("srvCard").hidden = !show; $("srvOpen").hidden = show; }
   if (isGuest()) { $("srvNote").textContent = "Réservé au propriétaire de l'appli, tu n'as rien à remplir ici. Tes courses et tes plans restent sur cet appareil : pense à « Exporter mes données » de temps en temps pour ne rien perdre."; }
 }
 function render() { applyGuest(); renderGoals(); renderRaces(); renderPlan(); renderTraining(); renderPredict(); renderPaceCalc(); renderGen(); applyGuest(); setTimeout(refreshWx, 300); }

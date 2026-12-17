@@ -747,6 +747,7 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 #glPop.on{opacity:1;transform:none;pointer-events:auto}#glPop b{font-size:15px}#glPop span{color:rgba(255,255,255,.85)}
 #glPop i{position:absolute;left:var(--ax,50%);bottom:-6px;width:12px;height:12px;margin-left:-6px;background:inherit;transform:rotate(45deg);border-radius:2px}#glPop.below i{bottom:auto;top:-6px}
 @media (prefers-reduced-motion:reduce){#glPop{transition:none}}
+.srv-open{display:block;margin:6px auto 18px;padding:8px 12px;background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 </style>
 <script>
 /* Mode essai (?essai) : un bac à sable. Toutes les données vont dans des clés à part, rien ne touche aux vraies,
@@ -877,7 +878,7 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
   <main class="view" id="v-guide" hidden><div id="guide" style="display:grid;gap:12px"></div></main>
 
   <main class="view" id="v-reglages" hidden>
-    <section class="card form">
+    <section class="card form" id="srvCard">
       <h3><i data-ic="server"></i>Serveur personnel</h3>
       <div class="note" id="srvNote">L'appli marche sans serveur, tout est gardé sur cet appareil. Le serveur sert à synchroniser téléphone et ordi, et à lire Strava. Voir le guide d'installation.</div>
       <label>Adresse du serveur<input type="url" id="sUrl" placeholder="https://cockpit-running.ton-compte.workers.dev"></label>
@@ -915,6 +916,7 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
       <h3><i data-ic="save"></i>Sauvegarde</h3>
       <div class="actions"><button class="btn ghost" type="button" id="exportBtn">Exporter mes données</button><label class="btn ghost" style="display:inline-block;cursor:pointer">Importer un fichier<input type="file" id="importFile" accept="application/json" hidden></label><button class="btn ghost" type="button" id="restoreBtn" hidden>Restaurer la sauvegarde</button><button class="btn danger" type="button" id="resetBtn">Réinitialiser l'appli</button></div>
     </section>
+      <button class="srv-open" type="button" id="srvOpen" hidden>Je gère mon propre serveur Gary</button>
   </main>
 </div>
 
@@ -935,6 +937,6 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 <script src="body.js?v=95"></script>
 <script src="anim.js?v=94"></script>
 <script src="importer.js?v=94"></script>
-<script src="app.js?v=104"></script>
+<script src="app.js?v=105"></script>
 </body>
 </html>
