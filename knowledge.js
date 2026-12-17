@@ -66,36 +66,6 @@ window.KNOWLEDGE = {
     }
   ],
 
-  // Chaussures : profil par défaut, présélection argumentée et sites qui conseillent une paire
-  shoes: {
-    profile: {
-      gabarit: "",
-      pointure: "",
-      foulee: "",
-      usage: "",
-      envies: "",
-      ressenti: "",
-      eviter: ""
-    },
-    // Présélection revue en décembre 2026 : tests labo RTINGS et RunRepeat + études 
-    picks: [
-      { name: "Saucony Hurricane 26", tag: "Stabilité, amorti max", why: "", watch: "" },
-      { name: "Brooks Glycerin GTS 23", tag: "Stabilité, choix sûr", why: "", watch: "" },
-      { name: "HOKA Arahi 9", tag: "Stabilité légère", why: "", watch: "" },
-      { name: "Mizuno Wave Horizon 9", tag: "Soutien maximal", why: "", watch: "" },
-      { name: "ASICS Gel-Nimbus 28", tag: "Neutre, base stable", why: "", watch: "" },
-      { name: "Brooks Adrenaline GTS 25", tag: "Stabilité, quotidien", why: "", watch: "" }
-    ],
-    finders: [
-      { name: "Brooks ShoeFinder", url: "https://www.brooksrunning.com/ShoeFinder", note: "Questionnaire de la marque (foulée, usage, sensations)." },
-      { name: "21RUN conseil en ligne", url: "https://21run.com/fr/online-shoe-advisor", note: "Toutes marques, en français." },
-      { name: "i-run : trouver votre chaussure", url: "https://www.i-run.fr/trouver_votre_chaussure.html", note: "Filtres par usage, poids et foulée, livraison en France." },
-      { name: "Rundida : coureurs lourds", url: "https://rundida.com/tools/shoe-match/heavy-runners/", note: "Modèles classés par poids maximal annoncé par les marques." },
-      { name: "RunRepeat : stabilité", url: "https://runrepeat.com/fr/catalog/stability-running-shoes", note: "Tests en laboratoire : poids, fermeté de la mousse, largeur." },
-      { name: "RTINGS : coureurs lourds", url: "https://www.rtings.com/running-shoes/reviews/best/heavy-runners", note: "Amorti mesuré sous les plus fortes charges, poids, drop, tailles larges." }
-    ]
-  },
-
   // Modèles de séances pour le générateur, par type d'objectif et par phase.
   // Variante « juste finir » : une seule séance de qualité douce, sorties longues en endurance, marche permise.
   finisher: {

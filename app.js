@@ -350,8 +350,6 @@ $("sheet").addEventListener("submit", e => {
   } else if (sheet.kind === "reset") {
     if ($("f-confirm").value.trim().toUpperCase() !== "EFFACER") { $("sheetMsg").textContent = "Tape EFFACER pour confirmer."; return; }
     if (doReset()) closeSheet(); return;
-  } else if (sheet.kind === "shoes") {
-    DATA.shoeProfile = Object.fromEntries(SHOE_F.map(([k]) => [k, $("f-shoe-" + k).value.trim()]));
   } else if (sheet.kind === "plan") {
     const p = DATA.plans.find(x => x.id === sheet.id);
     p.name = $("f-pname").value.trim() || p.name;
@@ -365,7 +363,8 @@ $("sheet").addEventListener("submit", e => {
     const p = DATA.plans.find(x => x.id === sheet.plan); const w = p.weeks.find(x => x.id === sheet.id);
     w.phase = $("f-phase").value; w.km = +$("f-km").value || 0; w.weekend = $("f-weekend").value.trim(); w.week = $("f-week").value.trim(); w.bike = $("f-bike").value.trim();
   }
-  persist(true); closeSheet(); render(); toast("Enregistré.");
+  const newRace = sheet.kind === "race" && !sheet.id;
+  persist(true); closeSheet(); render(); newRace ? garyCheer("race") : toast("Enregistré.");
 });
 $("delBtn").onclick = () => {
   const b = $("delBtn"); if (!b.dataset.c) { b.dataset.c = "1"; b.textContent = "Confirmer la suppression"; return; }
@@ -778,7 +777,7 @@ $("gSave").onclick = () => {
   const g = genWeeks(); if (!g || g.err) { toast(g ? g.err : "Choisis une course."); return; }
   let id = "plan-" + g.race.id; while ((DATA.plans || []).some(p => p.id === id)) id += "x";
   DATA.plans = (DATA.plans || []).concat([{ id, name: "Plan " + g.race.name, race: g.race.id, type: g.type, goal: g.goal, params: readGen(), weeks: g.weeks }]);
-  UI.plan = id; UI.openWeek = undefined; saveUI(); persist(true); location.hash = "#plan"; render(); toast("Plan créé. Tu peux modifier chaque semaine.");
+  UI.plan = id; UI.openWeek = undefined; saveUI(); persist(true); location.hash = "#plan"; render(); garyCheer("plan");
 };
 ["pcDist", "pcTime"].forEach(id => $(id).addEventListener("input", renderPaceCalc));
 // Curseur de distances toutes prêtes ; la saisie manuelle reste possible dans le champ
@@ -837,30 +836,6 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".spot")) { e.preventDefault(); e.target.closest(".spot").dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
 
-/* Chaussures : profil, présélection et sites de conseil, avec vérification des dernières versions en ligne */
-const SHOE_F = [["gabarit", "Gabarit"], ["pointure", "Pointures"], ["foulee", "Foulée"], ["usage", "Usage"], ["envies", "Ce que tu cherches"], ["ressenti", "Ton ressenti sur tes paires"], ["eviter", "À éviter"]];
-function openShoes() {
-  const K = KNOWLEDGE.shoes, pr = Object.assign({}, K.profile, DATA.shoeProfile || {}), scan = (ACTS.shoeScan || {});
-  sheet = { kind: "shoes" };
-  $("sheetTitle").innerHTML = icon("shoe") + "Ta prochaine paire";
-  const q = n => encodeURIComponent(n);
-  $("sheetBody").innerHTML = `<div class="sub">Présélection faite à partir de ton profil, de ton ressenti, des tests labo RTINGS et RunRepeat (nov. 2026) et des études résumées dans Guide, Chaussures. Le bouton Rafraîchir va chercher en ligne la dernière version et un test de chaque modèle.</div>
-  <button type="button" class="btn primary" id="shoeScan">${icon("refresh")}Rafraîchir depuis Internet</button>${scan.at ? `<div class="sub">Dernière vérification : ${new Date(scan.at).toLocaleDateString("fr-FR")}</div>` : ""}
-  ${K.picks.map((p, i) => { const r = (scan.res || {})[p.name]; return `<div class="shoe"><div class="shoe-h"><span class="pn">${i + 1}</span><div><b>${esc(p.name)}</b><span class="pill st-idee">${esc(p.tag)}</span></div></div><div class="sub">✅ ${esc(p.why)}</div><div class="sub">⚠️ ${esc(p.watch)}</div>${r ? `<a class="shoe-r" href="${esc(r.url)}" target="_blank" rel="noopener">🔎 ${esc(r.title)} <span>${esc(r.host)}</span></a>` : ""}<div class="chips"><a class="chip" target="_blank" rel="noopener" href="https://www.i-run.fr/recherche/?q=${q(p.name)}">i-run</a><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q(p.name + " runrepeat")}">Test RunRepeat</a><a class="chip" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q(p.name + " test avis")}">Avis</a></div></div>`; }).join("")}
-  <details class="g"><summary>${icon("compass")}Sites qui te conseillent une paire</summary><div style="padding:0 12px 12px">${K.finders.map(f => `<div class="fame-it"><a href="${esc(f.url)}" target="_blank" rel="noopener"><b>${esc(f.name)}</b></a><span>${esc(f.note)}</span></div>`).join("")}<div class="sub" style="margin-top:8px">Réponses à donner : ${esc(pr.gabarit)}, ${esc(pr.foulee.toLowerCase())}, ${esc(pr.usage.toLowerCase())}.</div></div></details>
-  <details class="g"><summary>${icon("user")}Ton profil et ton ressenti</summary><div style="padding:0 12px 12px;display:grid;gap:10px">${SHOE_F.map(([k, l]) => `<label>${l}<textarea id="f-shoe-${k}" rows="2">${esc(pr[k] || "")}</textarea></label>`).join("")}<div class="sub">Note tes nouveaux ressentis ici après chaque paire. Pour revoir la présélection avec eux, demande moi dans Claude.</div></div></details>`;
-  showSheet(false);
-}
-async function scanShoes() {
-  if (!hasServer()) { toast("La recherche passe par ton serveur : configure le dans Réglages."); return; }
-  const K = KNOWLEDGE.shoes, res = {}; $("sheetMsg").textContent = "Recherche en cours…";
-  for (const p of K.picks) {
-    try { const r = await api("/search?q=" + encodeURIComponent(p.name + " test chaussure running")); const hit = ((r.body && r.body.results) || [])[0]; if (hit) res[p.name] = hit; }
-    catch (e) { if (e.status === 404) { $("sheetMsg").textContent = "Ton serveur n'a pas encore la recherche : recolle le nouveau code dans Cloudflare."; return; } }
-  }
-  ACTS.shoeScan = { at: Date.now(), res }; save(K_ACTS(), ACTS); openShoes();
-  $("sheetMsg").textContent = Object.keys(res).length ? "Résultats à jour : vérifie la version et la pointure sur chaque lien." : "Le moteur de recherche ne répond pas pour le moment.";
-}
 const K_ACTS = () => K.acts;
 
 /* ---------- Réglages ---------- */
@@ -927,8 +902,6 @@ markBackup();
 /* ---------- Clics ---------- */
 document.addEventListener("click", e => {
   const fy = e.target.closest("[data-fyear]"); if (fy) { UI.fameYear = fy.dataset.fyear; saveUI(); renderFame(); return; }
-  if (e.target.id === "shoeBtn") { openShoes(); return; }
-  if (e.target.id === "shoeScan") { scanShoes(); return; }
   if (e.target.id === "fameBuild") { buildFame(); return; }
   if (e.target.id === "icsBtn") { downloadIcs({ id: sheet && sheet.id, name: $("f-name").value.trim() || "Course", regOpen: $("f-regOpen").value, reg: $("f-reg").value, link: $("f-link").value }); return; }
   const bp = e.target.closest("[data-bikepreset]");
@@ -1009,6 +982,30 @@ document.addEventListener("click", e => {
   v.has(k) ? v.delete(k) : v.add(k); inp.value = [...v].join(","); syncCross(b.dataset.for); buzz();
   inp.dispatchEvent(new Event("input"));
 });
+/* ---------- Gary, le coach : écran d'ouverture et encouragements ---------- */
+const GARY = {
+  race: ["Course ajoutée. Maintenant, on s'entraîne !", "Inscrit ? Alors plus d'excuses !", "Une de plus au calendrier. Allez, en piste !"],
+  plan: ["Plan créé. Pas de dispense !", "C'est parti, et on ne triche pas !", "Plan prêt. Lundi, au boulot !"]
+};
+const garyHtml = () => `<div class="gw" aria-hidden="true"><img class="gb" src="img/gary.png" alt=""><img class="gx" src="img/gary-blast.png" alt=""></div>`;
+const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function garyCheer(kind) {
+  const list = GARY[kind] || [kind], msg = list[Math.floor(Math.random() * list.length)];
+  document.querySelectorAll(".gary-cheer").forEach(x => x.remove());
+  const el = document.createElement("div"); el.className = "gary-cheer"; el.setAttribute("role", "status");
+  el.innerHTML = `<div class="say"></div>${garyHtml()}`; el.querySelector(".say").textContent = msg;
+  document.body.appendChild(el); buzz();
+  setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 320); }, 2800);
+}
+function garySplash() {
+  if (calm()) return;
+  try { if (sessionStorage.getItem("cr.splash")) return; sessionStorage.setItem("cr.splash", "1"); } catch (e) { /* pas grave */ }
+  const el = document.createElement("div"); el.className = "gary-splash"; el.setAttribute("aria-hidden", "true");
+  el.innerHTML = `<div class="gs-in">${garyHtml()}<div class="gs-name">Gary</div></div>`;
+  el.addEventListener("click", () => el.remove());
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1900);
+}
+garySplash();
 boot();
 })();
 

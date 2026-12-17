@@ -565,6 +565,25 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 }
 .info-b{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:6px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;position:relative;vertical-align:middle}.info-b::after{content:"";position:absolute;inset:-9px}.info-b .hi{width:19px;height:19px;margin:0}.info-b[aria-expanded="true"]{color:var(--accent-ink,var(--ink));background:var(--sunk)}.info-n{margin-top:12px}h3 .info-b .hi{color:inherit;opacity:1}
 .xtra{border:0;padding:0;margin:0;min-width:0}.xtra legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted);font-weight:500}.xtra .chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px}.xtra .chip .hi{color:inherit;opacity:1;margin-right:.4em}.xtra .chip[aria-pressed=true]::before{content:"✓";margin-right:.35em}
+.gary-splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:linear-gradient(135deg,#FFB81C,#F08C00);animation:gsOut .35s ease 1.35s forwards;cursor:pointer}
+.gs-in{display:grid;justify-items:center;gap:14px}
+.gw{position:relative;aspect-ratio:296/360}.gw img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.gary-splash .gw{width:min(44vw,210px);animation:gIn .6s cubic-bezier(.2,1.45,.4,1) both}
+.gw .gb{transform-origin:50% 90%;animation:puff .42s ease-in-out .5s 2}
+.gw .gx{transform-origin:72% 86%;animation:blast .42s ease-out .5s 2 both}
+.gs-name{font-weight:800;font-size:38px;letter-spacing:-.02em;color:#1C1C1E;animation:upIn .4s ease .35s both}
+.gary-cheer{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(98px + env(safe-area-inset-bottom,0px));z-index:150;display:flex;align-items:flex-end;gap:6px;pointer-events:none}
+.gary-cheer .gw{width:86px;flex:none;animation:gPop .55s cubic-bezier(.2,1.5,.4,1) both;filter:drop-shadow(0 6px 12px rgba(0,0,0,.2))}
+.gary-cheer .say{max-width:min(230px,60vw);background:var(--surface,#fff);color:var(--ink);border-radius:18px 18px 4px 18px;padding:10px 14px;font-weight:700;font-size:15px;line-height:1.3;box-shadow:0 8px 24px rgba(0,0,0,.16);margin-bottom:40px;animation:upIn .3s ease .25s both}
+.gary-cheer.out{animation:gsOut .3s ease forwards}
+@media (min-width:900px){.gary-cheer{bottom:28px;right:28px}}
+@keyframes gIn{0%{opacity:0;transform:translateY(50px) scale(.55) rotate(-10deg)}100%{opacity:1;transform:none}}
+@keyframes gPop{0%{opacity:0;transform:translateY(40px) scale(.6) rotate(8deg)}100%{opacity:1;transform:none}}
+@keyframes puff{0%,100%{transform:none}45%{transform:scale(1.05,.96) rotate(-3deg)}}
+@keyframes blast{0%{opacity:0;transform:translate(-8px,-6px) scale(.6)}35%{opacity:1}100%{opacity:0;transform:translate(10px,8px) scale(1.3)}}
+@keyframes upIn{0%{opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+@keyframes gsOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.gary-cheer .gw,.gary-cheer .say,.gw .gb,.gw .gx{animation:none}.gw .gx{opacity:1}}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -633,7 +652,7 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
     <section class="card fame"><div class="sec-h"><h3><i data-ic="trophy"></i>Mur des records</h3><div class="chips" id="fameYears"></div></div><div id="fame"></div></section>
     <div class="grid2">
       <section class="card"><div class="sec-h"><h3><i data-ic="pulse"></i>Dernières sorties</h3></div><div class="tablewrap" id="recent"></div><div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"></div></section>
-      <section class="card"><div class="sec-h"><h3><i data-ic="shoe"></i>Chaussures</h3><button class="btn ghost" type="button" id="shoeBtn"><i data-ic="refresh"></i>Ma prochaine paire</button></div><div class="sub" style="margin:-6px 0 10px">Repère d'usure à 1 000 km</div><div id="shoes"></div></section>
+      <section class="card"><div class="sec-h"><h3><i data-ic="shoe"></i>Chaussures</h3></div><div class="sub" style="margin:-6px 0 10px">Repère d'usure à 1 000 km</div><div id="shoes"></div></section>
     </div>
   </main>
 
@@ -709,9 +728,9 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=53"></script>
-<script src="body.js?v=53"></script>
-<script src="anim.js?v=53"></script>
-<script src="app.js?v=53"></script>
+<script src="knowledge.js?v=54"></script>
+<script src="body.js?v=54"></script>
+<script src="anim.js?v=54"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>
