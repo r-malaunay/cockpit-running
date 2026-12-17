@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RunHub, aperçu téléphone</title>
+<link rel="icon" href="icon.svg">
+<style>
+:root{--bg:#EDE9EC;--ink:#1d1b20;--muted:#6b6873;--chip:#fff;--on:#1d1b20;--onInk:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#121016;--ink:#f1eef5;--muted:#a7a2ae;--chip:#24212b;--on:#f1eef5;--onInk:#121016}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px}
+header b{margin-right:8px;font-size:15px}
+button{border:0;border-radius:999px;padding:8px 14px;background:var(--chip);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+button[aria-pressed=true]{background:var(--on);color:var(--onInk)}
+.sp{flex:1}
+.hint{color:var(--muted);font-size:12px;width:100%}
+#stage{flex:1;min-height:0;display:flex;gap:28px;align-items:center;justify-content:center;padding:8px 16px 20px;overflow:auto}
+.dev{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none}
+.dev span{color:var(--muted);font-size:12px}
+.frame{background:#111;border-radius:42px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25);transform-origin:top center}
+.frame iframe{display:block;border:0;border-radius:30px;background:#fff}
+</style>
+</head>
+<body>
+<header>
+  <b>📱 Aperçu RunHub</b>
+  <button data-d="poco" aria-pressed="true">Poco F8 · 412×915</button>
+  <button data-d="iphone">iPhone 16 · 393×852</button>
+  <button data-d="small">Petit Android · 360×800</button>
+  <button data-d="tab">Tablette · 820×1180</button>
+  <button id="both">Côte à côte</button>
+  <span class="sp"></span>
+  <button id="rot">↻ Paysage</button>
+  <button id="reload">Recharger</button>
+  <div class="hint">L'appli affichée utilise les données de ce navigateur. Le thème clair ou sombre se change dans l'appli, Réglages, Apparence.</div>
+</header>
+<div id="stage"></div>
+<script>
+{
+  const D = { poco: [412, 915, "Poco F8"], iphone: [393, 852, "iPhone 16"], small: [360, 800, "Petit Android"], tab: [820, 1180, "Tablette"] };
+  const app = "./#courses";
+  let cur = ["poco"], land = false;
+  const stage = document.getElementById("stage");
+  function draw() {
+    stage.innerHTML = "";
+    const availH = stage.clientHeight - 60, availW = (stage.clientWidth - 40) / cur.length - 28;
+    cur.forEach(k => {
+      let [w, h, n] = D[k]; if (land) [w, h] = [h, w];
+      const s = Math.min(1, availH / (h + 24), availW / (w + 24));
+      const d = document.createElement("div"); d.className = "dev";
+      const f = document.createElement("div"); f.className = "frame";
+      f.style.transform = `scale(${s})`; f.style.marginBottom = `${-(h + 24) * (1 - s)}px`; f.style.marginInline = `${-(w + 24) * (1 - s) / 2}px`;
+      const i = document.createElement("iframe"); i.src = app; i.width = w; i.height = h; i.title = n;
+      f.appendChild(i);
+      const lab = document.createElement("span"); lab.textContent = `${n} · ${w}×${h} · ${Math.round(s * 100)} %`;
+      d.append(lab, f); stage.appendChild(d);
+    });
+  }
+  document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => {
+    cur = [b.dataset.d];
+    document.querySelectorAll("[data-d]").forEach(x => x.setAttribute("aria-pressed", x === b));
+    document.getElementById("both").setAttribute("aria-pressed", false); draw();
+  });
+  document.getElementById("both").onclick = e => {
+    const on = e.currentTarget.getAttribute("aria-pressed") !== "true";
+    e.currentTarget.setAttribute("aria-pressed", on);
+    cur = on ? ["poco", "iphone", "small"] : ["poco"];
+    document.querySelectorAll("[data-d]").forEach(x => x.setAttribute("aria-pressed", !on && x.dataset.d === "poco")); draw();
+  };
+  document.getElementById("rot").onclick = e => { land = !land; e.currentTarget.setAttribute("aria-pressed", land); draw(); };
+  document.getElementById("reload").onclick = () => stage.querySelectorAll("iframe").forEach(i => i.contentWindow.location.reload());
+  addEventListener("resize", draw);
+  draw();
+}
+</script>
+</body>
+</html>
