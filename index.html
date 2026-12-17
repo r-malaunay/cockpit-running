@@ -442,7 +442,7 @@ input[type=text],input[type=date],input[type=url],input[type=number],input[type=
 @media (max-width:700px){.goals{padding-top:14px!important;padding-bottom:30px!important;margin-top:-12px!important;margin-bottom:-22px!important}.goals .goal{box-shadow:0 6px 16px rgba(120,80,60,.08),inset 0 1px 0 rgba(255,255,255,.7)!important}}
 @media (max-width:700px){.tabs{background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,250,246,.82))!important}}
 @media (max-width:700px) and (prefers-color-scheme:dark){.tabs{background:linear-gradient(160deg,rgba(40,37,46,.92),rgba(28,26,33,.88))!important}}
-.guest #v-entrainement>:not(#stravaNote){display:none!important}.guest #stravaSync,.guest #stravaConnect{display:none}
+.guest:not(.has-imp) #v-entrainement>:not(#stravaNote){display:none!important}.guest #stravaSync,.guest #stravaConnect{display:none}
 .guest-card{text-align:center;padding:36px 22px}.guest-card .gc-ic{font-size:34px;line-height:1;margin-bottom:10px}.guest-card h3{margin:0 0 8px}.guest-card p{max-width:46ch;margin:0 auto}
 label.btn{font-size:inherit;font-weight:600}
 .refs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.refs label{font-size:13px}.refs input{font-variant-numeric:tabular-nums}.refs-h{grid-column:1/-1;font-size:13px;color:var(--muted,#6b6b76)}@media (max-width:560px){.refs{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -590,6 +590,7 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 .rv-bar{height:10px;border-radius:999px;background:var(--sunk);overflow:hidden}.rv-bar i{display:block;height:100%;border-radius:inherit;background:var(--ok)}
 .review-moyen .rv-bar i{background:var(--accent)}.review-bas .rv-bar i{background:var(--bad,#E5484D)}.review-trop .rv-bar i{background:var(--wait,#F5A524)}
 .rv-stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}.rv-stats b{color:var(--ink)}.rv-stats .ko{color:var(--bad,#E5484D)}.rv-stats .ok{color:var(--ok)}.rv-stats .hi{color:inherit}
+.imp-btn{cursor:pointer;display:inline-flex;align-items:center}.imp-card .sub{margin-bottom:8px}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -710,6 +711,12 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
       <div class="actions strava-actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn ghost" type="button" id="stravaDisc" hidden>Déconnecter Strava</button><button class="strava-btn" type="button" id="stravaConnect" aria-label="Connect with Strava"><img class="on-light" src="img/strava/btn_strava_connect_with_orange.svg" alt="Connect with Strava" height="48"><img class="on-dark" src="img/strava/btn_strava_connect_with_white.svg" alt="Connect with Strava" height="48"></button></div>
       <div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"><a href="privacy.html">Confidentialité et données</a></div>
     </section>
+    <section class="card form imp-card">
+      <h3><i data-ic="save"></i>Importer des sorties</h3>
+      <div class="sub">Solution de secours si ta montre ne se connecte pas : exporte tes sorties en fichier (FIT, GPX, ou le .zip de « Exporter l'original » sur Garmin Connect) et ajoute les ici. Tout reste sur cet appareil.</div>
+      <div id="impState" class="sub">Aucune sortie importée.</div>
+      <div class="actions"><button class="btn ghost" type="button" id="impClear" hidden>Retirer les sorties importées</button><label class="btn ghost imp-btn">Choisir des fichiers<input type="file" id="impFile" accept=".fit,.gpx,.zip" multiple hidden></label></div>
+    </section>
     <section class="card form">
       <h3><i data-ic="theme"></i>Apparence</h3>
       <div class="seg" id="themeSeg"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light"><i data-ic="sun"></i>Clair</button><button type="button" data-theme-set="dark"><i data-ic="moon"></i>Sombre</button></div>
@@ -735,9 +742,10 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=56"></script>
-<script src="body.js?v=56"></script>
-<script src="anim.js?v=56"></script>
-<script src="app.js?v=56"></script>
+<script src="knowledge.js?v=57"></script>
+<script src="body.js?v=57"></script>
+<script src="anim.js?v=57"></script>
+<script src="importer.js?v=57"></script>
+<script src="app.js?v=57"></script>
 </body>
 </html>
