@@ -1,5 +1,5 @@
 // Garde l'appli disponible hors connexion. Change VERSION à chaque mise à jour des fichiers.
-const VERSION = "cr-v111";
+const VERSION = "cr-v112";
 const SHELL = ["./", "index.html", "app.js", "importer.js", "knowledge.js", "body.js", "anim.js", "seed.json", "manifest.webmanifest", "icon.svg", "img/gary.png", "img/topo-card.svg", "img/topo-card-dark.svg", "img/gary-blast.png", "img/coros-logo.png", "img/coros-logo-white.png", "img/coros-mark.png", "icon-96-v8.png", "icon-180-v8.png", "icon-192-v8.png", "icon-512-v8.png", "icon-maskable-512-v8.png", "img/strava/btn_strava_connect_with_orange.svg", "img/strava/btn_strava_connect_with_white.svg", "img/strava/api_logo_pwrdBy_strava_horiz_orange.svg", "img/strava/api_logo_pwrdBy_strava_horiz_white.svg"];
 
 self.addEventListener("install", e => {

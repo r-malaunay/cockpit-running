@@ -98,7 +98,7 @@ window.BODY = {
         { name: "Leg extension en amplitude réduite", fig: "legext", reps: "3 × 12", cue: "De 90° à 45° de flexion seulement." },
         { name: "Descente lente sur box", reps: "3 × 8 par jambe", cue: "Debout sur une box, descends le talon de l'autre jambe vers le sol en 3 s : prépare les descentes de trail." }
       ],
-      tip: "Pour les descentes de l'EcoTrail et de Millau, l'excentrique (descente lente) est le meilleur allié."
+      tip: "Pour les longues descentes de trail, l'excentrique (descente lente) est le meilleur allié."
     },
     ischios: { name: "Arrière de cuisse (ischios)", side: "back", sym: "Tiraillement derrière la cuisse en accélération, ou douleur haute sous la fesse en montée.",
       home: [
@@ -168,7 +168,7 @@ window.BODY = {
         { name: "Mollets assis à la machine", reps: "3 × 15", cue: "Genoux pliés, charge lourde, mouvement lent." },
         { name: "Mollets à la presse", reps: "3 × 15", cue: "Pointes sur le bas du plateau." }
       ],
-      tip: "Le mollet encaisse énormément sur ultra : c'est le renfo le plus rentable pour Millau."
+      tip: "Le mollet encaisse énormément sur ultra : c'est l'un des renfos les plus rentables pour les longues distances."
     },
     achille: { name: "Tendon d'Achille", side: "back", sym: "Raideur au réveil à l'arrière du talon, qui s'estompe en courant puis revient.",
       home: [

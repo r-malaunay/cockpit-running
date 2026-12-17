@@ -5,13 +5,14 @@ window.KNOWLEDGE = {
     { id: "corps", title: "Douleurs et renfo", ic: "body", map: true, body: [] },
     {
       id: "seances", title: "Les séances types", ic: "run",
+      intro: "Des repères valables pour tout le monde. Tes allures à toi sont calculées dans ton plan, semaine par semaine (« Tes allures pour cette semaine »).",
       body: [
-        ["Footing", "40 à 60 min à une allure où tu peux parler (6:10 à 6:40 au km pour toi). C'est 80 % de ton volume."],
-        ["Sortie longue", "1h30 à 4h30 selon la période. 6:30 à 7:00 au km sur le plat, marche active dans les côtes. Mange dès 45 min."],
+        ["Footing", "40 à 60 min à une allure où tu peux parler en phrases complètes. C'est environ 80 % du volume de la semaine."],
+        ["Sortie longue", "1h à 4h30 selon la distance visée et la période, 10 à 20 % plus lente que l'allure marathon. Marche active dans les côtes. Au delà d'1h15, mange dès 45 min."],
         ["Côtes", "8 à 10 côtes de 45 s à 1 min 30 en montée dynamique, retour en marchant. Remplace le fractionné en préparation trail."],
-        ["Piste courte", "8 × 400 m à l'allure 5 km (environ 4:45), 1 min 30 de récupération en trottinant. 15 à 20 min d'échauffement avant."],
-        ["Piste longue", "6 × 1 000 m à l'allure 10 km (environ 5:00), 2 min de récupération."],
-        ["Allure marathon", "3 × 3 km à l'allure marathon visée (5:20 pour 3h45), 3 min de récupération. À partir de 8 semaines avant le marathon."],
+        ["Piste courte", "8 × 400 m à l'allure 5 km, 1 min 30 de récupération en trottinant. 15 à 20 min d'échauffement avant."],
+        ["Piste longue", "6 × 1 000 m à l'allure 10 km, 2 min de récupération."],
+        ["Allure marathon", "3 × 3 km à l'allure marathon visée, 3 min de récupération. À partir de 8 semaines avant le marathon."],
         ["Vélo", "1h à 2h facile. Endurance en plus, sans chocs pour les genoux."]
       ]
     },
@@ -20,7 +21,7 @@ window.KNOWLEDGE = {
       intro: "Chaque règle du générateur, avec d'où elle vient. Quand c'est un choix de l'appli et pas une donnée publiée, c'est écrit.",
       body: [
         ["Durée du plan", "Semi 12 semaines, marathon 18 (durée standard de Pfitzinger et de Higdon), 100 km 20 semaines, au delà de 150 km 24 semaines. Source : Advanced Marathoning (Pfitzinger et Douglas) ; plans 100 km TrainingPeaks."],
-        ["Point de départ", "Ta moyenne Strava des 4 dernières semaines, et ta plus longue sortie du mois pour la sortie longue. C'est ta forme réelle, pas une estimation."],
+        ["Point de départ", "Ta moyenne des 4 dernières semaines (Strava, Coros ou import), et ta plus longue sortie du mois pour la sortie longue. C'est ta forme réelle, pas une estimation."],
         ["Progression du volume", "Au plus environ 8 % de plus par semaine. La règle des 10 % est un usage de coach : dans une cohorte de 5 200 coureurs, la hausse d'une semaine sur l'autre n'était pas liée aux blessures (Frandsen et al., BJSM 2025). Chez les débutants, plus de 30 % en deux semaines augmente le risque (Nielsen et al., JOSPT 2014). 8 % reste un choix prudent de l'appli."],
         ["Sortie longue", "Jamais plus de 10 % au dessus de ta plus longue sortie des 4 semaines précédentes : au delà, le risque de blessure de surcharge monte d'environ 60 % (Frandsen et al., BJSM 2025, 5 205 coureurs). C'est la règle la mieux démontrée du générateur."],
         ["Part de la sortie longue", "Au plus 40 à 50 % du volume de la semaine. Daniels conseille 25 à 30 % et 2h30 maximum hors ultra ; les plans débutants comme Higdon montent vers 50 %. Le curseur exact est un choix de l'appli."],
@@ -35,7 +36,7 @@ window.KNOWLEDGE = {
         ["Vélo : sortie longue", "Elle monte jusqu'à environ 90 % de la distance de la cyclo, au plus 20 à 30 km de plus d'une semaine à l'autre. Pour les longues épreuves, au moins une sortie de 4 h deux à trois semaines avant (TrainingPeaks). Au delà de 150 km, le lendemain de la sortie longue : 1 h facile sur jambes fatiguées."],
         ["Vélo : intensité", "Surtout de l'endurance où l'on peut discuter, plus du tempo puis du « sweet spot » (88 à 93 % de la FTP, quelques mots seulement), la séance clé des plans gran fondo intermédiaires (TrainingPeaks)."],
         ["Vélo : allégée et affûtage", "3 semaines de charge puis 1 semaine allégée à environ 70 %. Affûtage d'1 semaine, 2 au delà de 120 km : volume réduit d'environ 30 % puis de moitié, intensité gardée (plans century et taper TrainingPeaks)."],
-        ["Le genou d'abord", "Une douleur qui revient pendant une sortie : on coupe et on allège la semaine."]
+        ["La douleur d'abord", "Une douleur qui revient pendant une sortie : on coupe et on allège la semaine."]
       ]
     },
     
@@ -44,7 +45,7 @@ window.KNOWLEDGE = {
       id: "nutrition", title: "Nutrition en course", ic: "drop",
       body: [
         ["Glucides", "Environ 60 g par heure dès que l'effort dépasse 1h30 : un gel ou une barre toutes les 35 à 45 min."],
-        ["Eau", "400 à 600 ml par heure selon la chaleur, un peu plus si tu es malade ou s'il fait chaud."],
+        ["Eau", "400 à 600 ml par heure selon la chaleur et ta transpiration."],
         ["Sel", "Une pastille ou une boisson salée toutes les 1h à 1h30 si tu transpires beaucoup."],
         ["Vraie nourriture", "Au delà de 2h30 : compote, pain d'épices, barre salée."],
         ["Règle d'or", "Rien de nouveau le jour de la course. Tout se teste en sortie longue."]
@@ -55,15 +56,16 @@ window.KNOWLEDGE = {
       id: "trail", title: "Trail et ultra", ic: "mountain",
       body: [
         ["Marche en côte", "Dès le premier kilomètre, toutes les côtes qui te font monter le cardio."],
-        ["Allure EcoTrail", "Environ 8:00 au km de moyenne, ravitaillements compris. Plus rapide que 2h20 au km 20 = parti trop vite."],
-        ["Nuit", "Frontale testée, piles neuves. En mars, il fait nuit vers 19h00."],
-        ["Matériel EcoTrail", "1,5 L d'eau, réserve alimentaire, gobelet 15 cl, frontale, brassard réfléchissant, couverture de survie, téléphone chargé, pièce d'identité, moyen de paiement."],
-        ["Millau", "Départ 8h00. Accompagnateur à vélo possible sur la deuxième boucle (à confirmer avec l'organisation). Lumières et frontale pour finir de nuit."]
+        ["Allure", "En trail on raisonne au temps et au souffle, pas à l'allure. La première moitié doit sembler facile : partir trop vite se paie toujours dans la deuxième."],
+        ["Nuit", "Frontale testée avant, batterie chargée ou piles neuves, et regarde l'heure du coucher du soleil le jour de la course."],
+        ["Matériel obligatoire", "Suis la liste du règlement de ta course. On y trouve souvent : réserve d'eau, réserve alimentaire, gobelet, frontale, couverture de survie, téléphone chargé."],
+        ["EcoTrail Paris", "Environ 8:00 au km de moyenne, ravitaillements compris. Plus rapide que 2h20 au km 20 = parti trop vite. En mars, il fait nuit vers 19h00. Matériel : 1,5 L d'eau, réserve alimentaire, gobelet 15 cl, frontale, brassard réfléchissant, couverture de survie, téléphone chargé, pièce d'identité, moyen de paiement.", "ecotrail"],
+        ["100 km de Millau", "Départ 8h00. Accompagnateur à vélo possible sur la deuxième boucle (à confirmer avec l'organisation). Lumières et frontale pour finir de nuit.", "millau"]
       ]
     },
     {
       id: "allures", title: "Objectif finisher ou chrono, et allures", ic: "target",
-      intro: "Le générateur calcule tes allures à partir d'un temps cible, ou de tes meilleures sorties Strava des 90 derniers jours (formule de Riegel). Les repères ci dessous viennent des méthodes les plus utilisées et de la recherche sur l'endurance.",
+      intro: "Le générateur calcule tes allures à partir d'un temps cible, ou de tes meilleures sorties des 90 derniers jours (Strava, Coros ou import) (formule de Riegel). Les repères ci dessous viennent des méthodes les plus utilisées et de la recherche sur l'endurance.",
       body: [
         ["80 % facile", "Les coureurs d'endurance qui progressent font environ 80 % de leur volume à faible intensité et 20 % en intensité (travaux de Stephen Seiler sur l'entraînement polarisé). Le piège classique : courir ses footings trop vite."],
         ["Footing", "Environ 15 à 28 % plus lent que l'allure marathon, proche de l'allure E (endurance) des tables de Daniels. Tu dois pouvoir parler en phrases complètes."],
