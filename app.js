@@ -988,7 +988,6 @@ function route() {
   $("addRace").hidden = cur !== "courses";
   // Le Guide s'ouvre toujours avec toutes les sections repliées
   if (cur === "guide") document.querySelectorAll("#guide > details.g").forEach(g => g.open = false);
-  const st = $("scrTitle"); if (st) st.textContent = { courses: "Courses", plan: "Plan", entrainement: "Strava", outils: "Outils", guide: "Guide", reglages: "Réglages" }[cur] || "";
   window.scrollTo(0, 0);
   if (route.prev !== cur) { if (route.prev) buzz(); route.at = Date.now(); const v = $("v-" + cur); v.classList.remove("view-in"); void v.offsetWidth; v.classList.add("view-in"); requestAnimationFrame(() => enterMotion(v)); }
   route.prev = cur;

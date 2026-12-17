@@ -617,6 +617,10 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 .wd-act{display:flex}
 @media (max-width:600px){.dn-row{grid-template-columns:auto minmax(0,1fr);row-gap:0}.dn-k{grid-column:2;font-size:13px}}
 .diag{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:260px;overflow:auto;background:var(--sunk);border-radius:10px;padding:10px;margin:8px 0 0}
+/* Onglet actif : une teinte safran bien visible, en clair comme en sombre */
+.tabs a[aria-current=page]{background:color-mix(in srgb,#F4A300 24%,transparent)!important;color:#8A5600!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,#F4A300 45%,transparent)!important}
+.tabs a[aria-current=page] .hi,.tabs a[aria-current=page] svg{color:inherit!important}
+@media (prefers-color-scheme:dark){.tabs a[aria-current=page]{background:color-mix(in srgb,#F4A300 28%,transparent)!important;color:#FFC14A!important}}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -648,7 +652,7 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 <div class="lg-bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 <div class="wrap">
   <header class="top">
-    <div class="brand"><img class="mark" src="icon-192-v8.png" alt="" width="46" height="46"><span class="scr-title" id="scrTitle" aria-hidden="true">Courses</span><h1 class="sr">Gary</h1></div>
+    <div class="brand"><img class="mark" src="icon-192-v8.png" alt="" width="46" height="46"><h1 class="scr-title" id="scrTitle">Gary</h1></div>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <span class="sync" id="sync"><i></i><span>Local</span></span>
       <button class="btn primary" id="addRace" type="button">+ Course</button>
@@ -774,10 +778,10 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=61"></script>
-<script src="body.js?v=61"></script>
-<script src="anim.js?v=61"></script>
-<script src="importer.js?v=61"></script>
-<script src="app.js?v=61"></script>
+<script src="knowledge.js?v=62"></script>
+<script src="body.js?v=62"></script>
+<script src="anim.js?v=62"></script>
+<script src="importer.js?v=62"></script>
+<script src="app.js?v=62"></script>
 </body>
 </html>
