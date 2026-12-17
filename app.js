@@ -39,8 +39,20 @@ const timeTxt = t => {
 const fixTime = (t, km) => { const x = timeTxt(t); if (km > 0 && x.split(":").length === 2 && parseTime(x) / km < 150) return x + ":00"; return x; };
 const kmOf = el => el.dataset.ref ? +el.dataset.ref : el.id === "obT10" ? 10 : el.id === "pcTime" ? parseFloat(String(($("pcDist") || {}).value || "").replace(",", ".")) : el.id === "gTarget" ? (() => { const r = races().find(x => x.id === ($("gRace") || {}).value); return r ? raceKm(r) : 0; })() : 0;
 const parseTime = t => { const p = timeTxt(t).split(/[:h]/).map(Number); if (!p.length || p.some(isNaN)) return NaN; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60; };
-// À la sortie d'un champ de temps, on réécrit proprement ce qui a été tapé (5510 devient 55:10)
-document.addEventListener("focusout", e => { const el = e.target; if (!el.matches || !el.matches("[data-time]")) return; const v = el.value.trim(); if (!v) return; const n = fixTime(v, kmOf(el)); if (n !== v && !isNaN(parseTime(n))) { el.value = n; el.dispatchEvent(new Event("input", { bubbles: true })); } });
+// Champs de temps à cases : on tape seulement des chiffres, ils remplissent hh, puis mm, puis ss (01 05 00 = 1h05)
+const maskTime = d => [d.slice(0, 2), d.slice(2, 4), d.slice(4, 6)].filter(Boolean).join(":");
+const toMask = v => { const s = parseTime(v); if (!(s > 0)) return ""; return [Math.floor(s / 3600), Math.floor(s % 3600 / 60), Math.round(s % 60)].map(n => String(n).padStart(2, "0")).join(":"); };
+document.addEventListener("input", e => {
+  const el = e.target; if (!el.matches || !el.matches("[data-time]")) return;
+  let d = el.value.replace(/\D/g, "").slice(0, 6);
+  // Effacer juste après un « : » enlève le chiffre d'avant
+  if (e.inputType && e.inputType.startsWith("delete") && d === (el.dataset.prev || "").replace(/\D/g, "")) d = d.slice(0, -1);
+  el.value = maskTime(d); el.dataset.prev = el.value;
+}, true);
+// En quittant la case, les cases non remplies passent à 00 (00:53 devient 00:53:00)
+const completeTime = el => { const d = el.value.replace(/\D/g, ""); if (d && d.length < 6) { el.value = maskTime(d.padEnd(6, "0")); el.dataset.prev = el.value; } };
+document.addEventListener("change", e => { if (e.target.matches && e.target.matches("[data-time]")) completeTime(e.target); }, true);
+document.addEventListener("focusout", e => { const el = e.target; if (!el.matches || !el.matches("[data-time]")) return; const v = el.value; completeTime(el); if (el.value !== v) el.dispatchEvent(new Event("input", { bubbles: true })); });
 const isObj = r => r.role === "objectif";
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
 
@@ -713,11 +725,11 @@ function pacesText(P, type, mode) {
   }
   return out.join(" · ");
 }
-const REFS = [[5, "5 km", "Ex. 24.30"], [10, "10 km", "Ex. 52.10 ou 1h05"], [21.0975, "Semi", "Ex. 1.55.00"], [42.195, "Marathon", "Ex. 4.10.00"]];
+const REFS = [[5, "5 km", "hh:mm:ss"], [10, "10 km", "hh:mm:ss"], [21.0975, "Semi", "hh:mm:ss"], [42.195, "Marathon", "hh:mm:ss"]];
 function renderPredict() {
   $("predAdj").innerHTML = ADJ.map(a => `<button type="button" class="chip" data-adj="${a.k}" aria-pressed="${!!UI.adj[a.k]}">${a.l}</button>`).join("");
   const R = DATA.refs || {};
-  if (!$("predRefs").contains(document.activeElement)) $("predRefs").innerHTML = `<div class="refs-h">Tes derniers chronos (facultatif, ceux que tu connais)</div><div class="refs-err" id="refsErr" role="alert" hidden></div>` + REFS.map(([d, l, ph]) => `<label>${l}<input type="text" inputmode="decimal" data-time data-ref="${d}" placeholder="${ph}" value="${esc(R[d] || "")}"></label>`).join("");
+  if (!$("predRefs").contains(document.activeElement)) $("predRefs").innerHTML = `<div class="refs-h">Tes derniers chronos (facultatif, ceux que tu connais)</div><div class="refs-err" id="refsErr" role="alert" hidden></div>` + REFS.map(([d, l, ph]) => `<label>${l}<input type="text" inputmode="numeric" data-time data-ref="${d}" placeholder="${ph}" value="${esc(toMask(R[d] || ""))}"></label>`).join("");
   const refs = REFS.map(([d, l]) => ({ km: d, l, sec: parseTime(R[d] || "") })).filter(r => r.sec > 0);
   const lim = today() - 90 * 864e5;
   const efforts = runs().filter(r => pd(r.date) >= lim && r.km >= 5 && r.km <= 43 && r.type !== "TrailRun" && r.sec > 0);
@@ -737,7 +749,7 @@ function renderPredict() {
     return `<div class="pt"><div class="k">${l}</div><div class="v">${hms(t)}</div><div class="p">${pace(t / d)} /km</div>${src ? `<div class="src">${src}</div>` : ""}</div>`;
   }).join("");
 }
-document.addEventListener("change", e => { const el = e.target.closest && e.target.closest("[data-ref]"); if (!el) return; const v = fixTime(el.value.trim(), +el.dataset.ref); el.value = v; if (v && !(parseTime(v) > 0)) { el.value = (DATA.refs || {})[el.dataset.ref] || ""; el.classList.add("err"); const m = $("refsErr"); m.textContent = "« " + v + " » n'est pas un temps : écris par exemple 48.30, 4830 ou 1:45:00."; m.hidden = false; setTimeout(() => { el.classList.remove("err"); m.hidden = true; }, 5000); return; } DATA.refs = Object.assign({}, DATA.refs, { [el.dataset.ref]: v }); if (!v) delete DATA.refs[el.dataset.ref]; persist(true); el.blur(); renderPredict(); });
+document.addEventListener("change", e => { const el = e.target.closest && e.target.closest("[data-ref]"); if (!el) return; const v = fixTime(el.value.trim(), +el.dataset.ref); el.value = v; if (v && !(parseTime(v) > 0)) { el.value = (DATA.refs || {})[el.dataset.ref] || ""; el.classList.add("err"); const m = $("refsErr"); m.textContent = "« " + v + " » n'est pas un temps : tape les chiffres, par exemple 004830 pour 48:30."; m.hidden = false; setTimeout(() => { el.classList.remove("err"); m.hidden = true; }, 5000); return; } DATA.refs = Object.assign({}, DATA.refs, { [el.dataset.ref]: v }); if (!v) delete DATA.refs[el.dataset.ref]; persist(true); el.blur(); renderPredict(); });
 function renderPaceCalc() {
   const d = parseFloat(String($("pcDist").value).replace(",", ".")), t = parseTime($("pcTime").value);
   if (!(d > 0) || !(t > 0)) { $("pcOut").innerHTML = "Indique une distance et un temps (par exemple 3:45:00)."; return; }
@@ -1351,7 +1363,7 @@ function onboarding(force) {
       <div class="ob-err" id="obErr" role="alert"></div>`;
     if (k === "level") body = `<h2>Ton rythme aujourd'hui</h2><div class="ob-l">Tu cours combien de fois par semaine ?</div>${chips("runs", nOpts)}
       <div class="ob-l">Ton objectif</div>${chips("goal", [["finisher", "Finir en profitant"], ["chrono", "Faire un chrono"]])}
-      <label class="ob-f">Ton dernier 10 km, si tu le connais<input id="obT10" type="text" inputmode="decimal" data-time placeholder="Ex. 52.30 ou 5230 (facultatif)" value="${esc(S.t10)}"></label>`;
+      <label class="ob-f">Ton dernier 10 km, si tu le connais<input id="obT10" type="text" inputmode="numeric" data-time placeholder="hh:mm:ss (facultatif)" value="${esc(S.t10)}"></label>`;
     if (k === "fun") body = gary("Le plaisir, c'est la meilleure raison de courir.") + `<h2>Ton rythme idéal</h2><div class="ob-l">Combien de sorties par semaine te feraient plaisir ?</div>${chips("n", nOpts)}<p class="ob-note">Je te suis chaque semaine et je te dis où tu en es. Si une course te tente un jour, on fera un plan.</p>`;
     if (k === "bike") body = `<h2>Ton vélo</h2><div class="ob-l">Combien de sorties par semaine ?</div>${chips("n", nOpts)}
       <div class="ob-l">Une cyclo ou un objectif en vue ?</div>${chips("cyclo", [["oui", "Oui"], ["non", "Pas pour l'instant"]])}
