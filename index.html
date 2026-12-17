@@ -762,6 +762,18 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 .fr-tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--muted)}.fr-tag.on{background:color-mix(in srgb,#2EA043 16%,var(--surface));color:#1F7A33}
 .fr-rm{grid-column:2;grid-row:1/span 2;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;color:#C2410C;cursor:pointer}.fr-rm.sure{background:#C2410C;color:#fff;border-color:#C2410C}
 .fr-empty{color:var(--muted);font-size:14px;padding:6px 0}.fr-revoke{margin-top:10px;background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.goal-dots{display:flex;justify-content:center;gap:6px;margin:2px 0 6px;position:relative;z-index:1}.goal-dots i{width:6px;height:6px;border-radius:999px;background:var(--faint);opacity:.6;transition:width .3s,background .3s,opacity .3s}.goal-dots i.on{width:18px;background:var(--accent);opacity:1}
+@media (min-width:701px){.goal-dots{display:none!important}}
+/* Transitions entre onglets (navigateurs qui savent le faire : Chrome, Android, Safari récent) */
+.tabs{view-transition-name:tabs}.top{view-transition-name:topbar}
+::view-transition-group(root){animation-duration:.32s}
+::view-transition-old(root){animation:vtOutF .26s cubic-bezier(.4,0,.2,1) both}
+::view-transition-new(root){animation:vtInF .34s cubic-bezier(.22,1,.36,1) both}
+html[data-dir=back]::view-transition-old(root){animation-name:vtOutB}
+html[data-dir=back]::view-transition-new(root){animation-name:vtInB}
+@keyframes vtOutF{to{opacity:0;transform:translateX(-7%)}}@keyframes vtInF{from{opacity:0;transform:translateX(7%)}}
+@keyframes vtOutB{to{opacity:0;transform:translateX(7%)}}@keyframes vtInB{from{opacity:0;transform:translateX(-7%)}}
+@media (prefers-reduced-motion:reduce){::view-transition-old(root),::view-transition-new(root){animation:none}}
 </style>
 <script>
 /* Mode essai (?essai) : un bac à sable. Toutes les données vont dans des clés à part, rien ne touche aux vraies,
@@ -834,6 +846,7 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 
   <main class="view" id="v-courses">
     <section class="goals" id="goals"></section>
+    <div class="goal-dots" id="goalDots" hidden aria-hidden="true"></div>
     <section>
       <div class="sec-h"><h2><i data-ic="calendar"></i>Calendrier</h2></div><div class="legend"><span><i style="background:var(--road)"></i>Route</span><span><i style="background:var(--trail)"></i>Trail</span><span><i style="background:var(--tri)"></i>Triathlon et vélo</span></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
       <div class="card list" id="raceList"></div>
@@ -966,6 +979,6 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 <script src="body.js?v=96"></script>
 <script src="anim.js?v=94"></script>
 <script src="importer.js?v=94"></script>
-<script src="app.js?v=118"></script>
+<script src="app.js?v=120"></script>
 </body>
 </html>
