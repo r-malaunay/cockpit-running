@@ -862,7 +862,7 @@ $("gRace").addEventListener("change", () => { const r = races().find(x => x.id =
 /* ---------- Guide ---------- */
 const exHtml = x => { const an = window.animFor && window.animFor(x.name), pic = an ? window.animSvg(an) : x.fig ? (window.FIGS || {})[x.fig] || "" : ""; return `<div class="ex ${pic ? "" : "nofig"}">${pic ? `<div class="exfig">${pic}</div>` : ""}<div><b>${esc(x.name)}</b> <span class="pill st-a_inscrire">${esc(x.reps)}</span><div class="sub" style="margin-top:4px">${esc(x.cue)}</div></div></div>`; };
 function renderGuide() {
-  $("guide").innerHTML = KNOWLEDGE.guide.map(s => s.personal && isGuest() ? Object.assign({}, s, { body: [["Conseils perso", GUEST_MSG + "."]] }) : s).map((s, i) => `<details class="g" ${i === 0 ? "open" : ""}><summary>${icon(s.ic)}${esc(s.title)}</summary>${s.map ? bodyMapHtml() : ""}${s.intro ? `<p class="sub" style="margin:0 0 12px">${esc(s.intro)}</p>` : ""}${s.exercises ? `<div class="exs">${s.exercises.map(exHtml).join("")}</div>` : ""}${s.body && s.body.length ? `<dl class="kv">${s.body.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</details>`).join("");
+  $("guide").innerHTML = KNOWLEDGE.guide.map(s => s.personal && isGuest() ? Object.assign({}, s, { body: [["Conseils perso", GUEST_MSG + "."]] }) : s).map((s, i) => `<details class="g"><summary>${icon(s.ic)}${esc(s.title)}</summary>${s.map ? bodyMapHtml() : ""}${s.intro ? `<p class="sub" style="margin:0 0 12px">${esc(s.intro)}</p>` : ""}${s.exercises ? `<div class="exs">${s.exercises.map(exHtml).join("")}</div>` : ""}${s.body && s.body.length ? `<dl class="kv">${s.body.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</details>`).join("");
   renderZone();
 }
 /* Carte du corps : on touche une zone douloureuse, on obtient les exercices maison et salle */
@@ -986,8 +986,8 @@ function route() {
   TABS.forEach(t => $("v-" + t).hidden = t !== cur);
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("addRace").hidden = cur !== "courses";
-  // Le Guide s'ouvre toujours sur le bonhomme (Douleurs et renfo) déplié
-  if (cur === "guide") { const g = document.querySelector("#guide > details.g"); if (g) g.open = true; }
+  // Le Guide s'ouvre toujours avec toutes les sections repliées
+  if (cur === "guide") document.querySelectorAll("#guide > details.g").forEach(g => g.open = false);
   const st = $("scrTitle"); if (st) st.textContent = { courses: "Courses", plan: "Plan", entrainement: "Strava", outils: "Outils", guide: "Guide", reglages: "Réglages" }[cur] || "";
   window.scrollTo(0, 0);
   if (route.prev !== cur) { if (route.prev) buzz(); route.at = Date.now(); const v = $("v-" + cur); v.classList.remove("view-in"); void v.offsetWidth; v.classList.add("view-in"); requestAnimationFrame(() => enterMotion(v)); }
