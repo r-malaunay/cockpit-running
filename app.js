@@ -1480,7 +1480,7 @@ function renderReview(p) {
   el.innerHTML = `<section class="card review review-${R.lvl}"><div class="rv-head"><img src="img/gary.png" alt="" class="rv-gary"><div><div class="sub">Bilan de la semaine dernière · ${esc(R.w.label)}</div><p class="rv-say"></p></div></div>
   <div class="rv-bar" role="img" aria-label="${Math.round(R.km)} km faits sur ${Math.round(R.tgt)}"><i style="width:${pct}%"></i></div>
   <div class="rv-stats"><span><b>${fr1(R.km)}</b> / ${R.tgt} km</span><span><b>${R.n}</b>${R.runs ? " / " + R.runs : ""} sorties</span>${R.longPlan ? `<span class="${R.longOk ? "ok" : "ko"}">${icon(R.longOk ? "flag" : "alert")}Sortie longue ${R.longDone ? hT(R.longDone) : "non faite"} / ${hT(R.longPlan)}</span>` : ""}</div></section>`;
-  el.querySelector(".rv-say").textContent = R.say;
+  el.querySelector(".rv-say").textContent = nbsp(R.say);
 }
 function reviewCheer() {
   const p = curPlan(), R = weekReview(p); if (!R) return;
@@ -1521,7 +1521,7 @@ function garyCheer(kind, ms) {
   setTimeout(() => {
     document.querySelectorAll(".gary-cheer").forEach(x => x.remove());
     const el = document.createElement("div"); el.className = "gary-cheer"; el.setAttribute("role", "status");
-    el.innerHTML = `<div class="say"></div>${garyHtml()}`; el.querySelector(".say").textContent = msg;
+    el.innerHTML = `<div class="say"></div>${garyHtml()}`; el.querySelector(".say").textContent = nbsp(msg);
     el.addEventListener("click", () => el.remove());
     document.body.appendChild(el); buzz();
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 320); }, dur);
