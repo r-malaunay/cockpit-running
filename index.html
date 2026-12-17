@@ -550,6 +550,19 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
   .wk-now .bar i{transition:width .9s cubic-bezier(.22,1,.36,1)}
   details.g[open]>*:not(summary){animation:viewIn .3s cubic-bezier(.22,1,.36,1)}
 }
+/* Guide : schéma compact + liste des zones à côté ; les exercices s'ouvrent dans une fiche sur téléphone */
+.bm-row{display:contents}.bm-list{display:none}
+@media (max-width:760px){
+  .bm-fig{width:100%}
+  .bm-row{display:grid;grid-template-columns:46% minmax(0,1fr);gap:10px;align-items:stretch;width:100%}
+  .bodysvg{max-width:none!important;max-height:440px;width:100%;height:100%;align-self:center}
+  .bm-list{display:grid;gap:6px;align-content:center}
+  .bm-z{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 10px 8px 14px;border:0;border-radius:16px;background:var(--sunk);color:var(--ink);font:inherit;font-size:13px;font-weight:600;text-align:left;line-height:1.25;cursor:pointer}
+  .bm-z svg{flex:none;color:var(--muted)}
+  .bm-z.on{background:var(--ink);color:var(--bg)}.bm-z.on svg{color:var(--bg)}
+  .bm-hint{display:none}
+  #zonePanel,.bm-chips{display:none!important}
+}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -707,9 +720,9 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=46"></script>
-<script src="body.js?v=46"></script>
-<script src="anim.js?v=46"></script>
-<script src="app.js?v=46"></script>
+<script src="knowledge.js?v=47"></script>
+<script src="body.js?v=47"></script>
+<script src="anim.js?v=47"></script>
+<script src="app.js?v=47"></script>
 </body>
 </html>

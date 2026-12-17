@@ -326,7 +326,7 @@ function openWeekEdit(planId, weekId) {
   $("sheetBody").innerHTML = field("phase", "Phase", "phase", w.phase) + field("km", "Km visés", "number", w.km) + field("weekend", "Week end", "area", w.weekend) + field("week", "En semaine", "area", w.week) + field("bike", "Vélo (facultatif)", "area", w.bike || "") + `<div class="chips">${BIKE_PRESETS.map(b => `<button type="button" class="chip" data-bikepreset="${esc(b)}">+ ${esc(b)}</button>`).join("")}<button type="button" class="chip" data-bikepreset="">Effacer</button></div>`;
   showSheet(false);
 }
-function showSheet(canDelete) { const sb = $("saveBtn"); sb.textContent = "Enregistrer"; sb.classList.remove("danger-fill"); sb.disabled = false; $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; clearTimeout(closeSheet.t); $("sheetBg").classList.remove("closing"); $("sheetBg").hidden = false; buzz(); }
+function showSheet(canDelete) { const sb = $("saveBtn"); sb.hidden = false; sb.textContent = "Enregistrer"; sb.classList.remove("danger-fill"); sb.disabled = false; $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; clearTimeout(closeSheet.t); $("sheetBg").classList.remove("closing"); $("sheetBg").hidden = false; buzz(); }
 function closeSheet() {
   sheet = null; const bg = $("sheetBg");
   if (REDUCED() || bg.hidden) { bg.hidden = true; return; }
@@ -798,17 +798,18 @@ function renderGuide() {
 function bodyMapHtml() {
   const B = window.BODY; if (!B) return "";
   const v = UI.bodyView || "front";
-  return `<div class="bodymap"><div class="bm-fig"><div class="seg" role="tablist"><button type="button" data-bview="front" aria-pressed="${v === "front"}">De face</button><button type="button" data-bview="back" aria-pressed="${v === "back"}">De dos</button></div>${window.bodySvg(v)}<div class="sub" style="text-align:center">Touche la zone qui te fait mal</div></div><div class="bm-panel" id="zonePanel"></div></div>
+  return `<div class="bodymap"><div class="bm-fig"><div class="seg" role="tablist"><button type="button" data-bview="front" aria-pressed="${v === "front"}">De face</button><button type="button" data-bview="back" aria-pressed="${v === "back"}">De dos</button></div><div class="bm-row">${window.bodySvg(v)}<div class="bm-list" role="list">${Object.entries(B.zones).filter(([, z]) => z.side === v).map(([k, z]) => `<button type="button" class="bm-z" role="listitem" data-zone="${k}">${esc(z.name)}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join("")}</div></div><div class="sub bm-hint" style="text-align:center">Touche la zone qui te fait mal</div></div><div class="bm-panel" id="zonePanel"></div></div>
   <div class="chips bm-chips">${Object.entries(B.zones).map(([k, z]) => `<button type="button" class="chip" data-zone="${k}" aria-pressed="${UI.zone === k}">${esc(z.name)}</button>`).join("")}</div>
   <details class="g bm-rules"><summary>${icon("ruler")}Les règles du renfo</summary><dl class="kv">${B.rules.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl><div class="sub">Sources : La Clinique du Coureur (fiches « Douleur au genou » et « Stress mécanique »), Major Mouvement (Xavier Dufour, kiné), Fullphysio. À valider avec ton kiné si la douleur persiste.</div></details>`;
 }
 function renderZone() {
-  const B = window.BODY, el = $("zonePanel"); if (!B || !el) return;
+  const B = window.BODY, inSheet = sheet && sheet.kind === "zone", el = inSheet ? $("sheetBody") : $("zonePanel"); if (!B || !el) return;
   const k = UI.zone, z = k && B.zones[k];
   document.querySelectorAll("[data-zone]").forEach(n => { const on = n.dataset.zone === k; n.classList.toggle("on", on); if (n.classList.contains("chip")) n.setAttribute("aria-pressed", on); });
   if (!z) { el.innerHTML = `<div class="bm-empty"><b>Où as tu mal ?</b><span>Choisis une zone sur le schéma ou dans la liste : tu auras les exercices à faire chez toi avec une kettlebell de 10 kg ou un élastique, et leur version à la salle.</span></div>`; return; }
   const tab = UI.zoneTab || "home", list = tab === "home" ? z.home : z.gym;
-  el.innerHTML = `<h4>${esc(z.name)}</h4><p class="sub" style="margin:2px 0 12px">${esc(z.sym)}</p>
+  if (inSheet) $("sheetTitle").textContent = z.name;
+  el.innerHTML = `${inSheet ? "" : `<h4>${esc(z.name)}</h4>`}<p class="sub" style="margin:2px 0 12px">${esc(z.sym)}</p>
   <div class="seg"><button type="button" data-ztab="home" aria-pressed="${tab === "home"}">🏠 À la maison</button><button type="button" data-ztab="gym" aria-pressed="${tab === "gym"}">🏋️ À la salle</button></div>
   <div class="exs" style="margin-top:12px">${list.map(exHtml).join("")}</div>
   <div class="bm-tip">💡 ${esc(z.tip)}</div>${z.avoid ? `<div class="bm-tip bm-avoid">⚠️ À éviter : ${esc(z.avoid)}</div>` : ""}`;
@@ -823,7 +824,7 @@ document.addEventListener("click", e => {
     UI.zone = zn.dataset.zone; const z = window.BODY.zones[UI.zone];
     if (zn.classList.contains("chip") && z.side !== (UI.bodyView || "front") && !document.querySelector(`.bodysvg [data-zone="${UI.zone}"]`)) { UI.bodyView = z.side; saveUI(); renderGuide(); }
     else { saveUI(); renderZone(); }
-    if (innerWidth < 760) $("zonePanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (innerWidth < 760) { sheet = { kind: "zone" }; showSheet(false); $("saveBtn").hidden = true; renderZone(); $("sheetBody").scrollTop = 0; $("sheet").scrollTop = 0; }
   }
 });
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".spot")) { e.preventDefault(); e.target.closest(".spot").dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
