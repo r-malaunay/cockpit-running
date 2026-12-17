@@ -986,6 +986,8 @@ function route() {
   TABS.forEach(t => $("v-" + t).hidden = t !== cur);
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("addRace").hidden = cur !== "courses";
+  // Le Guide s'ouvre toujours sur le bonhomme (Douleurs et renfo) déplié
+  if (cur === "guide") { const g = document.querySelector("#guide > details.g"); if (g) g.open = true; }
   const st = $("scrTitle"); if (st) st.textContent = { courses: "Courses", plan: "Plan", entrainement: "Strava", outils: "Outils", guide: "Guide", reglages: "Réglages" }[cur] || "";
   window.scrollTo(0, 0);
   if (route.prev !== cur) { if (route.prev) buzz(); route.at = Date.now(); const v = $("v-" + cur); v.classList.remove("view-in"); void v.offsetWidth; v.classList.add("view-in"); requestAnimationFrame(() => enterMotion(v)); }
@@ -1200,6 +1202,8 @@ function garySplash() {
   document.body.appendChild(el); setTimeout(() => el.remove(), 1900);
 }
 garySplash();
+// Le logo ramène à l'accueil (Courses)
+{ const mk = document.querySelector(".brand .mark"); if (mk) { mk.setAttribute("role", "link"); mk.setAttribute("tabindex", "0"); mk.setAttribute("aria-label", "Retour à l'accueil"); mk.style.cursor = "pointer"; const go = () => { if (location.hash !== "#courses") location.hash = "#courses"; else window.scrollTo({ top: 0, behavior: "smooth" }); }; mk.addEventListener("click", go); mk.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); } }
 boot();
 reviewCheer();
 })();
