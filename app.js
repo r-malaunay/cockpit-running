@@ -234,9 +234,9 @@ const logiActive = r => ["inscrit", "attente", "a_inscrire"].includes(r.status) 
 function logiBadge(r) {
   if (!logiActive(r)) return "";
   const l = logiOf(r), todo = LOGI.filter(([k]) => !l[k]);
-  if (!todo.length) return `<span class="lv lv-ok">🧳 Logistique OK</span>`;
-  const n = daysTo(r.date), cls = n != null && n <= 30 ? "lv-bad" : "lv-warn";
-  return `<span class="lv ${cls}" title="À faire : ${todo.map(([, , t]) => t.toLowerCase()).join(", ")}">À faire : ${todo.map(([, e]) => e).join(" ")}</span>`;
+  if (!todo.length) return "";
+  const n = daysTo(r.date), cls = n != null && n <= 30 ? "lv-bad" : "";
+  return `<span class="lv lv-logi ${cls}" title="À faire : ${todo.map(([, , t]) => t.toLowerCase()).join(", ")}">Logistique à faire</span>`;
 }
 function logiHtml(r) {
   const l = sheet.logi;
@@ -543,7 +543,8 @@ function renderTraining() {
   const d28 = new Date(today() - 28 * 864e5); const k28 = rs.filter(r => pd(r.date) >= d28).reduce((s, r) => s + r.km, 0);
   const y0 = new Date(today().getFullYear(), 0, 1); const ytd = rs.filter(r => pd(r.date) >= y0).reduce((s, r) => s + r.km, 0);
   const long = rs.filter(r => pd(r.date) >= d28).reduce((m, r) => Math.max(m, r.km), 0);
-  $("trainKpis").innerHTML = [[fr1(wk), "km cette semaine"], [Math.round(k28), "km sur 4 semaines"], [Math.round(ytd), "km en " + today().getFullYear()], [fr1(long), "km, plus longue sortie (4 sem.)"]].map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  // Un seul chiffre fort, les autres en ligne discrète
+  $("trainKpis").innerHTML = `<div class="kpi hero-kpi"><div class="v">${fr1(wk)}<small> km</small></div><div class="l">cette semaine</div><div class="kpi-line"><span><b>${Math.round(k28)}</b> km sur 4 semaines</span><span><b>${Math.round(ytd)}</b> km en ${today().getFullYear()}</span><span><b>${fr1(long)}</b> km, plus longue sortie (4 sem.)</span></div></div>`;
   const p = curPlan(); const goals = {}; if (p) p.weeks.forEach(w => goals[w.start] = +w.km || 0);
   const weeks = []; for (let i = 15; i >= 0; i--) { const a = new Date(m0); a.setDate(a.getDate() - 7 * i); weeks.push(a); }
   bars($("weekChart"), weeks.map((a, i) => { const v = weekRuns(iso(a)).reduce((s, r) => s + r.km, 0); return { v, lab: a.getDate() + "/" + (a.getMonth() + 1), c: i === 15 ? "var(--accent)" : "var(--todo)", goal: goals[iso(a)] || 0, tip: `Semaine du ${a.getDate()} ${MON[a.getMonth()]} : ${fr1(v)} km${goals[iso(a)] ? ", " + goals[iso(a)] + " km visés" : ""}` }; }), "Kilomètres par semaine");
@@ -931,6 +932,7 @@ function route() {
   TABS.forEach(t => $("v-" + t).hidden = t !== cur);
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("addRace").hidden = cur !== "courses";
+  const st = $("scrTitle"); if (st) st.textContent = { courses: "Courses", plan: "Plan", entrainement: "Strava", outils: "Outils", guide: "Guide", reglages: "Réglages" }[cur] || "";
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
