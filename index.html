@@ -751,6 +751,8 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 .set-lbl{margin-top:14px;font-weight:600;font-size:14px}
 
 .bodyimg .spot .dot{stroke-width:6;stroke:#E8590C}.bodyimg .spot .halo{fill:#E8590C}.bodyimg .spot.on .dot{fill:#E8590C;stroke:#fff}
+.inv-box{display:flex;gap:8px;margin-top:10px}.inv-box input{flex:1;min-width:0}.inv-box .btn{flex:none}
+#instBox .mk-row{max-width:440px}#instBox{margin-top:4px}
 </style>
 <script>
 /* Mode essai (?essai) : un bac à sable. Toutes les données vont dans des clés à part, rien ne touche aux vraies,
@@ -891,6 +893,7 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
     <section class="card form">
       <div class="cr-head"><h3><i data-ic="link"></i>Strava</h3><span id="stravaPill" class="cr-pill" hidden></span></div>
       <div id="stravaState" class="sub">Pas encore connecté.</div><div id="stravaCache" class="sub"></div>
+      <div id="invBox" class="inv-box" hidden><input type="url" id="invIn" placeholder="Colle ici ton lien d'invitation" autocomplete="off"><button class="btn primary" type="button" id="invGo">Valider</button></div>
       <div class="actions strava-actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn ghost" type="button" id="stravaDisc" hidden>Déconnecter Strava</button><button class="strava-btn" type="button" id="stravaConnect" aria-label="Connect with Strava"><img class="on-light" src="img/strava/btn_strava_connect_with_orange.svg" alt="Connect with Strava" height="48"><img class="on-dark" src="img/strava/btn_strava_connect_with_white.svg" alt="Connect with Strava" height="48"></button></div>
       <div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"><a href="privacy.html">Confidentialité et données</a></div>
     </section>
@@ -915,7 +918,13 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
       <div class="sub">Auto suit le réglage de ton téléphone.</div>
       <div class="set-lbl">Silhouette du guide « Douleurs et renfo »</div>
       <div class="seg" id="sexSeg"><button type="button" data-bsex="h">♂ Homme</button><button type="button" data-bsex="f">♀ Femme</button></div>
-    <div class="actions"><button class="btn ghost" type="button" id="tourAgain">Revoir le tuto</button><button class="btn ghost" type="button" id="tourFull">Tuto complet</button><button class="btn ghost" type="button" id="obAgain">Revoir la présentation</button></div>
+    <div class="actions"><button class="btn ghost" type="button" id="tourAgain">Visite guidée</button><button class="btn ghost" type="button" id="obAgain">Revoir la présentation</button></div>
+    </section>
+    <section class="card form">
+      <h3><i data-ic="phone"></i>Installer Gary</h3>
+      <div class="sub">Gary s'installe directement depuis le navigateur, sans passer par l'App Store ni Google Play. Tu as quel appareil ?</div>
+      <div class="seg" id="instSeg"><button type="button" data-inst="ios">iPhone</button><button type="button" data-inst="android">Android</button><button type="button" data-inst="desk">Ordinateur</button></div>
+      <div id="instBox"></div>
     </section>
     <section class="card form">
       <h3><i data-ic="save"></i>Sauvegarde</h3>
@@ -942,6 +951,6 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 <script src="body.js?v=96"></script>
 <script src="anim.js?v=94"></script>
 <script src="importer.js?v=94"></script>
-<script src="app.js?v=108"></script>
+<script src="app.js?v=114"></script>
 </body>
 </html>

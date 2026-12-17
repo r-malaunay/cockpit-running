@@ -99,14 +99,18 @@ async function acceptInvite() {
   if (!code || !srv) return;
   q.delete("invite"); q.delete("srv");
   history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q.toString() : "") + location.hash);
-  if (hasServer() || isFriend() || !/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(srv)) return;
+  await joinInvite(code, srv);
+}
+// Rejoindre avec un lien d'invitation : par l'adresse, ou collé à la main (sur iPhone, l'appli de l'écran d'accueil ne voit pas ce qui a été ouvert dans Safari)
+async function joinInvite(code, srv) {
+  if (hasServer() || isFriend() || !code || !/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(srv || "")) return false;
   try {
     const r = await fetch(srv.replace(/\/$/, "") + "/friend/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invite: code }) });
     const b = await r.json().catch(() => ({}));
     if (!r.ok || !b.key) { toast(b.error === "complet" ? "Invitation refusée : le serveur est complet." : "Ce lien d'invitation n'est plus valable : demande en un nouveau."); return; }
     FR = { srv: srv.replace(/\/$/, ""), key: b.key, at: Date.now() }; save("cr.friend", FR);
-    toast("Invitation acceptée : tu pourras brancher ta montre Coros."); corosStatus();
-  } catch (e) { toast("Invitation impossible pour le moment : vérifie ta connexion."); }
+    toast("Invitation acceptée : branche Strava ou ta montre Coros dans Réglages."); corosStatus(); render(); renderSettings(); stravaStatus(); return true;
+  } catch (e) { toast("Invitation impossible pour le moment : vérifie ta connexion."); return false; }
 }
 function setSync(cls, txt) { const s = $("sync"); s.className = "sync " + cls; s.querySelector("span").textContent = txt; }
 
@@ -1164,7 +1168,7 @@ const K_ACTS = () => K.acts;
 /* ---------- Réglages ---------- */
 function markTheme() { let m = "auto"; try { m = localStorage.getItem("cr.theme") || "auto"; } catch (e) {} document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeSet === m)); }
 function markSex() { const s = UI.bodySex === "f" ? "f" : "h"; document.querySelectorAll("#sexSeg [data-bsex]").forEach(b => b.setAttribute("aria-pressed", b.dataset.bsex === s)); }
-function renderSettings() { applyGuest(); stravaStatus(); markTheme(); markSex(); $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
+function renderSettings() { applyGuest(); stravaStatus(); markTheme(); markSex(); renderInstall(); $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
 $("sSave").onclick = async () => {
   SET = { url: $("sUrl").value.trim().replace(/\/$/, ""), token: $("sToken").value.trim() }; save(K.set, SET);
   if (!hasServer()) { $("sMsg").textContent = "Enregistré. Pas de serveur : tout reste sur cet appareil."; setSync("", "Local"); return; }
@@ -1185,6 +1189,12 @@ $("stravaConnect").onclick = async () => {
   location.href = SET.url + "/strava/connect?key=" + encodeURIComponent(SET.token);
 };
 $("stravaSync").onclick = () => syncStrava(true);
+$("invGo").onclick = async () => {
+  const v = $("invIn").value.trim(); let code = "", srv = "";
+  try { const u = new URL(v); code = u.searchParams.get("invite") || ""; srv = u.searchParams.get("srv") || ""; } catch (e) {}
+  if (!code || !srv) { toast("Ce n'est pas un lien d'invitation Gary : copie le lien complet reçu par message."); return; }
+  if (await joinInvite(code, srv)) $("invIn").value = "";
+};
 $("srvOpen").onclick = () => { UI.showSrv = true; saveUI(); applyGuest(); $("srvCard").scrollIntoView({ block: "center", behavior: "smooth" }); };
 $("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify({ data: DATA, acts: ACTS, imports: IMP, coros: COR }, null, 1)], { type: "application/json" });
@@ -1288,8 +1298,9 @@ function applyGuest() {
     document.querySelector(".wrap").prepend(t);
   }
   if (g && IMP.length) { $("stravaNote").innerHTML = `<div class="note">${IMP.length} sortie${IMP.length > 1 ? "s importées" : " importée"} depuis des fichiers. Pour en ajouter : Réglages, Importer des sorties.</div>`; }
-  else if (g) { $("stravaNote").innerHTML = `<section class="card guest-card"><div class="gc-ic">${icon("lock")}</div><h3>Strava : ${GUEST_MSG.toLowerCase()}</h3><p class="sub">Kilomètres par semaine, Mur des records, dernières sorties et usure des chaussures arriveront plus tard. En attendant, le calendrier, les plans, les outils et le guide marchent sans compte.</p></section>`; }
-  if (g) $("stravaState").textContent = GUEST_MSG + ".";
+  else if (g) { $("stravaNote").innerHTML = `<section class="card guest-card"><div class="gc-ic">${icon("lock")}</div><h3>Strava : il te faut une invitation</h3><p class="sub">Demande un lien d'invitation à la personne qui t'a fait découvrir Gary et ouvre le sur cet appareil : tu pourras brancher Strava ou Coros. Tes courses et tes plans sont gardés. En attendant, le calendrier, les plans, les outils et le guide marchent sans compte.</p></section>`; }
+  $("invBox").hidden = !g;
+  if (g) $("stravaState").textContent = "Pour brancher Strava, il te faut un lien d'invitation : demande le à la personne qui t'a fait découvrir Gary, puis ouvre le sur cet appareil. Tes courses et tes plans sont gardés.";
   // Carte serveur : réservée au propriétaire. Les invités et les amis ne la voient pas, sauf s'ils l'ouvrent eux mêmes.
   { const show = hasServer() || UI.showSrv; $("srvCard").hidden = !show; $("srvOpen").hidden = show; }
   if (isGuest()) { $("srvNote").textContent = "Réservé au propriétaire de l'appli, tu n'as rien à remplir ici. Tes courses et tes plans restent sur cet appareil : pense à « Exporter mes données » de temps en temps pour ne rien perdre."; }
@@ -1400,6 +1411,33 @@ let installEvt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
 const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 const nbsp = t => t.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
+// Installer Gary sur l'écran d'accueil : textes et petites illustrations, partagés entre l'accueil et Réglages
+const INSTALL = {
+  android: ["Touche les trois points en haut à droite de Chrome.", "Choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».", "Gary apparaît avec tes autres applis."],
+  ios: ["Touche le bouton Partager (le carré avec une flèche) en bas de Safari.", "Fais défiler et choisis « Sur l'écran d'accueil ».", "Touche « Ajouter » : Gary est sur ton écran."],
+  desk: ["Dans la barre d'adresse, clique sur l'icône d'installation (un écran avec une flèche).", "Valide « Installer ».", "Gary s'ouvre comme une vraie appli."]
+};
+const MOCK = {
+  ios: [["Touche le bouton Partager. Sur les iPhone récents, il est dans le menu « ··· » en bas.", `<div class="mk-scr"><div class="mk-page"></div><div class="mk-bar"><i></i><i></i><b class="mk-hit">${'<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9h14v-9"/></svg>'}</b><i></i><i></i></div></div>`],
+    ["Choisis « Sur l'écran d'accueil », puis « Ajouter ».", `<div class="mk-scr"><div class="mk-page dim"></div><div class="mk-sheet"><span>Copier</span><span>Ajouter aux favoris</span><span class="mk-hit">Sur l'écran d'accueil<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><span>Liste de lecture</span></div></div>`]],
+  android: [["Dans Chrome, touche les trois points en haut à droite.", `<div class="mk-scr"><div class="mk-top"><span class="mk-url"></span><b class="mk-hit">⋮</b></div><div class="mk-page"></div></div>`],
+    ["Choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».", `<div class="mk-scr"><div class="mk-top"><span class="mk-url"></span><b>⋮</b></div><div class="mk-page dim"></div><div class="mk-menu"><span>Nouvel onglet</span><span>Historique</span><span class="mk-hit">Ajouter à l'écran d'accueil</span><span>Paramètres</span></div></div>`]]
+};
+const detectOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) ? "ios" : /Android/i.test(navigator.userAgent) ? "android" : "desk";
+function installHtml(os, btnId) {
+  return `${os === "android" && installEvt ? `<button type="button" class="btn primary ob-inst" id="${btnId}">Installer Gary</button>` : ""}
+    ${MOCK[os] ? `<div class="mk-row">${MOCK[os].map(([t, h], j) => `<figure class="mk"><div class="mk-ph">${h}</div><figcaption><b>${j + 1}</b>${esc(t).replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»")}</figcaption></figure>`).join("")}</div>${os === "ios" ? `<p class="ob-note"><b>Important sur iPhone :</b> sans ça, Safari peut effacer tes courses après 7 jours sans visite.</p>` : ""}<p class="ob-note">Illustrations simplifiées : ton écran peut être un peu différent.</p>` : `<ol class="ob-steps">${INSTALL.desk.map(x => `<li>${esc(x).replace(/« /g, "«\u00a0").replace(/ »/g, "\u00a0»")}</li>`).join("")}</ol>`}`;
+}
+function renderInstall() {
+  const box = $("instBox"); if (!box) return;
+  const os = UI.instOS || detectOS();
+  document.querySelectorAll("#instSeg [data-inst]").forEach(b => b.setAttribute("aria-pressed", b.dataset.inst === os));
+  box.innerHTML = (isStandalone() ? `<p class="ob-note">Gary est déjà installé sur cet appareil. Voici comment faire sur un autre.</p>` : "") + installHtml(os, "setInstall");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("[data-inst]"); if (b) { UI.instOS = b.dataset.inst; saveUI(); renderInstall(); return; }
+  if (e.target.id === "setInstall" && installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (x) { /* rien */ } installEvt = null; renderInstall(); }
+});
 function onboarding(force) {
   let done = false; try { done = localStorage.getItem("cr.onboarded") === "1"; } catch (e) { /* rien */ }
   let pending = false; try { pending = !!localStorage.getItem("cr.obResume"); } catch (e) { /* rien */ }
@@ -1426,11 +1464,6 @@ function onboarding(force) {
     autre: "Pas de souci : dans Réglages, « Importer des sorties » lit les fichiers de toutes les montres et compteurs.",
     none: "Aucun problème : je calerai tout sur ce que tu m'as dit. Tu pourras brancher une montre plus tard."
   };
-  const INSTALL = {
-    android: ["Touche les trois points en haut à droite de Chrome.", "Choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».", "Gary apparaît avec tes autres applis."],
-    ios: ["Touche le bouton Partager (le carré avec une flèche) en bas de Safari.", "Fais défiler et choisis « Sur l'écran d'accueil ».", "Touche « Ajouter » : Gary est sur ton écran."],
-    desk: ["Dans la barre d'adresse, clique sur l'icône d'installation (un écran avec une flèche).", "Valide « Installer ».", "Gary s'ouvre comme une vraie appli."]
-  };
   const MONTHS = (() => { const out = [], t = today(); for (let k = 0; k < 20; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); out.push([d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), d.toLocaleString("fr-FR", { month: "long", year: "numeric" })]); } return out; })();
   // Date à peu près : début (5), mi (15) ou fin (25) du mois, puis le dimanche qui suit, jour habituel des courses
   const approxDate = (mon, part) => { const [y, m] = mon.split("-").map(Number), d = new Date(y, m - 1, { debut: 5, mi: 15, fin: 24 }[part] || 15); d.setDate(d.getDate() + (7 - d.getDay()) % 7); if (d.getMonth() !== m - 1) d.setDate(d.getDate() - 7); return iso(d); };
@@ -1438,12 +1471,6 @@ function onboarding(force) {
   const dateBlock = (p, val, idDate) => `<div class="ob-l">Sa date</div>${chips(p + "M", [["exact", "Je connais la date"], ["approx", "À peu près"]])}
       ${S[p + "M"] === "approx" ? `<label class="ob-f">Le mois<select id="ob${p}Mon"><option value="">Choisis le mois</option>${MONTHS.map(([v, l]) => `<option value="${v}"${S[p + "Mon"] === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>${chips(p + "Part", [["debut", "Début"], ["mi", "Milieu"], ["fin", "Fin"]])}<p class="ob-note">Je fais un plan sur cette base. Un petit triangle te rappellera de mettre la date exacte.</p>` : `<label class="ob-datebox${val ? " on" : ""}"><span class="ob-dtxt">${val ? fmtD(val) : "Choisir la date"}</span>${icon("calendar")}<input id="${idDate}" type="date" aria-label="Date de la course" value="${esc(val)}"></label>`}`;
   const dateErr = (p, exact) => S[p + "M"] === "approx" ? (!S[p + "Mon"] ? "Choisis le mois de la course." : pd(approxDate(S[p + "Mon"], S[p + "Part"])) < today() ? "Ce moment est déjà passé." : "") : !exact ? "Indique sa date, ou choisis « À peu près »." : pd(exact) < today() ? "Cette date est passée." : "";
-  const MOCK = {
-    ios: [["Touche le bouton Partager. Sur les iPhone récents, il est dans le menu « ··· » en bas.", `<div class="mk-scr"><div class="mk-page"></div><div class="mk-bar"><i></i><i></i><b class="mk-hit">${'<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9h14v-9"/></svg>'}</b><i></i><i></i></div></div>`],
-      ["Choisis « Sur l'écran d'accueil », puis « Ajouter ».", `<div class="mk-scr"><div class="mk-page dim"></div><div class="mk-sheet"><span>Copier</span><span>Ajouter aux favoris</span><span class="mk-hit">Sur l'écran d'accueil<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><span>Liste de lecture</span></div></div>`]],
-    android: [["Dans Chrome, touche les trois points en haut à droite.", `<div class="mk-scr"><div class="mk-top"><span class="mk-url"></span><b class="mk-hit">⋮</b></div><div class="mk-page"></div></div>`],
-      ["Choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».", `<div class="mk-scr"><div class="mk-top"><span class="mk-url"></span><b>⋮</b></div><div class="mk-page dim"></div><div class="mk-menu"><span>Nouvel onglet</span><span>Historique</span><span class="mk-hit">Ajouter à l'écran d'accueil</span><span>Paramètres</span></div></div>`]]
-  };
   const nOpts = [["2", "1 ou 2"], ["3", "3"], ["4", "4"], ["5", "5 ou plus"]];
   function view() {
     const steps = flow(), k = steps[S.step], last = S.step === steps.length - 1;
@@ -1472,8 +1499,7 @@ function onboarding(force) {
       <div class="ob-err" id="obErr" role="alert"></div>`;
     if (k === "watch") body = `<h2>${S.why === "bike" ? "Tu roules avec quoi ?" : "Tu cours avec quoi ?"}</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["garmin", "Garmin"], ["coros", "Coros"], ["suunto", "Suunto"], ["polar", "Polar"], ["decathlon", "Decathlon"], ["phone", "Mon téléphone"], ["strava", "Strava"], ["autre", S.why === "bike" ? "Autre compteur" : "Autre montre"], ["none", "Rien du tout"]])}${S.watch ? gary(typeof WATCH[S.watch] === "function" ? WATCH[S.watch]() : WATCH[S.watch]) : ""}`;
     if (k === "install") body = `<h2>Mets Gary sur ton écran d'accueil</h2><p>Comme une vraie appli, en plein écran. Tu as quel téléphone ?</p>${chips("os", [["ios", "iPhone"], ["android", "Android"], ["desk", "Ordinateur"]])}
-      ${S.os === "android" && installEvt ? `<button type="button" class="btn primary ob-inst" id="obInstall">Installer Gary</button>` : ""}
-      ${MOCK[S.os] ? `<div class="mk-row">${MOCK[S.os].map(([t, h], j) => `<figure class="mk"><div class="mk-ph">${h}</div><figcaption><b>${j + 1}</b>${esc(t)}</figcaption></figure>`).join("")}</div>${S.os === "ios" ? `<p class="ob-note"><b>Important sur iPhone :</b> sans ça, Safari peut effacer tes courses après 7 jours sans visite.</p>` : ""}<p class="ob-note">Illustrations simplifiées : ton écran peut être un peu différent.</p>` : `<ol class="ob-steps">${INSTALL.desk.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`;
+      ${installHtml(S.os, "obInstall")}`;
     if (k === "ready") {
       const say = S.why === "race" ? "Ton plan est prêt. Pas de dispense !" : S.why === "bike" && S.cyclo === "oui" ? "Ton plan vélo est prêt. En selle !" : "Ton objectif de la semaine est posé. On s'y tient !";
       body = gary(say) + `<h2>C'est parti !</h2><p>Avant de te lâcher, je te fais faire le tour du propriétaire. Trente secondes, promis.</p>`; next = "Faire la visite"; skip = "";
@@ -1672,7 +1698,6 @@ document.addEventListener("click", e => {
 
 $("obAgain").onclick = () => onboarding(true);
 $("tourAgain").onclick = () => garyTour("#reglages");
-$("tourFull").onclick = () => garyTour("#reglages", "full");
 /* ---------- Bilan de la semaine passée, par Gary ---------- */
 // Durée de la sortie longue prévue, lue dans le texte du week end (« Sortie longue de 2h10 », « Sortie de 45 min »)
 const plannedLong = t => { const m = String(t || "").match(/(\d+)h(\d{2})?|(\d+) min/); return m ? (m[3] ? +m[3] / 60 : +m[1] + (+m[2] || 0) / 60) : 0; };
