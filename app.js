@@ -180,7 +180,7 @@ const rides = () => allActs().filter(a => /Ride/.test(a.type || ""));
 const vos = id => /^(imp|coros)-/.test(String(id)) ? "" : `<a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
 function weekRides(start) { const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7); return rides().filter(r => { const d = pd(r.date); return d >= a && d < b; }); }
 const BIKE_PRESETS = ["1h facile", "1h30 en endurance", "2h sortie longue vélo", "1 footing remplacé par 1h de vélo", "Home trainer 45 min en ERG"];
-function weekRuns(start) { const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7); return runs().filter(r => { const d = pd(r.date); return d >= a && d < b; }); }
+function weekRuns(start, t) { const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7); return (t === "velo" ? rides() : runs()).filter(r => { const d = pd(r.date); return d >= a && d < b; }); }
 
 /* ---------- Courses ---------- */
 const races = () => (DATA.races || []);
@@ -352,6 +352,10 @@ $("sheet").addEventListener("submit", e => {
     if (!body.name) { $("sheetMsg").textContent = "Donne un nom à la course."; const f = $("f-name"); f.classList.add("err"); f.scrollIntoView({ block: "center", behavior: "smooth" }); f.focus({ preventScroll: true }); f.addEventListener("input", () => f.classList.remove("err"), { once: true }); return; }
     body.logi = Object.assign({}, sheet.logi);
     body.role = $("f-obj").checked ? "objectif" : (prev && prev.role !== "objectif" ? prev.role || "" : "");
+    if (prev && prev.name !== body.name) (DATA.plans || []).filter(p => p.race === prev.id).forEach(p => {
+      if (p.name === "Plan " + prev.name) p.name = "Plan " + body.name;
+      p.weeks.forEach(w => ["weekend", "week"].forEach(k => { if (w[k]) w[k] = w[k].split(prev.name).join(body.name); }));
+    });
     if (prev) Object.assign(prev, body);
     else {
       let id = slug(body.name) + "-" + (body.date || "").slice(0, 4); while (races().some(r => r.id === id)) id += "x"; body.id = id; DATA.races.push(body);
@@ -396,7 +400,7 @@ function racesInWeek(start, excludeId) {
   const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7);
   return races().filter(r => r.id !== excludeId && r.status !== "abandonne" && pd(r.date) && pd(r.date) >= a && pd(r.date) < b).sort((x, y) => x.date.localeCompare(y.date));
 }
-function objType(p) { if (p.type) return p.type; const o = races().find(r => r.id === p.race); const k = o ? raceKm(o) : 0; return k > 43 ? "trail" : k >= 40 ? "marathon" : "semi"; }
+function objType(p) { if (p.type) return p.type; const o = races().find(r => r.id === p.race); if (o && isBike(o)) return "velo"; const k = o ? raceKm(o) : 0; return k > 43 ? "trail" : k >= 40 ? "marathon" : "semi"; }
 // Renvoie un avis sur une course placée dans un plan : niveau (ok, warn, bad), conseil, effet sur la semaine.
 function judge(r, weeksToObj, phase, type) {
   const km = raceKm(r), d = pd(r.date), day = DAYSL[(d.getDay() + 6) % 7];
@@ -433,7 +437,7 @@ function weekDetail(p, x) {
   const a = pd(x.start), e = new Date(a); e.setDate(e.getDate() + 6);
   const m0 = monday(today()).getTime(), st = a.getTime() > m0 ? "next" : a.getTime() === m0 ? "now" : "past";
   const items = String(x.week || "").split(/[.,] /).map(s => s.replace(/\.$/, "").trim()).filter(Boolean);
-  const rs = weekRuns(x.start).sort((p1, q) => String(p1.date).localeCompare(String(q.date)));
+  const rs = weekRuns(x.start, p.type).sort((p1, q) => String(p1.date).localeCompare(String(q.date)));
   const rd = weekRides(x.start);
   const km = rs.reduce((s, r) => s + r.km, 0), tgt = +x.km || 0;
   const longPlan = plannedLong(x.weekend), longDone = Math.max(0, ...rs.map(r => (r.sec || 0) / 3600));
@@ -481,16 +485,16 @@ function renderPlan() {
   const race = races().find(r => r.id === p.race);
   const w = cur >= 0 ? W[cur] : (today() < pd(W[0].start) ? W[0] : null);
   if (w) {
-    const done = weekRuns(w.start).reduce((s, r) => s + r.km, 0), tgt = +w.km || 0, pct = tgt ? Math.min(100, done / tgt * 100) : 0;
+    const done = weekRuns(w.start, p.type).reduce((s, r) => s + r.km, 0), tgt = +w.km || 0, pct = tgt ? Math.min(100, done / tgt * 100) : 0;
     const a = pd(w.start), e = new Date(a); e.setDate(e.getDate() + 6); const jd = race ? daysTo(race.date) : null;
-    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + " km courus" : hasActs() ? fr1(done) + " km courus" : isGuest() ? "Tes km apparaîtront ici une fois ta montre branchée" : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>${icon("sun")}Week end</b>${esc(w.weekend)}</div><div class="blk"><b>${icon("calendar")}En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>${icon("gauge")}Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
+    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + (p.type === "velo" ? " km roulés" : " km courus") : hasActs() ? fr1(done) + (p.type === "velo" ? " km roulés" : " km courus") : isGuest() ? "Tes km apparaîtront ici une fois ta montre branchée" : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>${icon("sun")}Week end</b>${esc(w.weekend)}</div><div class="blk"><b>${icon("calendar")}En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>${icon("gauge")}Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
   } else $("planTop").innerHTML = `<div class="card">Ce plan est terminé.</div>`;
   renderReview(p);
   const maxKm = Math.max(...W.map(x => +x.km || 0), 1);
   const rc = races().find(r => r.id === p.race), w0 = pd(W[0].start), wl = pd(W[W.length - 1].start);
   const nPast = W.filter((x, i) => pd(x.start).getTime() < m0 && i !== cur).length;
   $("planWeeks").innerHTML = `<div class="tl-cap tl-start">${icon("run")}<b>Début de la prépa</b> · ${w0.getDate()} ${MON[w0.getMonth()]}${nPast ? ` · ${nPast} semaine${nPast > 1 ? "s" : ""} passée${nPast > 1 ? "s" : ""}` : ""}</div>` + W.map((x, i) => {
-    const a = pd(x.start), past = a.getTime() <= m0, done = past && hasActs() ? weekRuns(x.start).reduce((s, r) => s + r.km, 0) : null, tgt = +x.km || 0, open = UI.openWeek === x.id;
+    const a = pd(x.start), past = a.getTime() <= m0, done = past && hasActs() ? weekRuns(x.start, p.type).reduce((s, r) => s + r.km, 0) : null, tgt = +x.km || 0, open = UI.openWeek === x.id;
     const gone = a.getTime() < m0 && i !== cur, last = i === W.length - 1;
     const st = gone ? "tl-past" : i === cur ? "tl-cur" : "tl-next";
     if (gone && !open) return `<div class="wrow tl ${st} mini" data-week="${esc(x.id)}" role="button" tabindex="0" aria-expanded="false"><div class="mini-l"><b>${esc(x.label)}</b> · ${a.getDate()} ${MON[a.getMonth()]} · ${esc(x.phase)}</div><div class="mini-r">${done != null ? done.toFixed(0) + " / " : ""}${tgt} km</div></div>`;
@@ -713,6 +717,7 @@ function fitRuns(wk, n, phase) {
 function genWeeks() {
   const race = races().find(r => r.id === $("gRace").value); if (!race || !race.date) return null;
   const type = $("gType").value;
+  if (type === "velo") return genBike(race);
   const rd = monday(pd(race.date));
   // Début du plan laissé vide : durée idéale selon l'épreuve, sans commencer avant cette semaine
   const DK = raceKm(race);
@@ -808,6 +813,74 @@ function genWeeks() {
   });
   return { race, weeks, notes, type, auto, vol: { now, peak, longH }, goal: { mode, amb, target: targetSec ? Math.round(targetSec) : null, pred: predRace ? Math.round(predRace) : null, D } };
 }
+
+/* ---------- Plan vélo (cyclosportive, gran fondo)
+   Durée : 8 semaines sous 80 km, 12 semaines de 80 à 130 km (plan sportive British Cycling, 80 à 120 km),
+   16 semaines au delà (plans century intermédiaires TrainingPeaks).
+   Volume : 4 à 7 h par semaine jusqu'à 120 km, 5 à 10 h au delà (British Cycling).
+   Sortie longue : jusqu'à environ 90 % de la distance, 20 à 30 km de plus par semaine au maximum,
+   au moins 4 h deux à trois semaines avant les longues épreuves (TrainingPeaks).
+   3 semaines de charge puis 1 allégée ; affûtage 1 semaine, 2 au delà de 120 km, volume -30 % en gardant l'intensité. */
+function genBike(race) {
+  const D = raceKm(race) || 100, mode = $("gGoal").value, chrono = mode === "chrono";
+  const v = chrono ? 26 : 23; // km/h moyens pour passer des heures aux km
+  const ideal = D < 80 ? 8 : D <= 130 ? 12 : 16;
+  const rd = monday(pd(race.date));
+  let start = pd($("gStart").value), autoStart = !start;
+  if (autoStart) { start = new Date(rd); start.setDate(start.getDate() - 7 * (ideal - 1)); if (start < monday(today())) start = monday(today()); }
+  start = monday(start);
+  const n = Math.round((rd - start) / (7 * 864e5)) + 1;
+  if (n < 4) return { err: "Il faut au moins 4 semaines avant la cyclo." };
+  if (n > 30) return { err: "Plus de 30 semaines : choisis une date de début plus proche." };
+  const long = D > 120, LP = Math.round(D * 0.9);
+  // Fourchette British Cycling, relevée si la sortie longue seule ne laisse pas 3 h pour le reste de la semaine
+  const HP = Math.max(long ? (chrono ? 10 : 8) : (chrono ? 7 : 6), Math.round(LP / v + 3));
+  // Point de départ : tes heures de vélo des 4 dernières semaines, sinon le bas de la fourchette
+  const lim = today() - 28 * 864e5, rec = rides().filter(r => pd(r.date) >= lim);
+  const recH = rec.reduce((s, r) => s + (r.sec || 0), 0) / 3600 / 4;
+  const H0 = Math.min(HP, rec.length ? Math.max(2, recH) : (long ? 5 : 4));
+  const lim30 = today() - 30 * 864e5, base30 = Math.max(0, ...rides().filter(r => pd(r.date) >= lim30).map(r => +r.km || 0));
+  const taper = long ? 2 : 1, peakIdx = n - 2 - taper;
+  const RWn = runsPerWeek().n, rideN = i => Math.max(2, Math.min(5, $("gRuns").value ? RWn : (i >= 4 ? 4 : 3)));
+  const hTxt = h => { const m = Math.round(h * 4) * 15; return m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : ""); };
+  const weeks = [], longs = [];
+  const l0 = Math.min(LP * 0.6, Math.max(30, D * 0.4, base30));
+  for (let i = 0; i < n; i++) {
+    const s = new Date(start); s.setDate(s.getDate() + 7 * i);
+    let phase, H, lk;
+    if (i === n - 1) { phase = "Course"; H = HP * 0.35; lk = 0; }
+    else if (i > peakIdx) { const j = i - peakIdx; phase = "Affûtage"; H = HP * (j === 1 ? 0.7 : 0.5); lk = LP * (j === 1 && taper === 2 ? 0.6 : 0.45); }
+    else if (i === peakIdx) { phase = "Pic"; H = HP; lk = LP; }
+    else {
+      const prog = peakIdx > 0 ? i / peakIdx : 1; H = H0 + (HP - H0) * prog; lk = l0 + (LP - l0) * prog;
+      phase = i < peakIdx * 0.45 ? "Base" : "Construction";
+      if (i > 0 && (i + 1) % 4 === 0) { phase = "Allégée"; H *= 0.7; lk *= 0.7; }
+    }
+    if (lk > 0 && phase !== "Allégée" && phase !== "Affûtage") { const prev = Math.max(base30, ...longs.slice(-4)); if (prev > 0) lk = Math.min(lk, prev + 30); }
+    lk = lk > 0 ? Math.max(25, Math.round(lk / 5) * 5) : 0; longs.push(lk);
+    const N = rideN(i), lh = lk / v, mid = Math.min(2, Math.max(0.75, (H - lh) / Math.max(1, N - 1)));
+    const km = Math.round(Math.max(H * v, lk + (N - 1) * mid * v * 0.9));
+    const b2b = D >= 150 && lk >= 100 && (phase === "Construction" || phase === "Pic") ? ` Dimanche : 1h facile sur jambes fatiguées.` : "";
+    let we, wk;
+    const m = hTxt(mid);
+    if (phase === "Course") { we = `Jour J : ${race.name}. Pars tranquille, mange toutes les 30 à 45 min, finis fort.`; wk = `2 sorties courtes de 45 min, 1 avec 3 × 2 min vif pour réveiller les jambes`; }
+    else {
+      we = `Sortie longue : ${lk} km, environ ${hTxt(lh)}, en endurance (tu peux discuter)${phase === "Pic" || phase === "Construction" ? ". Teste ton ravitaillement" : ""}.${b2b}`;
+      const extra = N >= 4 ? `, 1 sortie souple de ${hTxt(Math.min(mid, 1))}` : "";
+      const extra5 = N >= 5 ? `, 1 sortie endurance de ${m}` : "";
+      const q = hTxt(Math.max(1, mid)), q2 = hTxt(Math.max(1.25, mid));
+      if (phase === "Base") wk = `1 sortie endurance de ${m}, 1 sortie de ${q} avec 3 × 8 min en tempo${extra}${extra5}`;
+      else if (phase === "Construction") wk = `1 sortie de ${q2} avec 2 × 15 min soutenu (quelques mots seulement), 1 sortie endurance de ${m}${extra}${extra5}`;
+      else if (phase === "Pic") wk = `1 sortie de ${q2} avec 2 × 20 min soutenu, 1 sortie endurance de ${m}${extra}${extra5}`;
+      else if (phase === "Allégée") wk = `2 sorties faciles de ${hTxt(Math.min(mid, 1))}, pas d'intensité`;
+      else wk = `1 sortie de 1h avec 3 × 5 min soutenu, 1 sortie facile de 45 min`;
+    }
+    weeks.push({ id: "w" + String(i + 1).padStart(2, "0"), label: "S" + (i + 1), start: iso(s), phase, km, weekend: we, week: wk, runs: N,
+      paces: "Endurance : tu peux discuter. Tempo : respiration marquée. Soutenu (sweet spot, 88 à 93 % de la FTP) : quelques mots seulement." });
+  }
+  return { race, weeks, notes: [], type: "velo", auto: { runs: { n: rideN(4) }, start: autoStart, ideal, startDate: iso(start), now: true, peak: true, longH: true, src: rec.length ? "tes 4 dernières semaines de vélo" : "estimé, bas de la fourchette British Cycling", why: "" },
+    vol: { now: Math.round(H0 * v), peak: Math.round(HP * v), longH: LP / v, longKm: LP, hours: [Math.round(H0 * 10) / 10, HP] }, goal: { mode, D } };
+}
 function renderGen() {
   const sel = $("gRace"); const keep = sel.value;
   sel.innerHTML = upcoming().map(r => `<option value="${esc(r.id)}">${esc(r.name)} · ${fmtD(r.date)}</option>`).join("");
@@ -817,9 +890,11 @@ function renderGen() {
   if (!g) { $("gOut").innerHTML = "Choisis une course avec une date."; return; }
   if (g.err) { $("gOut").innerHTML = esc(g.err); return; }
   const max = Math.max(...g.weeks.map(w => w.km), 1), G = g.goal;
-  $("gAmbRow").hidden = G.mode !== "chrono" || g.type === "trail";
+  $("gAmbRow").hidden = G.mode !== "chrono" || g.type === "trail" || g.type === "velo";
+  { const vb = g.type === "velo"; $("gNow").closest("label").hidden = vb; $("gCross").closest("fieldset").hidden = vb; }
   let gl = "";
-  if (G.mode === "finisher") gl = `<b>Objectif finisher.</b> Moins d'intensité, plus de temps sur les pieds : une seule séance de qualité légère par semaine, les sorties longues en endurance, la marche est permise.`;
+  if (g.type === "velo") gl = `<b>Plan vélo, ${G.mode === "chrono" ? "objectif chrono" : "objectif finir bien"}.</b> De ${g.vol.hours[0]} à ${g.vol.hours[1]} h de vélo par semaine, sortie longue jusqu'à ${g.vol.longKm} km (environ 90 % de la distance), 3 semaines de charge puis 1 allégée, affûtage avant le jour J. Les sources sont dans Guide, Les règles du plan.`;
+  else if (G.mode === "finisher") gl = `<b>Objectif finisher.</b> Moins d'intensité, plus de temps sur les pieds : une seule séance de qualité légère par semaine, les sorties longues en endurance, la marche est permise.`;
   else if (g.type === "trail") gl = `<b>Objectif chrono en trail.</b> Le temps dépend trop du terrain et du dénivelé pour une allure cible : le plan ajoute des côtes longues et du seuil. Vise un classement ou un temps de référence d'une édition passée.`;
   else if (G.target) {
     const gap = G.pred ? (G.target / G.pred - 1) * 100 : null;
@@ -1149,12 +1224,12 @@ function onboarding(force) {
     const steps = flow(), k = steps[S.step], last = S.step === steps.length - 1;
     let body = "", next = "Suivant", skip = "Passer";
     if (k === "hello") { body = gary("Salut, moi c'est <b>Gary</b>, ton coach.") + `<h2>On s'y met ?</h2><p>Quelques questions, une minute, et je m'occupe du reste. Pas besoin d'être un pro.</p>`; next = "C'est parti"; skip = "Plus tard"; }
-    if (k === "why") body = `<h2>Qu'est ce qui t'amène ?</h2><p>Tu pourras changer d'avis quand tu veux.</p>${chips("why", [["race", "Préparer une course", "Un 10 km, un semi, un marathon, un trail"], ["fun", "Courir pour le plaisir", "Garder le rythme, sans date à viser"], ["bike", "Surtout du vélo", "Suivre mes sorties, une cyclo en vue"]], true)}<div class="ob-err" id="obErr" role="alert"></div>`;
+    if (k === "why") body = `<h2>Qu'est ce qui t'amène ?</h2><p>Tu pourras changer d'avis quand tu veux.</p>${chips("why", [["race", "Préparer une course à pied", "Un 10 km, un semi, un marathon, un trail"], ["fun", "Courir pour le plaisir", "Garder le rythme, sans date à viser"], ["bike", "Surtout du vélo", "Suivre mes sorties, une cyclo en vue"]], true)}<div class="ob-err" id="obErr" role="alert"></div>`;
     if (k === "race") body = `<h2>Ta prochaine course</h2><p>Celle que tu prépares, même si tu n'es pas encore inscrit.</p>
       <label class="ob-f">Son nom<input id="obName" type="text" placeholder="Ex. Semi de Paris" value="${esc(S.name)}"></label>
       <label class="ob-f">Sa date<input id="obDate" type="date" value="${esc(S.date)}"></label>
-      <div class="ob-l">La distance</div>${chips("dist", [["10", "10 km"], ["21.1", "Semi"], ["42.195", "Marathon"], ["trail", "Trail ou ultra"]])}
-      ${S.dist === "trail" ? `<label class="ob-f">Combien de km ?<input id="obKm" type="number" inputmode="decimal" placeholder="Ex. 30" value="${esc(S.km)}"></label>` : ""}
+      <div class="ob-l">La distance</div>${chips("dist", [["5", "5 km"], ["10", "10 km"], ["21.1", "Semi"], ["42.195", "Marathon"], ["trail", "Trail ou ultra"], ["autre", "Autre distance"]])}
+      ${S.dist === "trail" || S.dist === "autre" ? `<label class="ob-f">Combien de km ?<input id="obKm" type="number" inputmode="decimal" placeholder="Ex. 30" value="${esc(S.km)}"></label>` : ""}
       <div class="ob-err" id="obErr" role="alert"></div>`;
     if (k === "level") body = `<h2>Ton rythme aujourd'hui</h2><div class="ob-l">Tu cours combien de fois par semaine ?</div>${chips("runs", nOpts)}
       <div class="ob-l">Ton objectif</div>${chips("goal", [["finisher", "Finir en profitant"], ["chrono", "Faire un chrono"]])}
@@ -1167,7 +1242,7 @@ function onboarding(force) {
     if (k === "watch") body = `<h2>${S.why === "bike" ? "Tu roules avec quoi ?" : "Tu cours avec quoi ?"}</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["coros", "Coros"], ["garmin", "Garmin"], ["strava", "Strava"], ["autre", S.why === "bike" ? "Autre compteur" : "Autre montre"], ["none", "Rien du tout"]])}${S.watch ? gary(WATCH[S.watch]) : ""}`;
     if (k === "install") body = `<h2>Mets Gary sur ton écran d'accueil</h2><p>Comme une vraie appli, en plein écran.</p>${installEvt ? `<button type="button" class="btn primary ob-inst" id="obInstall">Installer Gary</button>` : `<ol class="ob-steps">${INSTALL[os].map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`;
     if (k === "ready") {
-      const say = S.why === "race" ? "Ton plan est prêt. Pas de dispense !" : "Ton objectif de la semaine est posé. On s'y tient !";
+      const say = S.why === "race" ? "Ton plan est prêt. Pas de dispense !" : S.why === "bike" && S.cyclo === "oui" ? "Ton plan vélo est prêt. En selle !" : "Ton objectif de la semaine est posé. On s'y tient !";
       body = gary(say) + `<h2>C'est parti !</h2><p>Avant de te lâcher, je te fais faire le tour du propriétaire. Trente secondes, promis.</p>`; next = "Faire la visite"; skip = "";
     }
     el.innerHTML = nbsp(`<div class="ob-card"><div class="ob-dots" aria-hidden="true">${steps.map((_, i) => `<i class="${i === S.step ? "on" : i < S.step ? "done" : ""}"></i>`).join("")}</div>
@@ -1186,9 +1261,9 @@ function onboarding(force) {
   function uid(name, date) { let id = slug(name) + "-" + date.slice(0, 4); while (races().some(r => r.id === id)) id += "x"; return id; }
   function build() {
     if (S.why === "race") {
-      const km = S.dist === "trail" ? (parseFloat(String(S.km).replace(",", ".")) || 30) : +S.dist;
+      const km = S.dist === "trail" || S.dist === "autre" ? (parseFloat(String(S.km).replace(",", ".")) || 30) : +S.dist;
       const id = uid(S.name, S.date);
-      DATA.races.push({ id, name: S.name, date: S.date, type: S.dist === "trail" ? "trail" : "route", status: "inscrit", distance: String(km).replace(".", ",") + " km", role: "objectif" });
+      DATA.races.push({ id, name: S.name, date: S.date, type: S.dist === "trail" || (S.dist === "autre" && km > 42.2) ? "trail" : "route", status: "inscrit", distance: String(km).replace(".", ",") + " km", role: "objectif" });
       if (S.t10 && parseTime(S.t10) > 0) DATA.refs = Object.assign({}, DATA.refs, { 10: S.t10 });
       delete DATA.free;
       persist(true); render();
@@ -1199,8 +1274,10 @@ function onboarding(force) {
       return;
     }
     DATA.free = { sport: S.why === "bike" ? "bike" : "run", n: +S.n || 3 };
-    if (S.why === "bike" && S.cyclo === "oui" && S.bName && S.bDate) DATA.races.push({ id: uid(S.bName, S.bDate), name: S.bName, date: S.bDate, type: "velo", status: "inscrit", distance: (S.bKm ? String(S.bKm).replace(".", ",") + " km" : ""), role: "objectif" });
+    const cy = S.why === "bike" && S.cyclo === "oui" && S.bName && S.bDate ? uid(S.bName, S.bDate) : null;
+    if (cy) DATA.races.push({ id: cy, name: S.bName, date: S.bDate, type: "velo", status: "inscrit", distance: String(parseFloat(String(S.bKm).replace(",", ".")) || 100).replace(".", ",") + " km", role: "objectif" });
     persist(true); render();
+    if (cy) { renderGen(); const g = $("gRace"); g.value = cy; g.dispatchEvent(new Event("change")); $("gType").value = "velo"; $("gGoal").value = "finisher"; $("gRuns").value = S.n; $("gGoal").dispatchEvent(new Event("input")); if (genWeeks()) $("gSave").click(); }
   }
   el.addEventListener("click", async e => {
     const c = e.target.closest(".ob-chip");
@@ -1213,7 +1290,7 @@ function onboarding(force) {
     const fail = m => { $("obErr").textContent = m; };
     if (k === "why" && !S.why) return fail("Choisis ce qui te ressemble le plus.");
     if (k === "race") {
-      const err = !S.name ? "Donne un nom à ta course." : !S.date ? "Indique sa date." : pd(S.date) < today() ? "Cette date est passée." : !S.dist ? "Choisis la distance." : S.dist === "trail" && !(parseFloat(S.km) > 0) ? "Indique le nombre de km." : "";
+      const err = !S.name ? "Donne un nom à ta course." : !S.date ? "Indique sa date." : pd(S.date) < today() ? "Cette date est passée." : !S.dist ? "Choisis la distance." : (S.dist === "trail" || S.dist === "autre") && !(parseFloat(S.km) > 0) ? "Indique le nombre de km." : "";
       if (err) return fail(err);
     }
     if (k === "bike" && S.cyclo === "oui") {
@@ -1233,8 +1310,8 @@ function garyTour(end) {
   if (document.querySelector(".tour")) return;
   const free = DATA && DATA.free, bike = free && free.sport === "bike";
   const T = [
-    ["courses", "Courses", "Ton calendrier. Ajoute les courses qui te tentent, je compte les jours et je te rappelle les inscriptions."],
-    ["plan", "Plan", free ? `Ton objectif : ${free.n} sorties par semaine. Je compte tes ${bike ? "sorties vélo" : "sorties"} et je fais le bilan chaque lundi.` : "Ta semaine d'entraînement : ce qui est au programme, et ce que tu as fait. Touche une semaine pour le détail."],
+    ["courses", "Courses", "Ton calendrier. Ajoute les courses qui te tentent, je compte les jours. Touche une course pour la modifier ou la renommer."],
+    ["plan", "Plan", free && !(DATA.plans || []).length ? `Ton objectif : ${free.n} sorties par semaine. Je compte tes ${bike ? "sorties vélo" : "sorties"} et je fais le bilan chaque lundi.` : "Ta semaine d'entraînement : ce qui est au programme, et ce que tu as fait. Touche une semaine pour le détail."],
     ["entrainement", "Strava", "Tes sorties, tes kilomètres et tes records, dès que ta montre est branchée."],
     ["outils", "Outils", bike ? "Le prédicteur de chrono et le générateur de plan, pour le jour où tu chausses les baskets." : "Le prédicteur de chrono, et le générateur de plan pour chaque nouvelle course."],
     ["guide", "Guide", "Douleurs, renfo, nutrition, allures : tout ce que je sais, avec mes sources."],
@@ -1297,7 +1374,7 @@ function weekReview(p) {
   if (!p || !hasActs()) return null;
   const last = monday(today()); last.setDate(last.getDate() - 7);
   const w = p.weeks.find(x => x.start === iso(last)); if (!w || w.phase === "Course") return null;
-  const rs = weekRuns(w.start), km = rs.reduce((s, r) => s + r.km, 0), tgt = +w.km || 0;
+  const rs = weekRuns(w.start, p.type), km = rs.reduce((s, r) => s + r.km, 0), tgt = +w.km || 0;
   const longDone = Math.max(0, ...rs.map(r => (r.sec || 0) / 3600)), longPlan = plannedLong(w.weekend);
   const ratio = tgt ? km / tgt : 1;
   const lvl = ratio > 1.15 ? "trop" : ratio >= 0.9 ? "ok" : ratio >= 0.7 ? "moyen" : "bas";

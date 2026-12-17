@@ -30,6 +30,11 @@ window.KNOWLEDGE = {
         ["Ultra : le dos à dos", "À partir de 60 km, la sortie longue du samedi est suivie le dimanche d'une sortie plus courte (environ 45 % de la veille) sur jambes fatiguées. La plupart des plans ultra s'appuient sur ces enchaînements le week end (guide ultra et plans 100 km TrainingPeaks). La proportion de 45 % est un choix de l'appli."],
         ["80 / 20", "80 % du volume en endurance facile, 20 % maximum en séances dures (Seiler, 2010 ; Stöggl et Sperlich, 2015). Une seule séance de qualité par semaine en préparation finisher."],
         ["Les courses servent de séances", "Un semi au milieu d'une préparation se court en endurance active et remplace la sortie longue ; une grosse course est suivie d'une semaine de récupération. Logique de l'appli, inspirée de Pfitzinger (courses de préparation)."],
+        ["Vélo : durée du plan", "8 semaines sous 80 km, 12 semaines de 80 à 130 km, 16 semaines au delà. Source : plan sportive 12 semaines de British Cycling (80 à 120 km) ; plans century intermédiaires de 16 semaines (TrainingPeaks) ; plans gran fondo de 8 semaines pour cyclistes qui ont déjà une base."],
+        ["Vélo : volume", "4 à 7 h par semaine jusqu'à 120 km, 5 à 10 h au delà, le haut de la fourchette pour un objectif chrono (British Cycling). 3 sorties par semaine au début, 4 à partir de la semaine 5 ; en semaine, 2 h maximum par sortie (British Cycling)."],
+        ["Vélo : sortie longue", "Elle monte jusqu'à environ 90 % de la distance de la cyclo, au plus 20 à 30 km de plus d'une semaine à l'autre. Pour les longues épreuves, au moins une sortie de 4 h deux à trois semaines avant (TrainingPeaks). Au delà de 150 km, le lendemain de la sortie longue : 1 h facile sur jambes fatiguées."],
+        ["Vélo : intensité", "Surtout de l'endurance où l'on peut discuter, plus du tempo puis du « sweet spot » (88 à 93 % de la FTP, quelques mots seulement), la séance clé des plans gran fondo intermédiaires (TrainingPeaks)."],
+        ["Vélo : allégée et affûtage", "3 semaines de charge puis 1 semaine allégée à environ 70 %. Affûtage d'1 semaine, 2 au delà de 120 km : volume réduit d'environ 30 % puis de moitié, intensité gardée (plans century et taper TrainingPeaks)."],
         ["Le genou d'abord", "Une douleur qui revient pendant une sortie : on coupe et on allège la semaine."]
       ]
     },
