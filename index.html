@@ -493,6 +493,11 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
 .rec .vos{position:absolute;top:10px;right:10px;margin:0}.rec{position:relative}
 .rec.off .rs{margin-top:6px}
 .fame-it{position:relative;padding-right:36px}.fame-it .vos{position:absolute;right:0;top:0;margin:0}
+.reset-warn{background:rgba(229,72,77,.1);border-radius:14px;padding:14px 16px;font-size:14px;line-height:1.5}
+.reset-warn b{color:#C2373C}.reset-warn ul{margin:8px 0 0;padding-left:20px}
+@media (prefers-color-scheme:dark){.reset-warn{background:rgba(229,72,77,.18)}.reset-warn b{color:#FF8A8D}}
+.btn.primary.danger-fill{background:#D93B40!important;color:#fff!important;box-shadow:none!important}
+.btn.primary:disabled{opacity:.45;cursor:not-allowed}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -632,7 +637,7 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
     </section>
     <section class="card form">
       <h3>💾 Sauvegarde</h3>
-      <div class="actions"><button class="btn ghost" type="button" id="exportBtn">Exporter mes données</button><label class="btn ghost" style="display:inline-block;cursor:pointer">Importer un fichier<input type="file" id="importFile" accept="application/json" hidden></label><button class="btn danger" type="button" id="resetBtn">Revenir aux données de départ</button></div>
+      <div class="actions"><button class="btn ghost" type="button" id="exportBtn">Exporter mes données</button><label class="btn ghost" style="display:inline-block;cursor:pointer">Importer un fichier<input type="file" id="importFile" accept="application/json" hidden></label><button class="btn ghost" type="button" id="restoreBtn" hidden>Restaurer la sauvegarde</button><button class="btn danger" type="button" id="resetBtn">Réinitialiser l'appli</button></div>
     </section>
   </main>
 </div>
@@ -644,15 +649,15 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
     <div class="actions">
       <div class="sub" id="sheetMsg" role="status"></div>
       <button class="btn danger" type="button" id="delBtn">Supprimer</button>
-      <div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="closeBtn">Fermer</button><button class="btn primary" type="submit">Enregistrer</button></div>
+      <div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="closeBtn">Fermer</button><button class="btn primary" type="submit" id="saveBtn">Enregistrer</button></div>
     </div>
   </form>
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=42"></script>
-<script src="body.js?v=42"></script>
-<script src="anim.js?v=42"></script>
-<script src="app.js?v=42"></script>
+<script src="knowledge.js?v=43"></script>
+<script src="body.js?v=43"></script>
+<script src="anim.js?v=43"></script>
+<script src="app.js?v=43"></script>
 </body>
 </html>

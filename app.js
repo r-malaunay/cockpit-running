@@ -323,7 +323,7 @@ function openWeekEdit(planId, weekId) {
   $("sheetBody").innerHTML = field("phase", "Phase", "phase", w.phase) + field("km", "Km visés", "number", w.km) + field("weekend", "Week end", "area", w.weekend) + field("week", "En semaine", "area", w.week) + field("bike", "Vélo (facultatif)", "area", w.bike || "") + `<div class="chips">${BIKE_PRESETS.map(b => `<button type="button" class="chip" data-bikepreset="${esc(b)}">+ ${esc(b)}</button>`).join("")}<button type="button" class="chip" data-bikepreset="">Effacer</button></div>`;
   showSheet(false);
 }
-function showSheet(canDelete) { $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; $("sheetBg").hidden = false; }
+function showSheet(canDelete) { const sb = $("saveBtn"); sb.textContent = "Enregistrer"; sb.classList.remove("danger-fill"); sb.disabled = false; $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; $("sheetBg").hidden = false; }
 function closeSheet() { $("sheetBg").hidden = true; sheet = null; }
 const slug = s => (s || "course").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "course";
 $("sheet").addEventListener("submit", e => {
@@ -339,6 +339,9 @@ $("sheet").addEventListener("submit", e => {
     else {
       let id = slug(body.name) + "-" + (body.date || "").slice(0, 4); while (races().some(r => r.id === id)) id += "x"; body.id = id; DATA.races.push(body);
     }
+  } else if (sheet.kind === "reset") {
+    if ($("f-confirm").value.trim().toUpperCase() !== "EFFACER") { $("sheetMsg").textContent = "Tape EFFACER pour confirmer."; return; }
+    if (doReset()) closeSheet(); return;
   } else if (sheet.kind === "shoes") {
     DATA.shoeProfile = Object.fromEntries(SHOE_F.map(([k]) => [k, $("f-shoe-" + k).value.trim()]));
   } else if (sheet.kind === "plan") {
@@ -875,11 +878,33 @@ $("importFile").onchange = async e => {
   catch (err) { toast("Ce fichier n'est pas une sauvegarde RunHub."); }
   e.target.value = "";
 };
-$("resetBtn").onclick = async () => {
-  const b = $("resetBtn"); if (!b.dataset.c) { b.dataset.c = "1"; b.textContent = "Confirmer : tout remplacer"; return; }
-  b.dataset.c = ""; b.textContent = "Revenir aux données de départ";
-  const seed = await fetch("seed.json").then(r => r.json()); DATA = seed; persist(true); render(); toast("Données de départ rechargées.");
+/* Réinitialiser : confirmation tapée, sauvegarde automatique sur ce téléphone avant d'effacer */
+const loadBackup = () => { try { return JSON.parse(localStorage.getItem("cr.backup") || "null"); } catch (e) { return null; } };
+function markBackup() { const bk = loadBackup(), b = $("restoreBtn"); if (!b) return; b.hidden = !(bk && bk.data); if (bk && bk.at) b.textContent = "Restaurer la sauvegarde du " + new Date(bk.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) + " à " + new Date(bk.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }); }
+$("resetBtn").onclick = () => {
+  sheet = { kind: "reset" };
+  const nr = races().length, np = (DATA.plans || []).length;
+  $("sheetTitle").textContent = "⚠️ Réinitialiser l'appli";
+  $("sheetBody").innerHTML = `<div class="reset-warn"><b>Tout ce que tu as saisi sera effacé, sur ce téléphone et sur ton serveur :</b><ul><li>${nr} course${nr > 1 ? "s" : ""} et leur logistique</li><li>${np} plan${np > 1 ? "s" : ""} d'entraînement</li><li>tes chronos du prédicteur et ton profil chaussures</li></ul>Strava n'est pas touché. Une sauvegarde reste sur ce téléphone pour revenir en arrière.</div>`
+    + `<label>Pour confirmer, tape EFFACER<input type="text" id="f-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`;
+  showSheet(false);
+  const sb = $("saveBtn"); sb.textContent = "Tout effacer"; sb.classList.add("danger-fill"); sb.disabled = true;
+  $("f-confirm").addEventListener("input", e => { sb.disabled = e.target.value.trim().toUpperCase() !== "EFFACER"; });
 };
+function doReset() {
+  try { localStorage.setItem("cr.backup", JSON.stringify({ at: Date.now(), data: DATA })); } catch (e) { $("sheetMsg").textContent = "Impossible de faire la sauvegarde, rien n'a été effacé."; return false; }
+  const keep = { serverUpdatedAt: DATA.serverUpdatedAt };
+  DATA = Object.assign({ races: [], plans: [] }, keep); UI.plan = null; saveUI();
+  persist(true); markBackup(); render(); renderSettings();
+  toast("Appli réinitialisée. Pour revenir en arrière : Réglages, Restaurer la sauvegarde.");
+  return true;
+}
+$("restoreBtn").onclick = () => {
+  const bk = loadBackup(); if (!bk || !bk.data) return;
+  const b = $("restoreBtn"); if (!b.dataset.c) { b.dataset.c = "1"; b.textContent = "Confirmer : remplacer par la sauvegarde"; setTimeout(() => { delete b.dataset.c; markBackup(); }, 4000); return; }
+  delete b.dataset.c; DATA = Object.assign(bk.data, { serverUpdatedAt: DATA.serverUpdatedAt }); persist(true); render(); renderSettings(); toast("Sauvegarde restaurée.");
+};
+markBackup();
 
 /* ---------- Clics ---------- */
 document.addEventListener("click", e => {
