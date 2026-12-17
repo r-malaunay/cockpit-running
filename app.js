@@ -164,8 +164,8 @@ async function buildFame() {
 }
 // Strava gardé sur le serveur : un seul appel ramène tout l'historique, les records et les chaussures
 async function syncFromCache(manual) {
-  if (manual) { try { await api("/strava/refresh", { method: "POST" }); } catch (e) { if (e.status === 404) return false; } }
-  const r = await api("/strava/cache?since=" + (manual ? 0 : (ACTS.cacheAt || 0)));
+  if (manual) { try { await capi("/strava/refresh", { method: "POST" }); } catch (e) { if (e.status === 404) return false; } }
+  const r = await capi("/strava/cache?since=" + (manual ? 0 : (ACTS.cacheAt || 0)));
   const b = r.body || {}; ACTS.meta = b.meta || {}; ACTS.cacheMode = true;
   if (!b.same && (b.list || []).length) {
     const all = b.list || [], lim = Date.now() - 400 * 864e5;
@@ -194,14 +194,14 @@ function stravaShow(on, athlete) {
   $("stravaDisc").hidden = !on; $("stravaConnect").hidden = !!on;
   const pl = $("stravaPill"); pl.hidden = false; pl.className = "cr-pill" + (on ? " on" : ""); pl.textContent = on ? "Connecté" : "Non connecté";
 }
-async function stravaStatus() { if (!hasServer()) return; try { const st = await api("/strava/status"); stravaShow(st.body.connected, st.body.athlete); } catch (e) { /* hors ligne */ } }
+async function stravaStatus() { if (!corosOK()) return; try { const st = await capi("/strava/status"); stravaShow(st.body.connected, st.body.athlete); } catch (e) { /* hors ligne */ } }
 async function syncStrava(manual) {
-  if (!hasServer() || !navigator.onLine) { if (manual) toast("Configure d'abord ton serveur dans Réglages."); return; }
+  if (!corosOK() || !navigator.onLine) { if (manual) toast("Configure d'abord ton serveur dans Réglages."); return; }
   try {
-    const st = await api("/strava/status");
+    const st = await capi("/strava/status");
     stravaShow(st.body.connected, st.body.athlete);
     if (!st.body.connected) { if (manual) toast("Connecte Strava d'abord."); return; }
-    try { if (await syncFromCache(manual)) return; } catch (e) { if (e.status !== 404) throw e; }
+    try { if (await syncFromCache(manual)) return; } catch (e) { if (e.status !== 404 || isFriend()) throw e; }
     const lastDate = ACTS.list.length ? Math.max(...ACTS.list.map(a => new Date(a.date).getTime())) : 0;
     const after = lastDate ? Math.floor(lastDate / 1000) - 3 * 86400 : Math.floor((Date.now() - 400 * 864e5) / 1000);
     let page = 1, got = [];
@@ -759,7 +759,7 @@ function renderFame() {
 function renderTraining() {
   renderFame();
   const rs = runs();
-  $("stravaNote").innerHTML = !hasServer() ? `<div class="note">Strava se branche via ton serveur personnel : voir l'onglet Réglages et le guide d'installation.</div>` : !ACTS.at ? `<div class="note">Aucune sortie chargée pour l'instant. Va dans Réglages, connecte Strava puis « Mettre à jour mes sorties ».</div>` : `<div class="sub">Dernière mise à jour : ${new Date(ACTS.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>`;
+  $("stravaNote").innerHTML = !corosOK() ? `<div class="note">Strava se branche via ton serveur personnel : voir l'onglet Réglages et le guide d'installation.</div>` : !ACTS.at ? `<div class="note">Aucune sortie chargée pour l'instant. Va dans Réglages, connecte Strava puis « Mettre à jour mes sorties ».</div>` : `<div class="sub">Dernière mise à jour : ${new Date(ACTS.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</div>`;
   const m0 = monday(today());
   const wk = rs.filter(r => pd(r.date) >= m0).reduce((s, r) => s + r.km, 0);
   const d28 = new Date(today() - 28 * 864e5); const k28 = rs.filter(r => pd(r.date) >= d28).reduce((s, r) => s + r.km, 0);
@@ -1166,13 +1166,13 @@ $("sSave").onclick = async () => {
 $("stravaDisc").onclick = async e => {
   const b = e.currentTarget;
   if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Confirmer : tout effacer"; setTimeout(() => { delete b.dataset.sure; b.textContent = "Déconnecter Strava"; }, 4000); return; }
-  try { await api("/strava/disconnect", { method: "POST" }); } catch (x) { toast("Serveur injoignable."); return; }
+  try { await capi("/strava/disconnect", { method: "POST" }); } catch (x) { toast("Serveur injoignable."); return; }
   ACTS = { list: [], shoes: [], at: 0 }; save(K.acts, ACTS); toast("Strava déconnecté : accès révoqué et données Strava effacées du serveur."); renderSettings(); render();
 };
 $("stravaConnect").onclick = async () => {
-  if (!hasServer()) { toast("Configure d'abord ton serveur."); return; }
+  if (!corosOK()) { toast("Configure d'abord ton serveur."); return; }
   // Lien à usage unique : le code d'accès ne passe plus dans l'adresse
-  try { const r = await api("/strava/link", { method: "POST" }); if (r.body && r.body.url) { location.href = r.body.url; return; } } catch (e) { if (e.status !== 404) { toast("Serveur injoignable."); return; } }
+  try { const r = await capi("/strava/link", { method: "POST" }); if (r.body && r.body.url) { location.href = r.body.url; return; } } catch (e) { if (e.status === 403) { toast("Strava est complet pour le moment : 10 personnes maximum tant que Strava n'a pas validé Gary."); return; } if (e.status !== 404 || isFriend()) { toast("Serveur injoignable."); return; } }
   location.href = SET.url + "/strava/connect?key=" + encodeURIComponent(SET.token);
 };
 $("stravaSync").onclick = () => syncStrava(true);
@@ -1266,7 +1266,7 @@ window.addEventListener("hashchange", route);
 window.addEventListener("online", () => { syncData(); syncStrava(false); });
 
 function applyGuest() {
-  const g = isGuest(); document.body.classList.toggle("guest", g);
+  const g = isGuest() && !isFriend(); document.body.classList.toggle("guest", g);
   document.body.classList.toggle("has-imp", IMP.length > 0); renderImports();
   if (g) ["gNow"].forEach(id => { const el = $(id); if (el && el.placeholder === "Auto") el.placeholder = "Estimé"; });
   // iPhone : hors écran d'accueil, Safari peut effacer les données après 7 jours sans visite
@@ -1279,7 +1279,8 @@ function applyGuest() {
   }
   if (g && IMP.length) { $("stravaNote").innerHTML = `<div class="note">${IMP.length} sortie${IMP.length > 1 ? "s importées" : " importée"} depuis des fichiers. Pour en ajouter : Réglages, Importer des sorties.</div>`; }
   else if (g) { $("stravaNote").innerHTML = `<section class="card guest-card"><div class="gc-ic">${icon("lock")}</div><h3>Strava : ${GUEST_MSG.toLowerCase()}</h3><p class="sub">Kilomètres par semaine, Mur des records, dernières sorties et usure des chaussures arriveront plus tard. En attendant, le calendrier, les plans, les outils et le guide marchent sans compte.</p></section>`; }
-  if (g) { $("stravaState").textContent = GUEST_MSG + "."; $("srvNote").textContent = "Réservé au propriétaire de l'appli, tu n'as rien à remplir ici. Tes courses et tes plans restent sur cet appareil : pense à « Exporter mes données » de temps en temps pour ne rien perdre."; }
+  if (g) $("stravaState").textContent = GUEST_MSG + ".";
+  if (isGuest()) { $("srvNote").textContent = "Réservé au propriétaire de l'appli, tu n'as rien à remplir ici. Tes courses et tes plans restent sur cet appareil : pense à « Exporter mes données » de temps en temps pour ne rien perdre."; }
 }
 function render() { applyGuest(); renderGoals(); renderRaces(); renderPlan(); renderTraining(); renderPredict(); renderPaceCalc(); renderGen(); applyGuest(); setTimeout(refreshWx, 300); }
 
@@ -1289,7 +1290,7 @@ async function boot() {
   DATA.races = DATA.races || []; DATA.plans = DATA.plans || [];
   renderGuide(); renderSettings(); route(); render();
   if (hasServer()) { syncData(); stravaStatus(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); if (Date.now() - (COR.at || 0) > 30 * 60e3) syncCoros(false); corosStatus(); }
-  else { setSync("", "Local"); if (isFriend() && Date.now() - (COR.at || 0) > 30 * 60e3) syncCoros(false); corosStatus(); }
+  else { setSync("", "Local"); if (isFriend()) { stravaStatus(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); if (Date.now() - (COR.at || 0) > 30 * 60e3) syncCoros(false); } corosStatus(); }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 $("predInfoBtn").addEventListener("click", e => { const b = e.currentTarget, n = $("predInfo"), o = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", o); n.hidden = !o; });

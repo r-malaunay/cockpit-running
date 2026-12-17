@@ -12,7 +12,8 @@ const STRAVA = "https://www.strava.com";
 
 export default {
   // Tâche planifiée Cloudflare (Settings > Triggers > Cron) : met Strava à jour toute seule, toutes les heures.
-  async scheduled(event, env, ctx) { ctx.waitUntil(stravaRefresh(env, { budget: 40 }).catch(() => {})); },
+  // Toi d'abord, puis les amis qui ont branché Strava, en restant sous les 50 appels par passage de Cloudflare.
+  async scheduled(event, env, ctx) { ctx.waitUntil(cronStrava(env).catch(() => {})); },
 
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -38,11 +39,11 @@ export default {
       if (url.pathname === "/coros/connect") return corosConnect(url, env);
       if (url.pathname === "/coros/callback") return corosCallback(url, env);
 
-      // Amis invités : un compte léger par appareil, réservé à Coros (leurs courses restent sur leur téléphone)
+      // Amis invités : un compte léger par appareil, pour Coros et Strava (leurs courses restent sur leur téléphone)
       if (url.pathname === "/friend/register" && req.method === "POST") return friendRegister(req, env, cors);
       if (url.pathname.startsWith("/f/")) {
         const fr = await friendAuth(req, env); if (!fr) return json({ error: "unauthorized" }, 401, cors);
-        return friendRoute(url, req, env, cors, "u:" + fr.id + ":");
+        return friendRoute(url, req, env, cors, "u:" + fr.id + ":", ctx);
       }
 
       if (!authorized(req, env)) return json({ error: "unauthorized" }, 401, cors);
@@ -181,8 +182,10 @@ async function stravaConnect(url, env) {
   const okCode = code && await env.STORE.get("link:" + code);
   if (okCode) await env.STORE.delete("link:" + code);
   else if (!safeEqual(url.searchParams.get("key"), env.APP_TOKEN)) return new Response("Lien expiré : relance la connexion depuis l'appli.", { status: 401 });
+  // Lien d'un ami : « strava|u:<id>: » ; lien du propriétaire : « 1 »
+  const P = okCode && /^strava\|u:[a-f0-9]+:$/.test(okCode) ? okCode.split("|")[1] : "";
   const state = crypto.randomUUID();
-  await env.STORE.put("oauth_state:" + state, "1", { expirationTtl: 600 });
+  await env.STORE.put("oauth_state:" + state, JSON.stringify({ P }), { expirationTtl: 600 });
   const redirect = url.origin + "/strava/callback";
   const auth = new URL(STRAVA + "/oauth/authorize");
   auth.search = new URLSearchParams({
@@ -201,6 +204,7 @@ async function stravaCallback(url, env, ctx) {
   const state = url.searchParams.get("state") || "";
   const ok = state && await env.STORE.get("oauth_state:" + state);
   if (!ok) return Response.redirect(back + "#reglages", 302);
+  let P = ""; try { P = JSON.parse(ok).P || ""; } catch (e) { P = ""; }
   await env.STORE.delete("oauth_state:" + state);
   if (url.searchParams.get("error")) return Response.redirect(back + "#reglages", 302);
   const r = await fetch(STRAVA + "/oauth/token", {
@@ -215,16 +219,34 @@ async function stravaCallback(url, env, ctx) {
   });
   if (!r.ok) return new Response("Strava a refusé la connexion (" + r.status + ").", { status: 502 });
   const t = await r.json();
-  await env.STORE.put("strava", JSON.stringify({
+  await env.STORE.put(P + "strava", JSON.stringify({
     access_token: t.access_token, refresh_token: t.refresh_token, expires_at: t.expires_at,
     athlete: t.athlete ? { id: t.athlete.id, firstname: t.athlete.firstname, lastname: t.athlete.lastname } : null
   }));
+  // Index athlète Strava → compte Gary, pour savoir à qui appartient une sortie annoncée par le webhook
+  if (t.athlete && t.athlete.id) await env.STORE.put("strava_ath:" + t.athlete.id, JSON.stringify({ P }));
+  if (P && ctx) ctx.waitUntil(stravaRefresh(env, { budget: 20, dayCap: 120 }, P).catch(() => {}));
   if (ctx) ctx.waitUntil(webhookSetup(url, env).catch(() => {}));
   return Response.redirect(back + "#reglages", 302);
 }
 
-async function wipeStrava(env) {
-  await Promise.all(["strava", "strava_acts", "strava_be", "strava_shoes", "strava_meta"].map(k => env.STORE.delete(k)));
+async function wipeStrava(env, P = "") {
+  const t = await env.STORE.get(P + "strava", "json");
+  if (t && t.athlete && t.athlete.id) await env.STORE.delete("strava_ath:" + t.athlete.id);
+  await Promise.all(["strava", "strava_acts", "strava_be", "strava_shoes", "strava_meta"].map(k => env.STORE.delete(P + k)));
+}
+async function cronStrava(env) {
+  let left = 44;
+  const own = await stravaRefresh(env, { budget: 24, dayCap: 800 }).catch(() => ({ used: 0 }));
+  left -= (own && own.used) || 0;
+  const ids = (await env.STORE.get("friends", "json")) || [];
+  for (const id of ids) {
+    if (left < 4) break;
+    const P = "u:" + id + ":";
+    if (!(await env.STORE.get(P + "strava"))) continue;
+    const out = await stravaRefresh(env, { budget: Math.min(8, left), dayCap: 120 }, P).catch(() => ({ used: 0 }));
+    left -= (out && out.used) || 0;
+  }
 }
 
 /* Abonnement webhook : une seule fois par app Strava. Strava vérifie l'adresse en appelant GET /strava/webhook. */
@@ -258,40 +280,45 @@ async function stravaWebhook(req, url, env, ctx) {
   if (req.method !== "POST") return new Response("method", { status: 405 });
   const ev = await req.json().catch(() => null);
   const sub = await env.STORE.get("wh_sub");
-  const tok = await env.STORE.get("strava", "json");
-  // On n'écoute que notre abonnement et notre athlète
-  if (!ev || !sub || String(ev.subscription_id) !== sub || !tok || !tok.athlete || String(ev.owner_id) !== String(tok.athlete.id)) return new Response("ok");
+  if (!ev || !sub || String(ev.subscription_id) !== sub) return new Response("ok");
+  // À qui appartient cette sortie : toi ou un ami (index rempli à la connexion)
+  let P = null;
+  const idx = await env.STORE.get("strava_ath:" + ev.owner_id, "json");
+  if (idx) P = idx.P || "";
+  else { const own = await env.STORE.get("strava", "json"); if (own && own.athlete && String(own.athlete.id) === String(ev.owner_id)) P = ""; }
+  if (P === null) return new Response("ok");
+  const K = k => P + k;
   if (ev.object_type === "athlete" && ev.updates && String(ev.updates.authorized) === "false") {
     // L'athlète a retiré l'accès depuis Strava : on vérifie auprès de Strava, puis on efface tout
-    const chk = await stravaGet(env, "/api/v3/athlete").catch(() => ({ status: 401 }));
-    if (chk.status === 401 || chk.status === 409) await wipeStrava(env);
+    const chk = await stravaGet(env, "/api/v3/athlete", P).catch(() => ({ status: 401 }));
+    if (chk.status === 401 || chk.status === 409) await wipeStrava(env, P);
     return new Response("ok");
   }
   if (ev.object_type === "activity") {
     if (ev.aspect_type === "delete") {
-      const list = (await env.STORE.get("strava_acts", "json")) || [];
+      const list = (await env.STORE.get(K("strava_acts"), "json")) || [];
       const left = list.filter(a => a.id !== String(ev.object_id));
       if (left.length !== list.length) {
-        await env.STORE.put("strava_acts", JSON.stringify(left));
-        const be = (await env.STORE.get("strava_be", "json")) || {}; delete be[String(ev.object_id)]; await env.STORE.put("strava_be", JSON.stringify(be));
-        const meta = (await env.STORE.get("strava_meta", "json")) || {}; meta.updatedAt = Date.now(); meta.count = left.length; await env.STORE.put("strava_meta", JSON.stringify(meta));
+        await env.STORE.put(K("strava_acts"), JSON.stringify(left));
+        const be = (await env.STORE.get(K("strava_be"), "json")) || {}; delete be[String(ev.object_id)]; await env.STORE.put(K("strava_be"), JSON.stringify(be));
+        const meta = (await env.STORE.get(K("strava_meta"), "json")) || {}; meta.updatedAt = Date.now(); meta.count = left.length; await env.STORE.put(K("strava_meta"), JSON.stringify(meta));
       }
     } else if (ctx) {
       // Nouvelle sortie ou modification : on va chercher les nouveautés, sans attendre (Strava veut une réponse en moins de 2 s)
-      const meta = (await env.STORE.get("strava_meta", "json")) || {};
+      const meta = (await env.STORE.get(K("strava_meta"), "json")) || {};
       if (ev.aspect_type === "update") {
-        const list = (await env.STORE.get("strava_acts", "json")) || [];
+        const list = (await env.STORE.get(K("strava_acts"), "json")) || [];
         const a = list.find(x => x.id === String(ev.object_id));
-        if (a) { ctx.waitUntil(stravaGet(env, "/api/v3/activities/" + ev.object_id).then(async r => { if (r.status !== 200) return; Object.assign(a, slimAct(r.body)); await env.STORE.put("strava_acts", JSON.stringify(list)); meta.updatedAt = Date.now(); await env.STORE.put("strava_meta", JSON.stringify(meta)); }).catch(() => {})); return new Response("ok"); }
+        if (a) { ctx.waitUntil(stravaGet(env, "/api/v3/activities/" + ev.object_id, P).then(async r => { if (r.status !== 200) return; Object.assign(a, slimAct(r.body)); await env.STORE.put(K("strava_acts"), JSON.stringify(list)); meta.updatedAt = Date.now(); await env.STORE.put(K("strava_meta"), JSON.stringify(meta)); }).catch(() => {})); return new Response("ok"); }
       }
-      ctx.waitUntil(stravaRefresh(env, { budget: 6 }).catch(() => {}));
+      ctx.waitUntil(stravaRefresh(env, { budget: 6, dayCap: P ? 120 : 800 }, P).catch(() => {}));
     }
   }
   return new Response("ok");
 }
 
-async function freshToken(env) {
-  const t = await env.STORE.get("strava", "json");
+async function freshToken(env, P = "") {
+  const t = await env.STORE.get(P + "strava", "json");
   if (!t) return null;
   if (t.expires_at && t.expires_at > Math.floor(Date.now() / 1000) + 120) return t.access_token;
   const r = await fetch(STRAVA + "/oauth/token", {
@@ -307,12 +334,12 @@ async function freshToken(env) {
   if (!r.ok) return null;
   const n = await r.json();
   Object.assign(t, { access_token: n.access_token, refresh_token: n.refresh_token, expires_at: n.expires_at });
-  await env.STORE.put("strava", JSON.stringify(t));
+  await env.STORE.put(P + "strava", JSON.stringify(t));
   return t.access_token;
 }
 
-async function stravaGet(env, path) {
-  const token = await freshToken(env);
+async function stravaGet(env, path, P = "") {
+  const token = await freshToken(env, P);
   if (!token) return { status: 409, body: { error: "strava_not_connected" } };
   const r = await fetch(STRAVA + path, { headers: { Authorization: "Bearer " + token } });
   const body = await r.json().catch(() => ({ error: "bad_strava_response" }));
@@ -328,28 +355,28 @@ const slimAct = a => ({ id: String(a.id), name: a.name, type: a.sport_type || a.
 const wantsBest = a => (a.type === "Run" || a.type === "VirtualRun" || a.type === "TrailRun") && a.km >= 4.9;
 const publicMeta = m => ({ updatedAt: m.updatedAt || 0, fullAt: m.fullAt || 0, count: m.count || 0, pendingBest: m.pendingBest || 0, limited: m.limitedUntil && m.limitedUntil > Date.now() ? m.limitedUntil : 0, error: m.error || "" });
 
-async function stravaRefresh(env, opt) {
-  const budget = opt.budget || 30;
-  const meta = (await env.STORE.get("strava_meta", "json")) || {};
+async function stravaRefresh(env, opt, P = "") {
+  const budget = opt.budget || 30, dayCap = opt.dayCap || 800, K = k => P + k;
+  const meta = (await env.STORE.get(K("strava_meta"), "json")) || {};
   const now = Date.now();
-  if (!(await env.STORE.get("strava"))) return { error: "strava_not_connected", meta: publicMeta(meta) };
+  if (!(await env.STORE.get(K("strava")))) return { error: "strava_not_connected", used: 0, meta: publicMeta(meta) };
   if (meta.lockUntil && meta.lockUntil > now) return { busy: true, meta: publicMeta(meta) };
   if (meta.limitedUntil && meta.limitedUntil > now) return { limited: true, meta: publicMeta(meta) };
   const day = new Date().toISOString().slice(0, 10);
   if (meta.day !== day) { meta.day = day; meta.calls = 0; }
-  const left = () => Math.min(budget - used, 950 - meta.calls);
+  const left = () => Math.min(budget - used, dayCap - meta.calls);
   let used = 0;
   meta.lockUntil = now + 5 * 60e3; meta.tried = now; meta.error = "";
-  await env.STORE.put("strava_meta", JSON.stringify(meta));
+  await env.STORE.put(K("strava_meta"), JSON.stringify(meta));
   const call = async path => {
     used++; meta.calls++;
-    const r = await stravaGet(env, path);
+    const r = await stravaGet(env, path, P);
     if (r.status === 429) { meta.limitedUntil = Date.now() + 16 * 60e3; throw new Error("limite"); }
     if (r.status !== 200) throw new Error("strava " + r.status);
     return r.body;
   };
-  const list = (await env.STORE.get("strava_acts", "json")) || [];
-  const be = (await env.STORE.get("strava_be", "json")) || {};
+  const list = (await env.STORE.get(K("strava_acts"), "json")) || [];
+  const be = (await env.STORE.get(K("strava_be"), "json")) || {};
   const byId = new Map(list.map(a => [a.id, a]));
   let changed = false, beChanged = false;
   try {
@@ -376,7 +403,7 @@ async function stravaRefresh(env, opt) {
     // 2. Chaussures (une fois par jour suffit)
     if (left() > 0 && (opt.force || meta.shoesDay !== day)) {
       const ath = await call("/api/v3/athlete");
-      await env.STORE.put("strava_shoes", JSON.stringify((ath.shoes || []).map(s => ({ id: s.id, name: s.name, km: (s.distance || 0) / 1000, retired: !!s.retired }))));
+      await env.STORE.put(K("strava_shoes"), JSON.stringify((ath.shoes || []).map(s => ({ id: s.id, name: s.name, km: (s.distance || 0) / 1000, retired: !!s.retired }))));
       meta.shoesDay = day;
     }
     // 3. Meilleurs efforts, sorties les plus rapides d'abord (ce sont elles qui font les records)
@@ -390,13 +417,13 @@ async function stravaRefresh(env, opt) {
     }
   } catch (e) { meta.error = String(e.message || e); }
   const all = [...byId.values()].sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  if (changed) await env.STORE.put("strava_acts", JSON.stringify(all));
-  if (beChanged) await env.STORE.put("strava_be", JSON.stringify(be));
+  if (changed) await env.STORE.put(K("strava_acts"), JSON.stringify(all));
+  if (beChanged) await env.STORE.put(K("strava_be"), JSON.stringify(be));
   meta.count = all.length;
   meta.pendingBest = all.filter(a => wantsBest(a) && !be[a.id] && a.sec > 0).length;
   if (changed || beChanged) meta.updatedAt = Date.now();
   meta.lockUntil = 0;
-  await env.STORE.put("strava_meta", JSON.stringify(meta));
+  await env.STORE.put(K("strava_meta"), JSON.stringify(meta));
   return { ok: !meta.error, used, meta: publicMeta(meta) };
 }
 
@@ -774,7 +801,7 @@ async function corosActs(env, force, P = "") {
 
 /* ---------- Amis invités ----------
    Le propriétaire crée un lien d'invitation ; l'appli de l'ami s'enregistre avec et reçoit une clé à elle,
-   gardée sur son téléphone. Le serveur ne garde que l'empreinte de la clé, et les données Coros de l'ami
+   gardée sur son téléphone. Le serveur ne garde que l'empreinte de la clé, et les données Coros et Strava de l'ami
    sous un préfixe à part (u:<id>:). Pas d'accès aux courses, aux plans ni au Strava du propriétaire. */
 const hexId = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -795,7 +822,7 @@ async function friendAuth(req, env) {
   const id = (await sha(key)).slice(0, 24);
   return (await env.STORE.get("friend:" + id)) ? { id } : null;
 }
-async function friendRoute(url, req, env, cors, P) {
+async function friendRoute(url, req, env, cors, P, ctx) {
   const p = url.pathname.slice(2);
   if (p === "/coros/link" && req.method === "POST") {
     const code = crypto.randomUUID();
@@ -810,6 +837,30 @@ async function friendRoute(url, req, env, cors, P) {
   if (p === "/coros/debug") return json({ raw: await env.STORE.get(P + "coros_raw"), meta: await env.STORE.get(P + "coros_cache_meta", "json") }, 200, cors);
   if (p === "/coros/disconnect" && req.method === "POST") {
     await Promise.all(["coros", "coros_acts", "coros_cache_meta", "coros_raw"].map(k => env.STORE.delete(P + k)));
+    return json({ ok: true }, 200, cors);
+  }
+  // Strava de l'ami : ses sorties sous son préfixe, visibles par lui seul (règle Strava)
+  if (p === "/strava/link" && req.method === "POST") {
+    const code = crypto.randomUUID();
+    await env.STORE.put("link:" + code, "strava|" + P, { expirationTtl: 300 });
+    return json({ url: url.origin + "/strava/connect?code=" + code }, 200, cors);
+  }
+  if (p === "/strava/status") {
+    const t = await env.STORE.get(P + "strava", "json");
+    return json({ connected: !!t, athlete: t ? t.athlete : null }, 200, cors);
+  }
+  if (p === "/strava/cache" && req.method === "GET") {
+    const meta = (await env.STORE.get(P + "strava_meta", "json")) || {};
+    const since = parseInt(url.searchParams.get("since") || "0", 10) || 0;
+    if (ctx && Date.now() - (meta.tried || 0) > 20 * 60e3 && (await env.STORE.get(P + "strava"))) ctx.waitUntil(stravaRefresh(env, { budget: 20, dayCap: 120 }, P).catch(() => {}));
+    if (since && meta.updatedAt && since >= meta.updatedAt) return json({ same: true, meta: publicMeta(meta) }, 200, cors);
+    const [list, be, shoes] = await Promise.all([env.STORE.get(P + "strava_acts", "json"), env.STORE.get(P + "strava_be", "json"), env.STORE.get(P + "strava_shoes", "json")]);
+    return json({ list: list || [], be: be || {}, shoes: shoes || [], meta: publicMeta(meta) }, 200, cors);
+  }
+  if (p === "/strava/refresh" && req.method === "POST") return json(await stravaRefresh(env, { budget: 20, force: true, dayCap: 120 }, P), 200, cors);
+  if (p === "/strava/disconnect" && req.method === "POST") {
+    try { const tok = await freshToken(env, P); if (tok) await fetch(STRAVA + "/oauth/deauthorize", { method: "POST", headers: { Authorization: "Bearer " + tok } }); } catch (e) {}
+    await wipeStrava(env, P);
     return json({ ok: true }, 200, cors);
   }
   return json({ error: "not_found" }, 404, cors);
