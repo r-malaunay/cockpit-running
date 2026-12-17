@@ -654,6 +654,9 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 /* Liste des courses : plus de liseré coloré arrondi à gauche, la couleur est portée par la vignette de date */
 .row,.row.d-road,.row.d-trail,.row.d-tri{border-left:0!important;padding-left:0!important}
 .row .t{white-space:normal;overflow:visible;text-overflow:clip;text-wrap:balance;hyphens:none;overflow-wrap:normal;line-height:1.2}
+.row{position:relative}
+.row::before{content:"";position:absolute;left:-7px;top:50%;width:3px;height:28px;margin-top:-14px;border-radius:3px;background:transparent}
+.row.d-road::before{background:var(--road)}.row.d-trail::before{background:var(--trail)}.row.d-tri::before{background:var(--tri)}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -812,10 +815,10 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=66"></script>
-<script src="body.js?v=66"></script>
-<script src="anim.js?v=66"></script>
-<script src="importer.js?v=66"></script>
-<script src="app.js?v=66"></script>
+<script src="knowledge.js?v=67"></script>
+<script src="body.js?v=67"></script>
+<script src="anim.js?v=67"></script>
+<script src="importer.js?v=67"></script>
+<script src="app.js?v=67"></script>
 </body>
 </html>
