@@ -423,7 +423,21 @@ $("closeBtn").onclick = closeSheet;
 $("sheetX").onclick = closeSheet;
 $("sheetBg").addEventListener("click", e => { if (e.target === $("sheetBg")) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheetBg").hidden) closeSheet(); });
-$("addRace").onclick = () => openRace(null);
+// + Course : petit effet de verre liquide (la goutte part du doigt), puis la fiche s'ouvre
+{
+  const b = $("addRace");
+  b.addEventListener("pointerdown", e => {
+    if (calm()) return;
+    const r = b.getBoundingClientRect(), d = document.createElement("span"), s = Math.max(r.width, r.height) * 2.4;
+    d.className = "lq-drop"; Object.assign(d.style, { left: (e.clientX - r.left) + "px", top: (e.clientY - r.top) + "px", width: s + "px", height: s + "px" });
+    const sh = document.createElement("span"); sh.className = "lq-shine";
+    b.append(d, sh); b.classList.add("lq-down"); buzz();
+    setTimeout(() => { d.remove(); sh.remove(); }, 650);
+  });
+  const up = () => b.classList.remove("lq-down");
+  ["pointerup", "pointerleave", "pointercancel"].forEach(t => b.addEventListener(t, up));
+  b.onclick = () => setTimeout(() => openRace(null), calm() ? 0 : 200);
+}
 
 /* ---------- Plan ---------- */
 function curPlan() { const ps = (DATA && DATA.plans) || []; return ps.find(p => p.id === UI.plan) || ps.find(p => { const l = p.weeks[p.weeks.length - 1]; return l && daysTo(l.start) >= -7; }) || ps[ps.length - 1] || null; }
