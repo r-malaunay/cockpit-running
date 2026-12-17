@@ -677,7 +677,7 @@ function corosSec(v) {
 }
 function corosKm(v, key) {
   if (v == null) return 0;
-  if (typeof v === "string") { const n = parseFloat(v.replace(",", ".")); return /km/i.test(v) ? n : /\bm\b/.test(v) ? n / 1000 : n > 400 ? n / 1000 : n; }
+  if (typeof v === "string") { const n = parseFloat(v.replace(",", ".")) || 0; return /km/i.test(v) ? n : /\bm\b/.test(v) ? n / 1000 : n > 400 ? n / 1000 : n; }
   if (/km/i.test(key || "")) return v; return v > 400 ? v / 1000 : v;
 }
 function corosType(code, name) {
@@ -693,8 +693,23 @@ function corosRecords(result) {
   const found = [];
   const walk = x => { if (Array.isArray(x)) { if (x.length && typeof x[0] === "object" && x[0] && !Array.isArray(x[0])) found.push(...x); else x.forEach(walk); } else if (x && typeof x === "object") Object.values(x).forEach(walk); };
   if (result.structuredContent) walk(result.structuredContent);
-  for (const c of result.content || []) if (c.type === "text") { try { walk(JSON.parse(c.text)); } catch (e) { /* texte libre */ } }
-  return found.map(o => {
+  const texts = [];
+  for (const c of result.content || []) if (c.type === "text") {
+    let t = c.text, j = null; try { j = JSON.parse(t); } catch (e) { /* texte libre */ }
+    if (typeof j === "string") texts.push(j); else if (j) walk(j); else texts.push(t);
+  }
+  // Coros répond en texte : une fiche par sortie, « 1. Outdoor Run — 2026-12-15 » puis des lignes « Clé: valeur »
+  const fromText = [];
+  texts.forEach(t => String(t).split(/\n(?=\d+\.\s)/).forEach(block => {
+    const h = block.match(/^\s*\d+\.\s+(.+?)\s+[—–-]\s+(\d{4}-\d{2}-\d{2})/m); if (!h) return;
+    const g = re => { const m = block.match(re); return m ? m[1].trim() : ""; };
+    const dist = g(/Distance:\s*([\d.,]+\s*k?m)/i), dur = g(/Duration:\s*([\d:]+)/i);
+    const loc = g(/Location:\s*([^\n|]+)/i), st = +g(/startTimestamp=(\d+)/i) || 0;
+    const id = g(/LabelId:\s*(\d+)/i), sport = g(/SportType:\s*(\d+)/i);
+    const up = g(/(?:Elevation Gain|Ascent|Total Ascent|Climb)[^:]*:\s*([\d.,]+)/i);
+    fromText.push({ name: loc || h[1], kind: h[1], labelid: id, sporttype: sport, date: h[2], start: st ? st * 1000 : null, distance: dist, duration: dur, ascent: up });
+  }));
+  return found.concat(fromText).map(o => {
     const lk = Object.keys(o).find(k => /dist/i.test(k)) || "";
     const name = pickK(o, ["name", "title", "sportname", "sport", "activityname"]);
     const a = {
@@ -707,7 +722,8 @@ function corosRecords(result) {
       dplus: Math.round(parseFloat(pickK(o, ["elevgain", "ascent", "totalascent", "elevationgain", "elev_gain"])) || 0),
       src: "coros"
     };
-    a.type = corosType(a.sportType, name);
+    if (o.start) a.start = o.start;
+    a.type = corosType(a.sportType, (o.kind || "") + " " + (name || ""));
     a.name = typeof name === "string" && !/^\d+$/.test(name) ? name : ({ Run: "Course à pied", TrailRun: "Trail", VirtualRun: "Tapis", Ride: "Vélo", Hike: "Randonnée" }[a.type] || "Sortie") + " (Coros)";
     return a;
   }).filter(a => a.date && (a.km > 0 || a.sec > 0) && a.id !== "coros-");
@@ -721,7 +737,7 @@ async function corosActs(env, force) {
   let tok = await corosAccess(env), call;
   try { call = await mcpOpen(env, tok); } catch (e) { if (e.status !== 401) throw e; tok = await corosAccess(env, true); call = await mcpOpen(env, tok); }
   // Première fois : 6 mois d'historique ; ensuite, depuis la dernière synchro moins 3 jours.
-  const end = new Date(), from = meta.at ? new Date(meta.at - 3 * 864e5) : new Date(Date.now() - 182 * 864e5);
+  const end = new Date(), from = meta.at && meta.parsed ? new Date(meta.at - 3 * 864e5) : new Date(Date.now() - 182 * 864e5);
   const map = new Map(list.map(a => [a.id, a])); let calls = 0, rawSaved = false, errors = 0;
   for (let b = new Date(end); b > from && calls < 14; calls++) {
     const a = new Date(Math.max(from.getTime(), b.getTime() - 13 * 864e5));
