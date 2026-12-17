@@ -57,6 +57,31 @@ async function api(path, opts) {
   if (!r.ok && r.status !== 409) { const e = new Error(body.error || ("HTTP " + r.status)); e.status = r.status; throw e; }
   return { status: r.status, body };
 }
+/* Ami invité : une clé à lui, donnée par le serveur du propriétaire, seulement pour Coros */
+let FR = load("cr.friend", {});
+async function fapi(path, opts) {
+  const r = await fetch(FR.srv.replace(/\/$/, "") + "/f" + path, Object.assign({}, opts, { headers: Object.assign({ Authorization: "Friend " + FR.key, "Content-Type": "application/json" }, (opts && opts.headers) || {}) }));
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(body.error || ("HTTP " + r.status)); e.status = r.status; throw e; }
+  return { status: r.status, body };
+}
+const isFriend = () => !hasServer() && !!(FR.srv && FR.key);
+const corosOK = () => hasServer() || isFriend();
+const capi = (p, o) => hasServer() ? api(p, o) : fapi(p, o);
+async function acceptInvite() {
+  const q = new URLSearchParams(location.search), code = q.get("invite"), srv = q.get("srv");
+  if (!code || !srv) return;
+  q.delete("invite"); q.delete("srv");
+  history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q.toString() : "") + location.hash);
+  if (hasServer() || isFriend() || !/^https:\/\/[a-z0-9.-]+\.workers\.dev\/?$/i.test(srv)) return;
+  try {
+    const r = await fetch(srv.replace(/\/$/, "") + "/friend/register", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ invite: code }) });
+    const b = await r.json().catch(() => ({}));
+    if (!r.ok || !b.key) { toast(b.error === "complet" ? "Invitation refusée : le serveur est complet." : "Ce lien d'invitation n'est plus valable : demande en un nouveau."); return; }
+    FR = { srv: srv.replace(/\/$/, ""), key: b.key, at: Date.now() }; save("cr.friend", FR);
+    toast("Invitation acceptée : tu pourras brancher ta montre Coros."); corosStatus();
+  } catch (e) { toast("Invitation impossible pour le moment : vérifie ta connexion."); }
+}
 function setSync(cls, txt) { const s = $("sync"); s.className = "sync " + cls; s.querySelector("span").textContent = txt; }
 
 let syncTimer = null;
@@ -1121,7 +1146,7 @@ async function boot() {
   DATA.races = DATA.races || []; DATA.plans = DATA.plans || [];
   renderGuide(); renderSettings(); route(); render();
   if (hasServer()) { syncData(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); if (Date.now() - (COR.at || 0) > 30 * 60e3) syncCoros(false); corosStatus(); }
-  else setSync("", "Local");
+  else { setSync("", "Local"); if (isFriend() && Date.now() - (COR.at || 0) > 30 * 60e3) syncCoros(false); corosStatus(); }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 $("predInfoBtn").addEventListener("click", e => { const b = e.currentTarget, n = $("predInfo"), o = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", o); n.hidden = !o; });
@@ -1162,40 +1187,54 @@ $("impClear").addEventListener("click", e => {
 /* ---------- Coros : connexion via le serveur ---------- */
 async function corosStatus() {
   const el = $("corosState"); if (!el) return;
-  if (!hasServer()) { el.textContent = GUEST_MSG + "."; return; }
+  $("corosInvite").hidden = !hasServer();
+  if (!corosOK()) { el.textContent = "Pour brancher ta montre Coros, demande un lien d'invitation à la personne qui t'a fait découvrir Gary."; $("corosConnect").hidden = true; $("corosDiag").hidden = true; return; }
+  $("corosDiag").hidden = false;
   try {
-    const st = await api("/coros/status"), on = st.body.connected;
+    const st = await capi("/coros/status"), on = st.body.connected;
     $("corosConnect").hidden = on; $("corosSync").hidden = !on; $("corosDisc").hidden = !on;
     const m = st.body.meta;
     el.textContent = !on ? "Pas encore connecté." : m && m.at ? `Connecté. ${m.count} sortie${m.count > 1 ? "s" : ""} lue${m.count > 1 ? "s" : ""}, dernière mise à jour le ${new Date(m.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` + (m.count === 0 ? " Si tu as des sorties sur Coros, touche « Diagnostic »." : "") : "Connecté. Première lecture en cours…";
   } catch (e) { el.textContent = e.status === 404 ? "Ton serveur n'a pas encore la connexion Coros : recolle le nouveau code du Worker dans Cloudflare." : "Serveur injoignable."; }
 }
 async function syncCoros(manual) {
-  if (!hasServer() || !navigator.onLine) return;
+  if (!corosOK() || !navigator.onLine) return;
   try {
-    const st = await api("/coros/status"); if (!st.body.connected) { if (manual) toast("Connecte Coros d'abord."); return; }
+    const st = await capi("/coros/status"); if (!st.body.connected) { if (manual) toast("Connecte Coros d'abord."); return; }
     if (manual) $("corosState").textContent = "Lecture de tes sorties Coros…";
-    const r = await api("/coros/acts" + (manual ? "?force=1" : ""));
+    const r = await capi("/coros/acts" + (manual ? "?force=1" : ""));
     const before = (COR.list || []).length; COR = { list: r.body.list || [], at: Date.now() }; save(K.cor, COR);
     render(); corosStatus();
     if (manual) toast(COR.list.length ? COR.list.length + " sorties Coros" + (COR.list.length > before ? ", dont " + (COR.list.length - before) + " nouvelles." : ".") : "Aucune sortie lue : touche « Diagnostic » et envoie une capture.");
   } catch (e) { if (manual) toast("Coros ne répond pas pour le moment."); corosStatus(); }
 }
 $("corosConnect").onclick = async () => {
-  if (!hasServer()) { toast(GUEST_MSG + "."); return; }
-  try { const r = await api("/coros/link", { method: "POST" }); if (r.body && r.body.url) location.href = r.body.url; }
+  if (!corosOK()) { toast("Demande d'abord un lien d'invitation."); return; }
+  try { const r = await capi("/coros/link", { method: "POST" }); if (r.body && r.body.url) location.href = r.body.url; }
   catch (e) { toast(e.status === 404 ? "Recolle d'abord le nouveau code du Worker dans Cloudflare." : "Serveur injoignable."); }
 };
 $("corosSync").onclick = () => syncCoros(true);
+$("corosInvite").onclick = async () => {
+  const box = $("corosInviteOut");
+  try {
+    const r = await api("/invite", { method: "POST" });
+    const link = (location.origin + location.pathname).replace(/index\.html$/, "") + "?invite=" + r.body.code + "&srv=" + encodeURIComponent(SET.url.replace(/\/$/, ""));
+    box.hidden = false;
+    box.innerHTML = `<p class="sub">Envoie ce lien à ton ami : il pourra brancher sa montre Coros. Valable 30 jours, ${30 - r.body.friends} place${30 - r.body.friends > 1 ? "s" : ""} restante${30 - r.body.friends > 1 ? "s" : ""}. Il n'aura accès ni à tes courses, ni à tes plans, ni à ton Strava.</p><input type="text" readonly id="corosInviteLink" aria-label="Lien d'invitation"><div class="actions"><button type="button" class="btn ghost" id="corosInviteCopy">Copier</button>${navigator.share ? '<button type="button" class="btn primary" id="corosInviteShare">Envoyer</button>' : ""}</div>`;
+    $("corosInviteLink").value = link;
+    $("corosInviteCopy").onclick = async () => { try { await navigator.clipboard.writeText(link); toast("Lien copié."); } catch (e) { $("corosInviteLink").select(); toast("Sélectionne le lien et copie le."); } };
+    if ($("corosInviteShare")) $("corosInviteShare").onclick = () => navigator.share({ title: "Gary", text: "Viens t'entraîner avec Gary, ton coach de course à pied :", url: link }).catch(() => {});
+  } catch (e) { toast(e.status === 404 ? "Recolle d'abord le nouveau code du Worker dans Cloudflare." : "Serveur injoignable."); }
+};
 $("corosDisc").addEventListener("click", async e => {
   const b = e.currentTarget; if (!b.dataset.c) { b.dataset.c = "1"; b.textContent = "Confirmer la déconnexion"; setTimeout(() => { delete b.dataset.c; b.textContent = "Déconnecter Coros"; }, 4000); return; }
   delete b.dataset.c; b.textContent = "Déconnecter Coros";
-  try { await api("/coros/disconnect", { method: "POST" }); } catch (x) { toast("Serveur injoignable."); return; }
+  try { await capi("/coros/disconnect", { method: "POST" }); } catch (x) { toast("Serveur injoignable."); return; }
   COR = { list: [], at: 0 }; save(K.cor, COR); render(); corosStatus(); toast("Coros déconnecté : sorties Coros effacées du serveur.");
 });
 $("corosDiag").onclick = async () => {
   const box = $("corosDiagOut"); box.hidden = false; box.textContent = "Lecture…";
-  try { const r = await api("/coros/debug"); box.textContent = JSON.stringify(r.body.meta) + "\n\n" + (r.body.raw || "Rien pour l'instant : touche « Mettre à jour » d'abord."); }
+  try { const r = await capi("/coros/debug"); box.textContent = JSON.stringify(r.body.meta) + "\n\n" + (r.body.raw || "Rien pour l'instant : touche « Mettre à jour » d'abord."); }
   catch (e) { box.textContent = "Serveur injoignable."; }
 };
 
@@ -1216,7 +1255,7 @@ function onboarding(force) {
   const chips = (key, opts, col) => `<div class="ob-chips${col ? " col" : ""}">${opts.map(([v, l, s]) => `<button type="button" class="ob-chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${S[key] === v}">${esc(l)}${s ? `<small>${esc(s)}</small>` : ""}</button>`).join("")}</div>`;
   const gary = say => `<div class="ob-gary"><div class="gw"><img class="gb" src="img/gary.png" alt=""><img class="gx" src="img/gary-blast.png" alt=""></div>${say ? `<div class="ob-say">${say}</div>` : ""}</div>`;
   const WATCH = {
-    coros: "Super, je sais lire Coros. La connexion pour toi arrive bientôt : en attendant, tu pourras importer tes sorties en fichier (Réglages, Importer des sorties).",
+    coros: isFriend() ? "Super, je sais lire Coros ! Après la visite, va dans Réglages, carte Coros, et touche « Se connecter avec Coros »." : "Super, je sais lire Coros. Pour brancher ta montre, demande un lien d'invitation à la personne qui t'a fait découvrir Gary. En attendant : Réglages, Importer des sorties.",
     garmin: "Pour Garmin, la connexion directe n'est pas encore possible. Ta montre envoie déjà tout à Strava ? Ce sera le plus simple dès que Strava nous ouvrira l'accès. En attendant : Réglages, Importer des sorties.",
     suunto: "Ton appli Suunto sait envoyer tes sorties à Strava : active le partage, ce sera la porte d'entrée dès que Strava nous ouvre l'accès. En attendant : Réglages, Importer des sorties.",
     polar: "Polar Flow sait envoyer tes sorties à Strava : active le partage, ce sera la porte d'entrée dès que Strava nous ouvre l'accès. En attendant : Réglages, Importer des sorties.",
@@ -1539,7 +1578,7 @@ function garySplash() {
 garySplash();
 // Le logo ramène à l'accueil (Courses)
 { const mk = document.querySelector(".brand .mark"); if (mk) { mk.setAttribute("role", "link"); mk.setAttribute("tabindex", "0"); mk.setAttribute("aria-label", "Retour à l'accueil"); mk.style.cursor = "pointer"; const go = () => { if (location.hash !== "#courses") location.hash = "#courses"; else window.scrollTo({ top: 0, behavior: "smooth" }); }; mk.addEventListener("click", go); mk.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); } }
-boot().then(() => setTimeout(() => onboarding(false), calm() ? 200 : 1600));
+boot().then(() => acceptInvite()).then(() => setTimeout(() => onboarding(false), calm() ? 200 : 1600));
 reviewCheer();
 })();
 

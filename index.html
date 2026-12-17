@@ -704,6 +704,7 @@ body.ob-open .gary-cheer{display:none}
 @media (max-width:600px){.plan-alert{flex-wrap:wrap}.plan-alert .btn{width:100%}}
 .lv.approx{display:inline-flex;align-items:center;gap:4px}.lv.approx svg{width:13px;height:13px}
 @media (prefers-reduced-motion:reduce){.mk-hit{animation:none}}
+.invite-out{margin-top:12px;display:grid;gap:8px}.invite-out p{margin:0}.invite-out input{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);width:100%}
 </style>
 <script>
 /* Mode essai (?essai) : un bac à sable. Toutes les données vont dans des clés à part, rien ne touche aux vraies,
@@ -717,7 +718,8 @@ body.ob-open .gary-cheer{display:none}
   S.removeItem = function (k) { return r.call(this, P + k); };
   window.essaiReset = function () {
     [localStorage, sessionStorage].forEach(function (st) { for (var i = st.length - 1; i >= 0; i--) { var k = st.key(i); if (k && k.indexOf(P) === 0) r.call(st, k); } });
-    location.replace(location.pathname + "?essai");
+    var keep = new URLSearchParams(location.search); keep.delete("essai"); keep.set("essai", "");
+    location.replace(location.pathname + "?" + keep.toString().replace(/essai=$/, "essai").replace(/essai=&/, "essai&") + location.hash);
   };
   if (q.get("essai") === "neuf") { window.essaiReset(); return; }
   document.addEventListener("DOMContentLoaded", function () {
@@ -849,8 +851,8 @@ body.ob-open .gary-cheer{display:none}
     <section class="card form coros-card">
       <h3><i data-ic="pulse"></i>Coros</h3>
       <div id="corosState" class="sub">Pas encore connecté.</div>
-      <div class="actions"><button class="btn ghost" type="button" id="corosDiag">Diagnostic</button><button class="btn ghost" type="button" id="corosDisc" hidden>Déconnecter Coros</button><button class="btn ghost" type="button" id="corosSync" hidden>Mettre à jour</button><button class="btn primary" type="button" id="corosConnect">Se connecter avec Coros</button></div>
-      <pre id="corosDiagOut" class="diag" hidden></pre>
+      <div class="actions"><button class="btn ghost" type="button" id="corosInvite" hidden>Inviter un ami</button><button class="btn ghost" type="button" id="corosDiag">Diagnostic</button><button class="btn ghost" type="button" id="corosDisc" hidden>Déconnecter Coros</button><button class="btn ghost" type="button" id="corosSync" hidden>Mettre à jour</button><button class="btn primary" type="button" id="corosConnect">Se connecter avec Coros</button></div>
+      <div id="corosInviteOut" class="invite-out" hidden></div><pre id="corosDiagOut" class="diag" hidden></pre>
     </section>
     <section class="card form imp-card">
       <h3><i data-ic="save"></i>Importer des sorties</h3>
@@ -884,10 +886,10 @@ body.ob-open .gary-cheer{display:none}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=76"></script>
-<script src="body.js?v=76"></script>
-<script src="anim.js?v=76"></script>
-<script src="importer.js?v=76"></script>
-<script src="app.js?v=76"></script>
+<script src="knowledge.js?v=78"></script>
+<script src="body.js?v=78"></script>
+<script src="anim.js?v=78"></script>
+<script src="importer.js?v=78"></script>
+<script src="app.js?v=78"></script>
 </body>
 </html>

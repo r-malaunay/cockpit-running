@@ -38,7 +38,22 @@ export default {
       if (url.pathname === "/coros/connect") return corosConnect(url, env);
       if (url.pathname === "/coros/callback") return corosCallback(url, env);
 
+      // Amis invités : un compte léger par appareil, réservé à Coros (leurs courses restent sur leur téléphone)
+      if (url.pathname === "/friend/register" && req.method === "POST") return friendRegister(req, env, cors);
+      if (url.pathname.startsWith("/f/")) {
+        const fr = await friendAuth(req, env); if (!fr) return json({ error: "unauthorized" }, 401, cors);
+        return friendRoute(url, req, env, cors, "u:" + fr.id + ":");
+      }
+
       if (!authorized(req, env)) return json({ error: "unauthorized" }, 401, cors);
+
+      // Lien d'invitation pour un ami (30 jours, réutilisable, 30 amis au plus)
+      if (url.pathname === "/invite" && req.method === "POST") {
+        const code = hexId(6);
+        await env.STORE.put("invite:" + code, JSON.stringify({ at: Date.now() }), { expirationTtl: 30 * 86400 });
+        const ids = (await env.STORE.get("friends", "json")) || [];
+        return json({ code, friends: ids.length }, 200, cors);
+      }
 
       if (url.pathname === "/data" && req.method === "GET") {
         const data = await env.STORE.get("data", "json");
@@ -585,13 +600,15 @@ const errPage = (msg, back) => new Response(`<!doctype html><meta charset="utf-8
 async function corosConnect(url, env) {
   const back = (env.APP_URL || "/").replace(/#.*$/, "");
   const code = (url.searchParams.get("code") || "").replace(/[^a-f0-9-]/gi, "");
-  if (!code || (await env.STORE.get("link:" + code)) !== "coros") return new Response("Lien expiré : relance la connexion depuis l'appli.", { status: 401 });
+  const lv = code ? await env.STORE.get("link:" + code) : null;
+  if (!lv || !/^coros(\|u:[a-f0-9]+:)?$/.test(lv)) return new Response("Lien expiré : relance la connexion depuis l'appli.", { status: 401 });
+  const P = lv.split("|")[1] || "";
   await env.STORE.delete("link:" + code);
   try {
     const redirect = url.origin + "/coros/callback", m = await corosMeta(env), c = await corosClient(env, redirect);
     const verifier = b64url(crypto.getRandomValues(new Uint8Array(32))), challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
     const state = crypto.randomUUID();
-    await env.STORE.put("coros_state:" + state, JSON.stringify({ verifier, redirect }), { expirationTtl: 600 });
+    await env.STORE.put("coros_state:" + state, JSON.stringify({ verifier, redirect, P }), { expirationTtl: 600 });
     const a = new URL(m.authorization_endpoint);
     const q = { response_type: "code", client_id: c.client_id, redirect_uri: redirect, code_challenge: challenge, code_challenge_method: "S256", state, resource: m.resource };
     if (m.scopes && m.scopes.length) q.scope = m.scopes.join(" ");
@@ -618,18 +635,19 @@ async function corosCallback(url, env) {
   if (url.searchParams.get("error")) return Response.redirect(back + "#reglages", 302);
   try {
     const t = await corosToken(env, { grant_type: "authorization_code", code: url.searchParams.get("code"), redirect_uri: st.redirect, code_verifier: st.verifier });
-    await env.STORE.put("coros", JSON.stringify(t));
-    await env.STORE.delete("coros_cache_meta");
+    const P = st.P || "";
+    await env.STORE.put(P + "coros", JSON.stringify(t));
+    await env.STORE.delete(P + "coros_cache_meta");
     return Response.redirect(back + "#reglages", 302);
   } catch (e) { return errPage(e.message, back); }
 }
 
-async function corosAccess(env, force) {
-  const t = await env.STORE.get("coros", "json"); if (!t) throw Object.assign(new Error("Coros non connecté"), { status: 404 });
+async function corosAccess(env, force, P = "") {
+  const t = await env.STORE.get(P + "coros", "json"); if (!t) throw Object.assign(new Error("Coros non connecté"), { status: 404 });
   if (!force && (!t.expires_at || t.expires_at > Date.now() / 1000 + 120)) return t.access_token;
   if (!t.refresh_token) throw Object.assign(new Error("Connexion Coros expirée : reconnecte toi"), { status: 401 });
   const n = await corosToken(env, { grant_type: "refresh_token", refresh_token: t.refresh_token });
-  await env.STORE.put("coros", JSON.stringify(n)); return n.access_token;
+  await env.STORE.put(P + "coros", JSON.stringify(n)); return n.access_token;
 }
 
 async function mcpPost(env, tok, sid, body) {
@@ -730,12 +748,12 @@ function corosRecords(result) {
 }
 const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, "");
 
-async function corosActs(env, force) {
-  const meta = (await env.STORE.get("coros_cache_meta", "json")) || {};
-  let list = (await env.STORE.get("coros_acts", "json")) || [];
+async function corosActs(env, force, P = "") {
+  const meta = (await env.STORE.get(P + "coros_cache_meta", "json")) || {};
+  let list = (await env.STORE.get(P + "coros_acts", "json")) || [];
   if (!force && meta.at && Date.now() - meta.at < 20 * 60e3) return { list, meta };
-  let tok = await corosAccess(env), call;
-  try { call = await mcpOpen(env, tok); } catch (e) { if (e.status !== 401) throw e; tok = await corosAccess(env, true); call = await mcpOpen(env, tok); }
+  let tok = await corosAccess(env, false, P), call;
+  try { call = await mcpOpen(env, tok); } catch (e) { if (e.status !== 401) throw e; tok = await corosAccess(env, true, P); call = await mcpOpen(env, tok); }
   // Première fois : 6 mois d'historique ; ensuite, depuis la dernière synchro moins 3 jours.
   const end = new Date(), from = meta.at && meta.parsed ? new Date(meta.at - 3 * 864e5) : new Date(Date.now() - 182 * 864e5);
   const map = new Map(list.map(a => [a.id, a])); let calls = 0, rawSaved = false, errors = 0;
@@ -743,13 +761,56 @@ async function corosActs(env, force) {
     const a = new Date(Math.max(from.getTime(), b.getTime() - 13 * 864e5));
     try {
       const res = await call("querySportRecords", { startDate: ymd(a), endDate: ymd(b), sportTypeCodes: [65535], minDistanceKm: 0, maxDistanceKm: 0, minDurationMinutes: 0, maxDurationMinutes: 0, maxAveragePace: "", locationKeyword: "", limit: 100 });
-      if (!rawSaved) { await env.STORE.put("coros_raw", JSON.stringify(res).slice(0, 8000)); rawSaved = true; }
+      if (!rawSaved) { await env.STORE.put(P + "coros_raw", JSON.stringify(res).slice(0, 8000)); rawSaved = true; }
       for (const x of corosRecords(res)) map.set(x.id, x);
-    } catch (e) { errors++; if (!rawSaved) { await env.STORE.put("coros_raw", "ERREUR " + e.message); rawSaved = true; } }
+    } catch (e) { errors++; if (!rawSaved) { await env.STORE.put(P + "coros_raw", "ERREUR " + e.message); rawSaved = true; } }
     b = new Date(a.getTime() - 864e5);
   }
   list = [...map.values()].sort((x, y) => String(y.date).localeCompare(String(x.date)));
   const m2 = { at: Date.now(), count: list.length, errors, parsed: list.length > 0 };
-  await env.STORE.put("coros_acts", JSON.stringify(list)); await env.STORE.put("coros_cache_meta", JSON.stringify(m2));
+  await env.STORE.put(P + "coros_acts", JSON.stringify(list)); await env.STORE.put(P + "coros_cache_meta", JSON.stringify(m2));
   return { list, meta: m2 };
+}
+
+/* ---------- Amis invités ----------
+   Le propriétaire crée un lien d'invitation ; l'appli de l'ami s'enregistre avec et reçoit une clé à elle,
+   gardée sur son téléphone. Le serveur ne garde que l'empreinte de la clé, et les données Coros de l'ami
+   sous un préfixe à part (u:<id>:). Pas d'accès aux courses, aux plans ni au Strava du propriétaire. */
+const hexId = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, "0")).join("");
+const sha = async t => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map(b => b.toString(16).padStart(2, "0")).join("");
+async function friendRegister(req, env, cors) {
+  const body = await req.json().catch(() => ({}));
+  const code = String(body.invite || "").replace(/[^a-f0-9]/gi, "").toLowerCase();
+  if (!code || !(await env.STORE.get("invite:" + code))) return json({ error: "invitation_invalide" }, 403, cors);
+  const ids = (await env.STORE.get("friends", "json")) || [];
+  if (ids.length >= 30) return json({ error: "complet" }, 403, cors);
+  const key = hexId(24), id = (await sha(key)).slice(0, 24);
+  await env.STORE.put("friend:" + id, JSON.stringify({ at: Date.now(), invite: code }));
+  ids.push(id); await env.STORE.put("friends", JSON.stringify(ids));
+  return json({ key }, 200, cors);
+}
+async function friendAuth(req, env) {
+  const h = req.headers.get("Authorization") || "", key = h.replace(/^Friend\s+/i, "");
+  if (!/^[a-f0-9]{48}$/.test(key)) return null;
+  const id = (await sha(key)).slice(0, 24);
+  return (await env.STORE.get("friend:" + id)) ? { id } : null;
+}
+async function friendRoute(url, req, env, cors, P) {
+  const p = url.pathname.slice(2);
+  if (p === "/coros/link" && req.method === "POST") {
+    const code = crypto.randomUUID();
+    await env.STORE.put("link:" + code, "coros|" + P, { expirationTtl: 300 });
+    return json({ url: url.origin + "/coros/connect?code=" + code }, 200, cors);
+  }
+  if (p === "/coros/status") {
+    const t = await env.STORE.get(P + "coros", "json"), m = await env.STORE.get(P + "coros_cache_meta", "json");
+    return json({ connected: !!t, meta: m || null }, 200, cors);
+  }
+  if (p === "/coros/acts" && req.method === "GET") return json(await corosActs(env, url.searchParams.get("force") === "1", P), 200, cors);
+  if (p === "/coros/debug") return json({ raw: await env.STORE.get(P + "coros_raw"), meta: await env.STORE.get(P + "coros_cache_meta", "json") }, 200, cors);
+  if (p === "/coros/disconnect" && req.method === "POST") {
+    await Promise.all(["coros", "coros_acts", "coros_cache_meta", "coros_raw"].map(k => env.STORE.delete(P + k)));
+    return json({ ok: true }, 200, cors);
+  }
+  return json({ error: "not_found" }, 404, cors);
 }
