@@ -748,8 +748,8 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 #glPop i{position:absolute;left:var(--ax,50%);bottom:-6px;width:12px;height:12px;margin-left:-6px;background:inherit;transform:rotate(45deg);border-radius:2px}#glPop.below i{bottom:auto;top:-6px}
 @media (prefers-reduced-motion:reduce){#glPop{transition:none}}
 .srv-open{display:block;margin:6px auto 18px;padding:8px 12px;background:none;border:0;color:var(--muted);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.bm-ctl{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
-.bm-ctl .bm-sex button{min-width:44px;font-size:26px!important;font-weight:700;line-height:.8;padding-left:12px;padding-right:12px;color:var(--ink)}.bm-ctl .bm-sex button[aria-pressed=false]{color:var(--muted)}
+.set-lbl{margin-top:14px;font-weight:600;font-size:14px}
+
 .bodyimg .spot .dot{stroke-width:6;stroke:#E8590C}.bodyimg .spot .halo{fill:#E8590C}.bodyimg .spot.on .dot{fill:#E8590C;stroke:#fff}
 </style>
 <script>
@@ -913,6 +913,8 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
       <h3><i data-ic="theme"></i>Apparence</h3>
       <div class="seg" id="themeSeg"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light"><i data-ic="sun"></i>Clair</button><button type="button" data-theme-set="dark"><i data-ic="moon"></i>Sombre</button></div>
       <div class="sub">Auto suit le réglage de ton téléphone.</div>
+      <div class="set-lbl">Silhouette du guide « Douleurs et renfo »</div>
+      <div class="seg" id="sexSeg"><button type="button" data-bsex="h">♂ Homme</button><button type="button" data-bsex="f">♀ Femme</button></div>
     <div class="actions"><button class="btn ghost" type="button" id="tourAgain">Revoir le tuto</button><button class="btn ghost" type="button" id="tourFull">Tuto complet</button><button class="btn ghost" type="button" id="obAgain">Revoir la présentation</button></div>
     </section>
     <section class="card form">
@@ -940,6 +942,6 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 <script src="body.js?v=96"></script>
 <script src="anim.js?v=94"></script>
 <script src="importer.js?v=94"></script>
-<script src="app.js?v=107"></script>
+<script src="app.js?v=108"></script>
 </body>
 </html>

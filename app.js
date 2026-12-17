@@ -1127,7 +1127,7 @@ function renderBodyMap() {
 function bodyMapHtml() {
   const B = window.BODY; if (!B) return "";
   const v = UI.bodyView || "front", sx = UI.bodySex === "f" ? "f" : "h";
-  return `<div class="bodymap"><div class="bm-fig"><div class="bm-ctl"><div class="seg" role="tablist"><button type="button" data-bview="front" aria-pressed="${v === "front"}">De face</button><button type="button" data-bview="back" aria-pressed="${v === "back"}">De dos</button></div><div class="seg bm-sex" role="group" aria-label="Silhouette"><button type="button" data-bsex="h" aria-pressed="${sx === "h"}" aria-label="Homme" title="Homme">♂</button><button type="button" data-bsex="f" aria-pressed="${sx === "f"}" aria-label="Femme" title="Femme">♀</button></div></div><div class="bm-row">${window.bodySvg(v, sx)}<div class="bm-list" role="list">${Object.entries(B.zones).filter(([, z]) => z.side === v).map(([k, z]) => `<button type="button" class="bm-z" role="listitem" data-zone="${k}">${esc(z.name)}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join("")}</div></div><div class="sub bm-hint" style="text-align:center">Touche la zone qui te fait mal</div></div><div class="bm-panel" id="zonePanel"></div></div>
+  return `<div class="bodymap"><div class="bm-fig"><div class="seg" role="tablist"><button type="button" data-bview="front" aria-pressed="${v === "front"}">De face</button><button type="button" data-bview="back" aria-pressed="${v === "back"}">De dos</button></div><div class="bm-row">${window.bodySvg(v, sx)}<div class="bm-list" role="list">${Object.entries(B.zones).filter(([, z]) => z.side === v).map(([k, z]) => `<button type="button" class="bm-z" role="listitem" data-zone="${k}">${esc(z.name)}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join("")}</div></div><div class="sub bm-hint" style="text-align:center">Touche la zone qui te fait mal</div></div><div class="bm-panel" id="zonePanel"></div></div>
   <div class="chips bm-chips">${Object.entries(B.zones).map(([k, z]) => `<button type="button" class="chip" data-zone="${k}" aria-pressed="${UI.zone === k}">${esc(z.name)}</button>`).join("")}</div>
   <details class="g bm-rules"><summary>${icon("ruler")}Les règles du renfo</summary><dl class="kv">${B.rules.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl><div class="sub">Sources : La Clinique du Coureur (fiches « Douleur au genou » et « Stress mécanique »), Major Mouvement (Xavier Dufour, kiné), Fullphysio. À valider avec ton kiné si la douleur persiste.</div></details>`;
 }
@@ -1148,7 +1148,7 @@ document.addEventListener("click", e => {
   const th = e.target.closest("[data-theme-set]"); if (th) { try { localStorage.setItem("cr.theme", th.dataset.themeSet); } catch (x) {} window.applyTheme(th.dataset.themeSet); markTheme(); return; }
   const lg = e.target.closest("[data-logi]"); if (lg && sheet && sheet.kind === "race") { sheet.logi[lg.dataset.logi] = lg.dataset.v; lg.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === lg)); return; }
   const bv = e.target.closest("[data-bview]"); if (bv) { UI.bodyView = bv.dataset.bview; saveUI(); renderBodyMap(); return; }
-  const bs = e.target.closest("[data-bsex]"); if (bs) { UI.bodySex = bs.dataset.bsex; saveUI(); renderBodyMap(); return; }
+  const bs = e.target.closest("[data-bsex]"); if (bs) { UI.bodySex = bs.dataset.bsex; saveUI(); markSex(); if (document.querySelector("#guide .bodymap")) renderBodyMap(); return; }
   const zt = e.target.closest("[data-ztab]"); if (zt) { UI.zoneTab = zt.dataset.ztab; saveUI(); renderZone(); return; }
   const zn = e.target.closest("[data-zone]"); if (zn) {
     UI.zone = zn.dataset.zone; const z = window.BODY.zones[UI.zone];
@@ -1163,7 +1163,8 @@ const K_ACTS = () => K.acts;
 
 /* ---------- Réglages ---------- */
 function markTheme() { let m = "auto"; try { m = localStorage.getItem("cr.theme") || "auto"; } catch (e) {} document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", b.dataset.themeSet === m)); }
-function renderSettings() { applyGuest(); stravaStatus(); markTheme(); $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
+function markSex() { const s = UI.bodySex === "f" ? "f" : "h"; document.querySelectorAll("#sexSeg [data-bsex]").forEach(b => b.setAttribute("aria-pressed", b.dataset.bsex === s)); }
+function renderSettings() { applyGuest(); stravaStatus(); markTheme(); markSex(); $("sUrl").value = SET.url || ""; $("sToken").value = SET.token || ""; }
 $("sSave").onclick = async () => {
   SET = { url: $("sUrl").value.trim().replace(/\/$/, ""), token: $("sToken").value.trim() }; save(K.set, SET);
   if (!hasServer()) { $("sMsg").textContent = "Enregistré. Pas de serveur : tout reste sur cet appareil."; setSync("", "Local"); return; }
