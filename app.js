@@ -482,7 +482,7 @@ function renderPlan() {
   if (w) {
     const done = weekRuns(w.start).reduce((s, r) => s + r.km, 0), tgt = +w.km || 0, pct = tgt ? Math.min(100, done / tgt * 100) : 0;
     const a = pd(w.start), e = new Date(a); e.setDate(e.getDate() + 6); const jd = race ? daysTo(race.date) : null;
-    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + " km courus" : isGuest() ? "Strava : " + GUEST_MSG.toLowerCase() : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>${icon("sun")}Week end</b>${esc(w.weekend)}</div><div class="blk"><b>${icon("calendar")}En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>${icon("gauge")}Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
+    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + " km courus" : hasActs() ? fr1(done) + " km courus" : isGuest() ? "Tes km apparaîtront ici une fois ta montre branchée" : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>${icon("sun")}Week end</b>${esc(w.weekend)}</div><div class="blk"><b>${icon("calendar")}En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>${icon("gauge")}Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
   } else $("planTop").innerHTML = `<div class="card">Ce plan est terminé.</div>`;
   renderReview(p);
   const maxKm = Math.max(...W.map(x => +x.km || 0), 1);
@@ -985,6 +985,7 @@ function route() {
   TABS.forEach(t => $("v-" + t).hidden = t !== cur);
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("addRace").hidden = cur !== "courses";
+  if (typeof obTip === "function") obTip(cur);
   // Le Guide s'ouvre toujours avec toutes les sections repliées
   if (cur === "guide") document.querySelectorAll("#guide > details.g").forEach(g => g.open = false);
   window.scrollTo(0, 0);
@@ -1115,6 +1116,109 @@ $("corosDiag").onclick = async () => {
   catch (e) { box.textContent = "Serveur injoignable."; }
 };
 
+/* ---------- Onboarding : Gary présente l'appli en quelques écrans ---------- */
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+const OB_TIPS = {
+  plan: "Ici, ta semaine : ce qui est au programme, et ce que tu as fait. Touche une semaine pour le détail.",
+  entrainement: "Tes sorties, tes km et tes records. Il se remplit dès que ta montre ou tes fichiers sont branchés.",
+  outils: "Le prédicteur de chrono et le générateur de plan. Tu peux créer un plan pour chaque course.",
+  guide: "Douleurs, renfo, nutrition, allures : tout ce que je sais, avec mes sources.",
+  reglages: "Ta montre, tes sauvegardes et le thème clair ou sombre. Et « Revoir la présentation » si besoin."
+};
+function obTip(tab) {
+  let st = {}; try { st = JSON.parse(localStorage.getItem("cr.obTips") || "{}"); } catch (e) { /* rien */ }
+  if (!st.on || st[tab] || !OB_TIPS[tab] || document.querySelector(".ob")) return;
+  st[tab] = 1; try { localStorage.setItem("cr.obTips", JSON.stringify(st)); } catch (e) { /* rien */ }
+  setTimeout(() => garyCheer(OB_TIPS[tab], 5200), 400);
+}
+function onboarding(force) {
+  let done = false; try { done = localStorage.getItem("cr.onboarded") === "1"; } catch (e) { /* rien */ }
+  if (!force && (done || races().length || (DATA.plans || []).length)) return;
+  if (document.querySelector(".ob")) return;
+  const os = /iphone|ipad|ipod/i.test(navigator.userAgent) ? "ios" : /android/i.test(navigator.userAgent) ? "android" : "desk";
+  const S = { step: 0, name: "", date: "", dist: "", km: "", runs: "3", goal: "finisher", t10: "", watch: "" };
+  const steps = ["hello", "race", "level", "watch"].concat(isStandalone() ? [] : ["install"]).concat(["ready"]);
+  const el = document.createElement("div"); el.className = "ob"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Présentation de Gary");
+  document.body.appendChild(el); document.body.classList.add("ob-open");
+  const chips = (key, opts) => `<div class="ob-chips">${opts.map(([v, l]) => `<button type="button" class="ob-chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${S[key] === v}">${esc(l)}</button>`).join("")}</div>`;
+  const gary = say => `<div class="ob-gary"><div class="gw"><img class="gb" src="img/gary.png" alt=""><img class="gx" src="img/gary-blast.png" alt=""></div>${say ? `<div class="ob-say">${say}</div>` : ""}</div>`;
+  const WATCH = {
+    coros: "Super, je sais lire Coros. La connexion pour toi arrive bientôt : en attendant, tu pourras importer tes sorties en fichier (Réglages, Importer des sorties).",
+    garmin: "Pour Garmin, la connexion directe n'est pas encore possible. Ta montre envoie déjà tout à Strava ? Ce sera le plus simple dès que Strava nous ouvrira l'accès. En attendant : Réglages, Importer des sorties.",
+    strava: "Parfait, Strava sera la porte d'entrée. La connexion arrive bientôt pour toi.",
+    autre: "Pas de souci : dans Réglages, « Importer des sorties » lit les fichiers de toutes les montres.",
+    none: "Aucun problème : je calerai ton plan sur ce que tu m'as dit. Tu pourras brancher une montre plus tard."
+  };
+  const INSTALL = {
+    android: ["Touche les trois points en haut à droite de Chrome.", "Choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».", "Gary apparaît avec tes autres applis."],
+    ios: ["Touche le bouton Partager (le carré avec une flèche) en bas de Safari.", "Fais défiler et choisis « Sur l'écran d'accueil ».", "Touche « Ajouter » : Gary est sur ton écran."],
+    desk: ["Dans la barre d'adresse, clique sur l'icône d'installation (un écran avec une flèche).", "Valide « Installer ».", "Gary s'ouvre comme une vraie appli."]
+  };
+  function view() {
+    const k = steps[S.step], last = S.step === steps.length - 1;
+    let body = "", next = "Suivant", skip = "Passer";
+    if (k === "hello") { body = gary("Salut, moi c'est <b>Gary</b>, ton coach.") + `<h2>On prépare ta prochaine course ?</h2><p>En une minute, je te fais un plan d'entraînement à ta mesure. Pas besoin d'être un pro.</p>`; next = "C'est parti"; skip = "Plus tard"; }
+    if (k === "race") body = `<h2>Ta prochaine course</h2><p>Celle que tu prépares, même si tu n'es pas encore inscrit.</p>
+      <label class="ob-f">Son nom<input id="obName" type="text" placeholder="Ex. Semi de Paris" value="${esc(S.name)}"></label>
+      <label class="ob-f">Sa date<input id="obDate" type="date" value="${esc(S.date)}"></label>
+      <div class="ob-l">La distance</div>${chips("dist", [["10", "10 km"], ["21.1", "Semi"], ["42.195", "Marathon"], ["trail", "Trail ou ultra"]])}
+      ${S.dist === "trail" ? `<label class="ob-f">Combien de km ?<input id="obKm" type="number" inputmode="decimal" placeholder="Ex. 30" value="${esc(S.km)}"></label>` : ""}
+      <div class="ob-err" id="obErr" role="alert"></div>`;
+    if (k === "level") body = `<h2>Ton rythme aujourd'hui</h2><div class="ob-l">Tu cours combien de fois par semaine ?</div>${chips("runs", [["2", "1 ou 2"], ["3", "3"], ["4", "4"], ["5", "5 ou plus"]])}
+      <div class="ob-l">Ton objectif</div>${chips("goal", [["finisher", "Finir en profitant"], ["chrono", "Faire un chrono"]])}
+      <label class="ob-f">Ton dernier 10 km, si tu le connais<input id="obT10" type="text" inputmode="numeric" placeholder="Ex. 52:30 (facultatif)" value="${esc(S.t10)}"></label>`;
+    if (k === "watch") body = `<h2>Tu cours avec quoi ?</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["coros", "Coros"], ["garmin", "Garmin"], ["strava", "Strava"], ["autre", "Autre montre"], ["none", "Pas de montre"]])}${S.watch ? gary(WATCH[S.watch]) : ""}`;
+    if (k === "install") body = `<h2>Mets Gary sur ton écran d'accueil</h2><p>Comme une vraie appli, en plein écran.</p>${installEvt ? `<button type="button" class="btn primary ob-inst" id="obInstall">Installer Gary</button>` : `<ol class="ob-steps">${INSTALL[os].map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`;
+    if (k === "ready") { body = gary("Ton plan est prêt. Pas de dispense !") + `<h2>C'est parti !</h2><p>Je t'emmène sur ton plan : la semaine en cours est en haut. Tu peux tout modifier quand tu veux.</p>`; next = "Voir mon plan"; skip = ""; }
+    el.innerHTML = `<div class="ob-card"><div class="ob-dots" aria-hidden="true">${steps.map((_, i) => `<i class="${i === S.step ? "on" : i < S.step ? "done" : ""}"></i>`).join("")}</div>
+      <div class="ob-body">${body}</div>
+      <div class="ob-act">${S.step > 0 && !last ? `<button type="button" class="btn ghost" data-ob="back">Retour</button>` : skip ? `<button type="button" class="btn ghost" data-ob="skip">${skip}</button>` : "<span></span>"}<button type="button" class="btn primary" data-ob="next">${next}</button></div></div>`;
+  }
+  function save() {
+    const v = id => { const x = $(id); return x ? x.value.trim() : ""; };
+    if ($("obName")) { S.name = v("obName"); S.date = v("obDate"); }
+    if ($("obKm")) S.km = v("obKm");
+    if ($("obT10")) S.t10 = v("obT10");
+  }
+  function finish(made) {
+    try { localStorage.setItem("cr.onboarded", "1"); localStorage.setItem("cr.obTips", JSON.stringify({ on: 1 })); } catch (e) { /* rien */ }
+    el.classList.add("out"); document.body.classList.remove("ob-open"); setTimeout(() => el.remove(), 300);
+    if (made) location.hash = "#plan";
+  }
+  function build() {
+    const km = S.dist === "trail" ? (parseFloat(String(S.km).replace(",", ".")) || 30) : +S.dist;
+    let id = slug(S.name) + "-" + S.date.slice(0, 4); while (races().some(r => r.id === id)) id += "x";
+    DATA.races.push({ id, name: S.name, date: S.date, type: S.dist === "trail" ? "trail" : "route", status: "inscrit", distance: String(km).replace(".", ",") + " km", role: "objectif" });
+    if (S.t10 && parseTime(S.t10) > 0) DATA.refs = Object.assign({}, DATA.refs, { 10: S.t10 });
+    persist(true); render();
+    // Le plan est créé par le générateur habituel, avec les réponses de la personne
+    renderGen(); const g = $("gRace"); g.value = id; g.dispatchEvent(new Event("change"));
+    $("gGoal").value = S.goal; $("gRuns").value = S.runs; $("gGoal").dispatchEvent(new Event("input"));
+    if (genWeeks()) $("gSave").click();
+  }
+  el.addEventListener("click", async e => {
+    const c = e.target.closest(".ob-chip");
+    if (c) { save(); S[c.dataset.k] = c.dataset.v; buzz(); view(); return; }
+    if (e.target.id === "obInstall" && installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (x) { /* rien */ } installEvt = null; S.step++; view(); return; }
+    const a = e.target.closest("[data-ob]"); if (!a) return;
+    save(); const k = steps[S.step];
+    if (a.dataset.ob === "skip") { finish(false); return; }
+    if (a.dataset.ob === "back") { S.step = Math.max(0, S.step - 1); view(); return; }
+    if (k === "race") {
+      const err = !S.name ? "Donne un nom à ta course." : !S.date ? "Indique sa date." : pd(S.date) < today() ? "Cette date est passée." : !S.dist ? "Choisis la distance." : S.dist === "trail" && !(parseFloat(S.km) > 0) ? "Indique le nombre de km." : "";
+      if (err) { $("obErr").textContent = err; return; }
+    }
+    if (k === "level" && S.t10 && !(parseTime(S.t10) > 0)) S.t10 = "";
+    if (k === "ready") { finish(true); return; }
+    if (steps[S.step + 1] === "ready") build();
+    S.step++; view();
+  });
+  view();
+}
+
+$("obAgain").onclick = () => onboarding(true);
 /* ---------- Bilan de la semaine passée, par Gary ---------- */
 // Durée de la sortie longue prévue, lue dans le texte du week end (« Sortie longue de 2h10 », « Sortie de 45 min »)
 const plannedLong = t => { const m = String(t || "").match(/(\d+)h(\d{2})?|(\d+) min/); return m ? (m[3] ? +m[3] / 60 : +m[1] + (+m[2] || 0) / 60) : 0; };
@@ -1202,7 +1306,7 @@ function garySplash() {
 garySplash();
 // Le logo ramène à l'accueil (Courses)
 { const mk = document.querySelector(".brand .mark"); if (mk) { mk.setAttribute("role", "link"); mk.setAttribute("tabindex", "0"); mk.setAttribute("aria-label", "Retour à l'accueil"); mk.style.cursor = "pointer"; const go = () => { if (location.hash !== "#courses") location.hash = "#courses"; else window.scrollTo({ top: 0, behavior: "smooth" }); }; mk.addEventListener("click", go); mk.addEventListener("keydown", e => { if (e.key === "Enter") go(); }); } }
-boot();
+boot().then(() => setTimeout(() => onboarding(false), calm() ? 200 : 1600));
 reviewCheer();
 })();
 
