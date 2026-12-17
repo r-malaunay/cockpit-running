@@ -591,6 +591,31 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 .review-moyen .rv-bar i{background:var(--accent)}.review-bas .rv-bar i{background:var(--bad,#E5484D)}.review-trop .rv-bar i{background:var(--wait,#F5A524)}
 .rv-stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}.rv-stats b{color:var(--ink)}.rv-stats .ko{color:var(--bad,#E5484D)}.rv-stats .ok{color:var(--ok)}.rv-stats .hi{color:inherit}
 .imp-btn{cursor:pointer;display:inline-flex;align-items:center}.imp-card .sub{margin-bottom:8px}
+.wdet{grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:760px){.wdet{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.wd-races,.wd-act{grid-column:1/-1}}
+.wd-blk{background:var(--surface);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+.wd-blk h4{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0 0 10px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:var(--ink)}
+.wd-blk h4 .hi{color:var(--ink);opacity:.6}.wd-meta{margin-left:auto;font-size:12px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted)}
+.pg{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.pg-row{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--line)}.pg-row:last-child{border-bottom:0;padding-bottom:0}
+.pg-main{min-width:0}.pg-main b{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:2px}.pg-main span{font-size:15px;line-height:1.4}
+.pg-st{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pg-st .hi{margin:0;width:14px;height:14px;color:inherit;opacity:1}
+.pg-done{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pg-todo{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+.pg-miss{background:color-mix(in srgb,#E5484D 14%,transparent);color:#D93A3F}
+.wd-done{background:color-mix(in srgb,var(--ok) 9%,var(--surface))}
+.wd-next{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);border:0}
+.wd-next .dn-bar{opacity:.4}
+.dn-head{font-size:15px;color:var(--muted)}.dn-head b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.dn-bar{height:8px;border-radius:999px;background:var(--sunk);overflow:hidden;margin:8px 0 10px}.dn-bar i{display:block;height:100%;background:var(--ok);border-radius:inherit}
+.dn{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.dn-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:baseline;font-size:15px}
+.dn-d{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;width:32px}.dn-n{min-width:0}.dn-k{white-space:nowrap;color:var(--muted);font-variant-numeric:tabular-nums}
+.dn-row.bike .dn-n .hi{margin-right:.3em}
+.wd-paces{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.wd-paces summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);list-style:none}.wd-paces summary::-webkit-details-marker{display:none}.wd-paces ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.wd-act{display:flex}
+@media (max-width:600px){.dn-row{grid-template-columns:auto minmax(0,1fr);row-gap:0}.dn-k{grid-column:2;font-size:13px}}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -742,10 +767,10 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=57"></script>
-<script src="body.js?v=57"></script>
-<script src="anim.js?v=57"></script>
-<script src="importer.js?v=57"></script>
-<script src="app.js?v=57"></script>
+<script src="knowledge.js?v=58"></script>
+<script src="body.js?v=58"></script>
+<script src="anim.js?v=58"></script>
+<script src="importer.js?v=58"></script>
+<script src="app.js?v=58"></script>
 </body>
 </html>
