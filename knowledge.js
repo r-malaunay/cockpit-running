@@ -13,6 +13,8 @@ window.KNOWLEDGE = {
         ["Piste courte", "8 × 400 m à l'allure 5 km, 1 min 30 de récupération en trottinant. 15 à 20 min d'échauffement avant."],
         ["Piste longue", "6 × 1 000 m à l'allure 10 km, 2 min de récupération."],
         ["Allure marathon", "3 × 3 km à l'allure marathon visée, 3 min de récupération. À partir de 8 semaines avant le marathon."],
+        ["Fartlek", "Dans un footing, 6 à 10 accélérations de 1 min un peu plus vite (allure 10 km environ), récupération en trottinant. Une première séance de qualité, douce."],
+        ["Seuil", "Effort « confortablement difficile », proche de ton allure sur 15 km : par exemple 3 × 10 min, 2 min de récupération."],
         ["Vélo", "1h à 2h facile. Endurance en plus, sans chocs pour les genoux."]
       ]
     },

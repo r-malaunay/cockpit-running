@@ -361,6 +361,49 @@ const findLinks = t => [...new Set((String(t || "").replace(/\S+@\S+/g, " ").mat
 const hrefOf = u => /^https?:\/\//i.test(u) ? u : "https://" + u;
 const linkLabel = u => { const x = u.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, ""); return x.length > 38 ? x.slice(0, 36) + "…" : x; };
 const notesWithLink = r => { const n = r.notes || "", l = (r.link || "").trim(); return l && !n.includes(l) ? (n ? n.replace(/\s+$/, "") + "\n" : "") + l : n; };
+// Plan : chaque type de séance devient un lien vers le guide, avec un rappel court de l'allure ou du contenu
+function glossify(text, x) {
+  const P = {}; String(x.paces || "").split(" · ").forEach(s => { const i = s.indexOf(" : "); if (i > 0) P[s.slice(0, i).trim().toLowerCase()] = s.slice(i + 3).replace(/ \/km$/, "/km"); });
+  const T = [
+    [/\bfootings?( vallonnés?)?\b/i, "seances", "Footing", () => P["footing"] ? "allure " + P["footing"] : "allure où tu peux parler"],
+    [/\bsortie longue\b/i, "seances", "Sortie longue", () => P["sortie longue"] ? "allure " + P["sortie longue"] : "un peu plus lente qu'un footing"],
+    [/\bs[ée]ance de c[ôo]tes( courtes| longues)?|\bc[ôo]tes( courtes| longues)?\b/i, "seances", "Côtes", () => "montées de 45 s à 1 min 30, retour en marchant"],
+    [/\bfartlek\b/i, "seances", "Fartlek", () => "accélérations d'1 min dans un footing"],
+    [/\bs[ée]ance de piste\b|\b\d+ × \d[\d ]* m\b/i, "seances", "Piste longue", () => P["fractionné court"] ? "fractionné, allure 5 km " + P["fractionné court"] : "fractionné sur des distances courtes"],
+    [/\ballure marathon( visée)?\b/i, "seances", "Allure marathon", () => P["allure course"] || "ton allure du jour J"],
+    [/\ballure semi( visée)?\b/i, "allures", "Chrono", () => P["allure course"] ? P["allure course"] : "ton allure du jour J"],
+    [/\bseuil\b/i, "seances", "Seuil", () => P["seuil"] ? P["seuil"] : "effort confortablement difficile"],
+    [/\brenfo( en salle| maison| léger)?\b/i, "corps", "", () => "gainage, jambes, 20 à 30 min"],
+    [/\bsweet spot\b/i, "regles", "Vélo : intensité", () => "88 à 93 % de la FTP"],
+    [/\bvélo libre\b/i, "seances", "Vélo", () => "facile, sans chocs"]
+  ];
+  const used = new Set();
+  // Le texte est découpé en morceaux (virgules, points) : le premier terme connu de chaque morceau devient un lien, et son rappel s'ajoute à la fin du morceau
+  return String(text || "").split(/(, |\. |: )/).map(seg => {
+    if (/^(, |\. |: )$/.test(seg)) return esc(seg);
+    for (const [re, gid, term, hint] of T) {
+      const m = seg.match(re); if (!m) continue;
+      const key = gid + term, first = !used.has(key); used.add(key);
+      const before = esc(seg.slice(0, m.index)), after = seg.slice(m.index + m[0].length), trail = after.match(/[.;]?$/)[0];
+      const h = first && !/×/.test(seg) ? ` <span class="gl-h">(${esc(hint())})</span>` : "";
+      return `${before}<a class="gl" href="#guide" data-gid="${gid}" data-term="${esc(term)}">${esc(m[0])}</a>${esc(after.slice(0, after.length - trail.length))}${h}${esc(trail)}`;
+    }
+    return esc(seg);
+  }).join("");
+}
+let guideTarget = null;
+function openGuideAt(gid, term) {
+  guideTarget = [gid, term];
+  if (location.hash !== "#guide") location.hash = "#guide"; else applyGuideTarget();
+}
+function applyGuideTarget() {
+  if (!guideTarget) return; const [gid, term] = guideTarget; guideTarget = null;
+  setTimeout(() => { const d = document.querySelector(`#guide details[data-gid="${gid}"]`); if (!d) return; d.open = true;
+    const t = term && [...d.querySelectorAll("dt[data-term]")].find(x => x.dataset.term === term) || d;
+    t.scrollIntoView({ block: "center", behavior: "smooth" }); t.classList.remove("flash"); void t.offsetWidth; t.classList.add("flash"); }, 120);
+}
+document.addEventListener("click", e => { if (!e.target.closest || !e.target.closest("[data-goto-refs]")) return; e.stopPropagation(); location.hash = "#outils"; setTimeout(() => { const r = $("predRefs"); if (!r) return; const d = r.closest("details"); if (d) d.open = true; r.scrollIntoView({ block: "center", behavior: "smooth" }); const i = r.querySelector("input"); if (i) setTimeout(() => i.focus({ preventScroll: true }), 500); }, 150); }, true);
+document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a.gl"); if (!a) return; e.preventDefault(); e.stopPropagation(); openGuideAt(a.dataset.gid, a.dataset.term); }, true);
 function renderNoteLinks() { const box = $("f-links"), ta = $("f-notes"); if (!box || !ta) return; const ls = findLinks(ta.value); box.hidden = !ls.length; box.innerHTML = ls.map(u => `<a href="${esc(hrefOf(u))}" target="_blank" rel="noopener">${icon("link")}<span>${esc(linkLabel(u))}</span></a>`).join(""); }
 function openRace(id) {
   const r = id ? races().find(x => x.id === id) : null;
@@ -532,6 +575,7 @@ const LV = { ok: "Bien placée", warn: "À adapter", bad: "Mal placée" };
 function weekDetail(p, x) {
   const a = pd(x.start), e = new Date(a); e.setDate(e.getDate() + 6);
   const m0 = monday(today()).getTime(), st = a.getTime() > m0 ? "next" : a.getTime() === m0 ? "now" : "past";
+  const px = x.paces || livePaces(p), xg = { paces: px };
   const items = String(x.week || "").split(/[.,] /).map(s => s.replace(/\.$/, "").trim()).filter(Boolean);
   const rs = weekRuns(x.start, p.type).sort((p1, q) => String(p1.date).localeCompare(String(q.date)));
   const rd = weekRides(x.start);
@@ -545,7 +589,7 @@ function weekDetail(p, x) {
   const longSt = state(longPlan && longDone >= longPlan * 0.85);
   const runsSt = state(x.runs && rs.length >= x.runs);
   const bikeSt = state(rd.length > 0);
-  const row = (ic, title, text, s) => `<li class="pg-row"><div class="pg-main"><b>${icon(ic)}${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ""}</div>${tracked && s ? mark(s) : ""}</li>`;
+  const row = (ic, title, text, s) => `<li class="pg-row"><div class="pg-main"><b>${icon(ic)}${esc(title)}</b>${text ? `<span>${glossify(text, xg)}</span>` : ""}</div>${tracked && s ? mark(s) : ""}</li>`;
   const prog = `<ul class="pg">
     ${row("mountain", "Week end", x.weekend, x.phase === "Course" ? "" : longSt)}
     ${row("calendar", "En semaine", items.join(", "), x.runs ? runsSt : "")}
@@ -559,7 +603,7 @@ function weekDetail(p, x) {
     <div class="dn-bar"><i style="width:${pct}%"></i></div>${doneList ? `<ul class="dn">${doneList}</ul>` : `<div class="sub">${empty}</div>`}`;
   const js = weekJudgements(p, x);
   const jHtml = js.length ? `<section class="wd-blk wd-races"><h4>${icon("flag")}Courses cette semaine</h4>${js.map(j => `<div style="margin-bottom:6px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.label)}</strong><br>${esc(j.tip)}</div>`).join("")}</section>` : "";
-  const paces = x.paces ? `<details class="wd-paces"><summary>${icon("gauge")}Tes allures pour cette semaine</summary><ul>${x.paces.split(" · ").map(s => `<li>${esc(s)}</li>`).join("")}</ul></details>` : "";
+  const paces = px ? `<details class="wd-paces"><summary>${icon("gauge")}Tes allures pour cette semaine</summary><ul>${px.split(" · ").map(s => `<li>${esc(s)}</li>`).join("")}</ul></details>` : objType(p) === "velo" ? "" : `<div class="plan-alert pace-miss">${icon("gauge")}<div><b>Tes allures ne sont pas encore connues</b><span>Pour afficher ton allure de footing, de sortie longue, de seuil ou de fractionné, entre un de tes chronos récents sur 5 km, 10 km, semi ou marathon. Gary s'en sert comme repère pour tout le reste.</span></div><button type="button" class="btn ghost" data-goto-refs>Entrer mes chronos</button></div>`;
   const when = st === "next" ? "À venir" : st === "now" ? "Semaine en cours" : "Semaine terminée";
   return `<div class="wdet">${jHtml}
     <section class="wd-blk wd-plan"><h4>${icon("list")}Au programme<span class="wd-meta">${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]} · ${esc(x.phase)} · ${tgt} km</span></h4>${prog}${paces}</section>
@@ -703,6 +747,9 @@ function renderTraining() {
 
 /* ---------- Outils ---------- */
 const ADJ = [{ k: "nofrac", l: "Pas de fractionné", f: 1.02 }, { k: "nolong", l: "Pas de sortie longue > 25 km", f: 1.03 }, { k: "sick", l: "Malade ou fatigué", f: 1.04 }];
+// Équivalent 10 km des chronos saisis à la main (5 km, 10 km, semi, marathon), le meilleur des quatre
+const livePaces = p => { const t = objType(p); if (t === "velo") return ""; const mode = (p.goal && p.goal.mode) || "finisher"; return pacesText(goalPaces(t, mode, null, null), t, mode); };
+function refsT10() { const R = DATA.refs || {}; const v = Object.keys(R).map(d => { const s = parseTime(R[d]); return s > 0 ? s * Math.pow(10 / +d, +d > 21.1 ? 1.08 : 1.06) : 0; }).filter(Boolean); return v.length ? Math.min(...v) : null; }
 // Temps prédit sur une distance à partir des meilleures sorties route des 90 derniers jours (formule de Riegel)
 function predictSec(d) {
   const lim = today() - 90 * 864e5;
@@ -718,7 +765,7 @@ const AMB = { prudent: [1.03, "Prudent"], realiste: [1, "Réaliste"], ambitieux:
 function goalPaces(type, mode, targetSec, D) {
   let t10;
   if (mode === "chrono" && targetSec && D && type !== "trail") t10 = targetSec * Math.pow(10 / D, 1.06);
-  else t10 = predictSec(10);
+  else t10 = predictSec(10) || refsT10();
   if (!t10) return null;
   const at = d => t10 * Math.pow(d / 10, d > 21.1 ? 1.08 : 1.06) / d; // allure en s/km
   const pM = at(42.195);
@@ -1036,7 +1083,7 @@ $("gRace").addEventListener("change", () => { const r = races().find(x => x.id =
 /* ---------- Guide ---------- */
 const exHtml = x => { const an = window.animFor && window.animFor(x.name), pic = an ? window.animSvg(an) : x.fig ? (window.FIGS || {})[x.fig] || "" : ""; return `<div class="ex ${pic ? "" : "nofig"}">${pic ? `<div class="exfig">${pic}</div>` : ""}<div><b>${esc(x.name)}</b> <span class="pill st-a_inscrire">${esc(x.reps)}</span><div class="sub" style="margin-top:4px">${esc(x.cue)}</div></div></div>`; };
 function renderGuide() {
-  $("guide").innerHTML = KNOWLEDGE.guide.map(s => s.personal && isGuest() ? Object.assign({}, s, { body: [["Conseils perso", GUEST_MSG + "."]] }) : s).map((s, i) => `<details class="g"><summary>${icon(s.ic)}${esc(s.title)}</summary>${s.map ? bodyMapHtml() : ""}${s.intro ? `<p class="sub" style="margin:0 0 12px">${esc(s.intro)}</p>` : ""}${s.exercises ? `<div class="exs">${s.exercises.map(exHtml).join("")}</div>` : ""}${s.body && s.body.length ? `<dl class="kv">${s.body.filter(([, , only]) => !only || races().some(r => new RegExp(only, "i").test(r.name || ""))).map(([k, v, only]) => `<dt>${only ? icon("flag") + "Ta course : " : ""}${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</details>`).join("");
+  $("guide").innerHTML = KNOWLEDGE.guide.map(s => s.personal && isGuest() ? Object.assign({}, s, { body: [["Conseils perso", GUEST_MSG + "."]] }) : s).map((s, i) => `<details class="g" data-gid="${esc(s.id)}"><summary>${icon(s.ic)}${esc(s.title)}</summary>${s.map ? bodyMapHtml() : ""}${s.intro ? `<p class="sub" style="margin:0 0 12px">${esc(s.intro)}</p>` : ""}${s.exercises ? `<div class="exs">${s.exercises.map(exHtml).join("")}</div>` : ""}${s.body && s.body.length ? `<dl class="kv">${s.body.filter(([, , only]) => !only || races().some(r => new RegExp(only, "i").test(r.name || ""))).map(([k, v, only]) => `<dt data-term="${esc(k)}">${only ? icon("flag") + "Ta course : " : ""}${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : ""}</details>`).join("");
   renderZone();
 }
 /* Carte du corps : on touche une zone douloureuse, on obtient les exercices maison et salle */
@@ -1161,7 +1208,7 @@ function route() {
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("addRace").hidden = cur !== "courses";
   // Le Guide s'ouvre toujours avec toutes les sections repliées
-  if (cur === "guide") document.querySelectorAll("#guide > details.g").forEach(g => g.open = false);
+  if (cur === "guide") document.querySelectorAll("#guide > details.g").forEach(g => g.open = false); if (cur === "guide") applyGuideTarget();
   window.scrollTo(0, 0);
   if (route.prev !== cur) { if (route.prev) buzz(); route.at = Date.now(); const v = $("v-" + cur); v.classList.remove("view-in"); void v.offsetWidth; v.classList.add("view-in"); requestAnimationFrame(() => enterMotion(v)); }
   route.prev = cur;
