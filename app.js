@@ -568,7 +568,7 @@ function predictSec(d) {
   const lim = today() - 90 * 864e5;
   const ef = runs().filter(r => pd(r.date) >= lim && r.km >= 5 && r.km <= 43 && r.type !== "TrailRun" && r.sec > 0);
   if (!ef.length) return null;
-  const k = d > 42.2 ? 1.15 : d > 21.1 ? 1.07 : 1.06;
+  const k = d > 42.2 ? 1.15 : d > 21.1 ? 1.08 : 1.06;
   const best = ef.map(r => r.sec * Math.pow(d / r.km, k)).sort((a, b) => a - b).slice(0, 3);
   return best.reduce((s, x) => s + x, 0) / best.length;
 }
@@ -580,9 +580,9 @@ function goalPaces(type, mode, targetSec, D) {
   if (mode === "chrono" && targetSec && D && type !== "trail") t10 = targetSec * Math.pow(10 / D, 1.06);
   else t10 = predictSec(10);
   if (!t10) return null;
-  const at = d => t10 * Math.pow(d / 10, d > 21.1 ? 1.07 : 1.06) / d; // allure en s/km
+  const at = d => t10 * Math.pow(d / 10, d > 21.1 ? 1.08 : 1.06) / d; // allure en s/km
   const pM = at(42.195);
-  return { p5: at(5), p10: at(10), pSeuil: at(15), pSemi: at(21.0975), pM, foot: [pM * 1.12, pM * 1.22], long: [pM * 1.08, pM * 1.18] };
+  return { p5: at(5), p10: at(10), pSeuil: at(15), pSemi: at(21.0975), pM, foot: [pM * 1.15, pM * 1.28], long: [pM * 1.10, pM * 1.20] };
 }
 const pr = (a, b) => pace(a) + (b ? " à " + pace(b) : "") + " /km";
 function pacesText(P, type, mode) {
@@ -608,7 +608,7 @@ function renderPredict() {
   if (!efforts.length && !refs.length) { $("preds").innerHTML = `<div class="empty" style="grid-column:1/-1">${isGuest() ? "Indique un chrono récent ci dessus (ton dernier 5 ou 10 km par exemple) pour voir tes prédictions." : "Indique un chrono récent ci dessus, ou synchronise Strava."}</div>`; return; }
   const targets = [[5, "5 km"], [10, "10 km"], [21.0975, "Semi"], [42.195, "Marathon"], [80, "80 km (plat)"], [100, "100 km"]];
   const f = ADJ.reduce((m, a) => m * (UI.adj[a.k] ? a.f : 1), 1);
-  const kOf = d => d > 42.2 ? 1.15 : d > 21.1 ? 1.07 : 1.06;
+  const kOf = d => d > 42.2 ? 1.15 : d > 21.1 ? 1.08 : 1.06;
   $("preds").innerHTML = targets.map(([d, l]) => {
     let t, src = "";
     if (refs.length) {
@@ -639,7 +639,9 @@ function autoVolumes(race, type, n, mode) {
   let now = strava ? Math.round(sum / wk) : (type === "semi" ? 25 : type === "marathon" ? 35 : 40);
   const fin = mode === "finisher";
   // Pic visé selon l'épreuve
-  let target = type === "semi" ? (fin ? 35 : 45) : type === "marathon" ? (fin ? 50 : 60) : D >= 90 ? (fin ? 70 : 80) : D >= 60 ? (fin ? 60 : 70) : (fin ? 45 : 55);
+  // Repères : Higdon (marathon débutant ~64 km, intermédiaire ~80 km), Pfitzinger (plan le plus léger 88 km), plans 100 km de 10 à 13 h par semaine.
+  // Au moins 30 km par semaine avant un marathon : en dessous, le risque de blessure double (Rasmussen et al., 2013).
+  let target = type === "semi" ? (fin ? 35 : 45) : type === "marathon" ? (fin ? 55 : 70) : D >= 90 ? (fin ? 80 : 95) : D >= 60 ? (fin ? 65 : 75) : (fin ? 45 : 55);
   // Progression prudente : environ 8 % de plus par semaine de construction, au plus
   const build = Math.max(1, n - 3);
   const reach = Math.round(now * Math.pow(1.08, build * 0.75));
@@ -677,7 +679,9 @@ function genWeeks() {
   const type = $("gType").value;
   const rd = monday(pd(race.date));
   // Début du plan laissé vide : durée idéale selon l'épreuve, sans commencer avant cette semaine
-  const ideal = type === "semi" ? 12 : type === "marathon" ? 16 : (raceKm(race) >= 90 ? 24 : 20);
+  const DK = raceKm(race);
+  // Durées des plans de référence : semi 12 sem., marathon 18 (Pfitzinger, Higdon), 100 km 20 sem., au delà de 150 km 24 sem.
+  const ideal = type === "semi" ? 12 : type === "marathon" ? 18 : DK >= 150 ? 24 : DK >= 60 ? 20 : 16;
   let start = pd($("gStart").value), autoStart = !start;
   if (autoStart) { start = new Date(rd); start.setDate(start.getDate() - 7 * (ideal - 1)); if (start < monday(today())) start = monday(today()); }
   start = monday(start);
@@ -697,7 +701,15 @@ function genWeeks() {
   const tv = $("gTarget").value.trim(), typed = /h/i.test(tv) ? (([h, m]) => h * 3600 + (m || 0) * 60)(tv.split(/h/i).map(Number)) : parseTime(tv);
   const targetSec = mode === "chrono" ? (typed || (predRace ? predRace * AMB[amb][0] : null)) : null;
   const P = goalPaces(type, mode, targetSec, D), paces = pacesText(P, type, mode);
-  const weeks = [];
+  const weeks = [], longs = [];
+  const ULTRA = type === "trail" && DK >= 60;
+  // Part maximale de la sortie longue dans la semaine : Daniels conseille 25 à 30 %, les plans débutants (Higdon) montent vers 50 %.
+  const SHARE = type === "semi" ? 0.4 : type === "marathon" ? (mode === "finisher" ? 0.5 : 0.45) : ULTRA ? 0.5 : 0.45;
+  // Allure de sortie longue pour convertir les heures en km (plus lente en trail)
+  const LP = (P ? (P.long[0] + P.long[1]) / 2 : 400) * (type === "trail" ? 1.15 : 1);
+  // Plus longue sortie des 30 derniers jours sur Strava : point de départ de la progression
+  const lim30 = today() - 30 * 864e5;
+  const base30 = Math.max(0, ...runs().filter(r => pd(r.date) >= lim30 && r.sec > 0).map(r => r.sec / 3600));
   for (let i = 0; i < n; i++) {
     const s = new Date(start); s.setDate(s.getDate() + 7 * i);
     let phase, km, longh;
@@ -705,13 +717,29 @@ function genWeeks() {
     else if (i > peakIdx) { const j = i - peakIdx; phase = "Affûtage"; km = Math.round(peak * (j === 1 ? .8 : .6)); longh = longH * (j === 1 ? .65 : .45); }
     else if (i === peakIdx) { phase = "Pic"; km = peak; longh = longH; }
     else {
-      const prog = peakIdx > 0 ? i / peakIdx : 1; km = Math.round(now + (peak - now) * prog); longh = Math.max(1.25, longH * (0.35 + 0.55 * prog));
+      const prog = peakIdx > 0 ? i / peakIdx : 1; km = Math.round(now + (peak - now) * prog);
+      // Départ : ta sortie la plus longue du mois si elle dépasse le tiers de la cible, puis progression régulière jusqu'au pic
+      const l0 = Math.min(longH * 0.9, Math.max(1.25, longH * 0.35, base30)); longh = l0 + (longH - l0) * prog;
       phase = i < peakIdx * .45 ? "Base" : "Construction";
       if (i > 0 && (i + 1) % 4 === 0) { phase = "Allégée"; km = Math.round(km * .7); longh = longh * .7; }
     }
-    const lh = Math.round(longh * 4) / 4; const longTxt = Math.floor(lh) + "h" + (lh % 1 ? String(Math.round(lh % 1 * 60)).padStart(2, "0") : "");
+    // Sortie longue plafonnée : une part maximale du volume de la semaine, et jamais plus de 10 % au dessus
+    // de la plus longue sortie des 4 semaines précédentes (Frandsen et al., BJSM 2025).
+    if (longh > 0) {
+      longh = Math.min(longh, SHARE * km * LP / 3600);
+      const prev = Math.max(base30, ...longs.slice(-4));
+      if (prev > 0) longh = Math.min(longh, prev * 1.1);
+      longh = Math.max(0.75, longh);
+    }
+    const lh = Math.floor(longh * 12 + 1e-6) / 12; longs.push(lh);
+    const hTxt = h => { const m = Math.round(h * 60); return m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : ""); };
+    const longTxt = hTxt(lh);
+    // Ultra : on enchaîne sur des jambes fatiguées le lendemain (sorties « dos à dos »)
+    const b2b = ULTRA && lh >= 2 ? hTxt(Math.max(1, Math.floor(lh * 0.45 * 4) / 4)) : "";
     const tp = T[phase];
-    weeks.push({ id: "w" + String(i + 1).padStart(2, "0"), label: "S" + (i + 1), start: iso(s), phase, km, weekend: tp.we.replace("{long}", longTxt).replace("{race}", race.name), week: fitRuns(tp.wk, RW.n, phase), runs: RW.n, paces });
+    let we = tp.we.replace("{long}", longTxt).replace("{race}", race.name);
+    we = we.replace(/\{b2b:([^}]*)\}/, (m, t) => b2b ? t.replace("#", b2b) : "");
+    weeks.push({ id: "w" + String(i + 1).padStart(2, "0"), label: "S" + (i + 1), start: iso(s), phase, km, weekend: we, week: fitRuns(tp.wk, RW.n, phase), runs: RW.n, paces });
   }
   // Jugement des autres courses du calendrier, et adaptation des semaines concernées.
   const notes = [];

@@ -17,12 +17,19 @@ window.KNOWLEDGE = {
     },
     {
       id: "regles", title: "Les règles du plan", ic: "ruler",
+      intro: "Chaque règle du générateur, avec d'où elle vient. Quand c'est un choix de l'appli et pas une donnée publiée, c'est écrit.",
       body: [
-        ["80 / 20", "80 % du volume en endurance facile, 20 % maximum en séances dures."],
-        ["Une seule séance de qualité", "Une semaine les côtes, la suivante la piste. Jamais les deux dans la même semaine pendant une préparation ultra."],
-        ["Progression", "Pas plus de 10 % de volume en plus d'une semaine à l'autre. Une semaine allégée (environ 70 %) toutes les 3 ou 4 semaines."],
-        ["Les courses servent de séances", "Un semi au milieu d'une préparation se court en endurance active, pas à fond."],
-        ["Affûtage", "Ultra : 3 semaines (environ 80 %, 60 %, puis 35 % du pic). Marathon : 2 à 3 semaines. Semi : 1 semaine."],
+        ["Durée du plan", "Semi 12 semaines, marathon 18 (durée standard de Pfitzinger et de Higdon), 100 km 20 semaines, au delà de 150 km 24 semaines. Source : Advanced Marathoning (Pfitzinger et Douglas) ; plans 100 km TrainingPeaks."],
+        ["Point de départ", "Ta moyenne Strava des 4 dernières semaines, et ta plus longue sortie du mois pour la sortie longue. C'est ta forme réelle, pas une estimation."],
+        ["Progression du volume", "Au plus environ 8 % de plus par semaine. La règle des 10 % est un usage de coach : dans une cohorte de 5 200 coureurs, la hausse d'une semaine sur l'autre n'était pas liée aux blessures (Frandsen et al., BJSM 2025). Chez les débutants, plus de 30 % en deux semaines augmente le risque (Nielsen et al., JOSPT 2014). 8 % reste un choix prudent de l'appli."],
+        ["Sortie longue", "Jamais plus de 10 % au dessus de ta plus longue sortie des 4 semaines précédentes : au delà, le risque de blessure de surcharge monte d'environ 60 % (Frandsen et al., BJSM 2025, 5 205 coureurs). C'est la règle la mieux démontrée du générateur."],
+        ["Part de la sortie longue", "Au plus 40 à 50 % du volume de la semaine. Daniels conseille 25 à 30 % et 2h30 maximum hors ultra ; les plans débutants comme Higdon montent vers 50 %. Le curseur exact est un choix de l'appli."],
+        ["Volume au pic", "Marathon : 55 km (finir) à 70 km (chrono), entre le plan débutant de Higdon (environ 64 km) et le plus léger de Pfitzinger (88 km). Au moins 30 km par semaine avant un marathon : en dessous, le risque de blessure double (Rasmussen et al., IJSPT 2013). 100 km : 80 à 95 km, soit 10 à 12 h par semaine comme les plans 100 km de référence."],
+        ["Semaine allégée", "Une semaine à environ 70 % toutes les 4 semaines. Pratique courante (Pfitzinger, Higdon), sans étude qui fixe le bon rythme : choix de l'appli."],
+        ["Affûtage", "Volume en baisse chaque semaine, intensité gardée : environ 80 %, 60 %, puis 35 % du pic la semaine de course. Méta analyse : 2 semaines et 41 à 60 % de volume en moins donnent le meilleur gain (Bosquet et al., MSSE 2007). Sur 158 000 marathoniens Strava, un affûtage strict de 3 semaines était lié à 5 min 30 de mieux en médiane (Smyth et Lawlor, 2021). Semi : 2 semaines ; marathon et ultra : 3."],
+        ["Ultra : le dos à dos", "À partir de 60 km, la sortie longue du samedi est suivie le dimanche d'une sortie plus courte (environ 45 % de la veille) sur jambes fatiguées. La plupart des plans ultra s'appuient sur ces enchaînements le week end (guide ultra et plans 100 km TrainingPeaks). La proportion de 45 % est un choix de l'appli."],
+        ["80 / 20", "80 % du volume en endurance facile, 20 % maximum en séances dures (Seiler, 2010 ; Stöggl et Sperlich, 2015). Une seule séance de qualité par semaine en préparation finisher."],
+        ["Les courses servent de séances", "Un semi au milieu d'une préparation se court en endurance active et remplace la sortie longue ; une grosse course est suivie d'une semaine de récupération. Logique de l'appli, inspirée de Pfitzinger (courses de préparation)."],
         ["Le genou d'abord", "Une douleur qui revient pendant une sortie : on coupe et on allège la semaine."]
       ]
     },
@@ -54,13 +61,14 @@ window.KNOWLEDGE = {
       intro: "Le générateur calcule tes allures à partir d'un temps cible, ou de tes meilleures sorties Strava des 90 derniers jours (formule de Riegel). Les repères ci dessous viennent des méthodes les plus utilisées et de la recherche sur l'endurance.",
       body: [
         ["80 % facile", "Les coureurs d'endurance qui progressent font environ 80 % de leur volume à faible intensité et 20 % en intensité (travaux de Stephen Seiler sur l'entraînement polarisé). Le piège classique : courir ses footings trop vite."],
-        ["Footing", "Environ 12 à 22 % plus lent que l'allure marathon. Tu dois pouvoir parler en phrases complètes."],
-        ["Sortie longue", "8 à 18 % plus lente que l'allure marathon. En préparation chrono, on y ajoute en fin de plan des blocs à allure course."],
+        ["Footing", "Environ 15 à 28 % plus lent que l'allure marathon, proche de l'allure E (endurance) des tables de Daniels. Tu dois pouvoir parler en phrases complètes."],
+        ["Sortie longue", "10 à 20 % plus lente que l'allure marathon (Pfitzinger). En préparation chrono, on y ajoute en fin de plan des blocs à allure course."],
         ["Seuil", "Proche de ton allure sur 15 km, ou de ce que tu tiendrais environ une heure à fond. Effort « confortablement difficile » (Daniels, allure T)."],
         ["Fractionné court", "Allure 5 km (Daniels, allure I) : 3 à 5 min d'effort, récupération égale. Au plus 8 % du volume de la semaine."],
         ["Finisher", "Une seule séance de qualité douce par semaine (fartlek, côtes), le reste en endurance. Le jour J, pars 5 % plus lentement que ton allure théorique."],
         ["Chrono", "Une ou deux séances de qualité par semaine, des blocs à allure course dans les sorties longues, et un objectif à moins de 3 % de ta forme actuelle. Au delà de 5 %, c'est rarement atteint en un seul plan."],
         ["Trail", "En trail, l'allure ne veut pas dire grand chose : on travaille au temps, au souffle et à la marche active en montée. Pour un chrono, on ajoute des côtes longues au seuil."],
+        ["Prédiction de chrono", "Formule de Riegel avec un exposant de 1,06 jusqu'au semi et 1,08 au delà : sur 2 303 coureurs amateurs, l'exposant habituel de 1,07 donnait des marathons trop rapides, de plus de 10 minutes pour la moitié d'entre eux (Vickers et Vertosick, 2016). Au delà du marathon, c'est une estimation grossière."],
         ["Sources", "Daniels' Running Formula (J. Daniels) ; Advanced Marathoning (P. Pfitzinger) ; Seiler, « What is best practice for training intensity distribution », 2010 ; Stöggl et Sperlich, Frontiers in Physiology, 2015 ; Riegel, « Athletic records and human endurance », 1981."]
       ]
     }
@@ -71,9 +79,9 @@ window.KNOWLEDGE = {
   finisher: {
     trail: {
       "Base": { we: "Sortie longue de {long} en forêt, en marchant les montées raides", wk: "2 footings, 1 footing vallonné, 2 renfo" },
-      "Construction": { we: "Sortie longue de {long} avec du dénivelé, test nutrition et marche active en montée", wk: "2 footings, 1 séance de côtes courtes, 2 renfo" },
+      "Construction": { we: "Sortie longue de {long} avec du dénivelé, test nutrition et marche active en montée{b2b:. Dimanche : # tranquille sur les jambes de la veille}", wk: "2 footings, 1 séance de côtes courtes, 2 renfo" },
       "Allégée": { we: "Sortie de {long} tranquille", wk: "2 footings courts, 1 renfo, vélo libre" },
-      "Pic": { we: "Samedi : sortie de {long} avec sac, gels et frontale. Dimanche : 1h de footing ou de marche rapide", wk: "2 footings, 1 footing vallonné, 2 renfo" },
+      "Pic": { we: "Samedi : sortie de {long} avec sac, gels et frontale{b2b:. Dimanche : # de footing ou de marche rapide}", wk: "2 footings, 1 footing vallonné, 2 renfo" },
       "Affûtage": { we: "Sortie de {long} tranquille", wk: "2 footings, 1 renfo léger" },
       "Course": { we: "Jour J : {race}", wk: "Mardi : 40 min facile. Jeudi : 30 min. Veille : repos" }
     },
@@ -97,9 +105,9 @@ window.KNOWLEDGE = {
   templates: {
     trail: {
       "Base": { we: "Sortie longue de {long} en forêt, avec du dénivelé", wk: "2 footings, 1 séance de côtes courtes, 2 renfo" },
-      "Construction": { we: "Sortie longue de {long} avec du dénivelé, test nutrition", wk: "2 footings, 1 séance de côtes longues (5 × 4 min au seuil en montée), 2 renfo" },
+      "Construction": { we: "Sortie longue de {long} avec du dénivelé, test nutrition{b2b:. Dimanche : # tranquille sur les jambes de la veille}", wk: "2 footings, 1 séance de côtes longues (5 × 4 min au seuil en montée), 2 renfo" },
       "Allégée": { we: "Sortie de {long} tranquille", wk: "2 footings courts, 1 renfo, vélo libre" },
-      "Pic": { we: "Samedi : sortie de {long} avec sac, gels et frontale. Dimanche : 1h de footing", wk: "2 footings, 1 séance de côtes, 2 renfo" },
+      "Pic": { we: "Samedi : sortie de {long} avec sac, gels et frontale{b2b:. Dimanche : # de footing}", wk: "2 footings, 1 séance de côtes, 2 renfo" },
       "Affûtage": { we: "Sortie de {long} tranquille", wk: "2 footings, 1 renfo léger" },
       "Course": { we: "Jour J : {race}", wk: "Mardi : 40 min avec 5 × 1 min à allure course. Jeudi : 30 min. Veille : repos" }
     },
