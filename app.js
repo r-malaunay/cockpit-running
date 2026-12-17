@@ -171,7 +171,8 @@ async function syncStrava(manual) {
 let IMP = load(K.imp, []);
 // Sorties Coros (lues par le serveur), elles aussi gardées à part
 let COR = load(K.cor, { list: [], at: 0 });
-const same = (a, b) => a.date === b.date && Math.abs(a.km - b.km) <= Math.max(0.3, b.km * 0.03);
+// Strava donne la date avec l'heure (« 2026-12-15T09:23:37Z »), Coros et les fichiers le jour seul : on compare le jour
+const same = (a, b) => String(a.date || "").slice(0, 10) === String(b.date || "").slice(0, 10) && Math.abs((+a.km || 0) - (+b.km || 0)) <= Math.max(0.3, (+b.km || 0) * 0.03) && (+a.km > 0 || +b.km > 0 || Math.abs((a.sec || 0) - (b.sec || 0)) < 300);
 // Fusion sans doublons : Strava d'abord, puis Coros, puis les fichiers importés
 const allActs = () => { const out = (ACTS.list || []).slice(); for (const x of (COR.list || []).concat(IMP)) if (!out.some(a => same(a, x))) out.push(x); return out; };
 const hasActs = () => !!ACTS.at || IMP.length > 0 || (COR.list || []).length > 0;
