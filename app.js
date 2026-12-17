@@ -271,7 +271,7 @@ function renderRaces() {
     const n = daysTo(r.date); const when = n == null ? "" : n < 0 ? "passée" : n === 0 ? "aujourd'hui" : n <= 60 ? "dans " + n + " j" : "dans " + Math.floor(n / 7) + " sem.";
     const meta = [r.distance, r.dplus ? r.dplus + " m D+" : "", r.place].filter(Boolean).map(esc).join(" · ");
     const ri = regInfo(r);
-    html += `<button type="button" class="row row-${esc(r.status)} d-${discOf(r).c}" data-race="${esc(r.id)}"><div class="datechip"><b>${d ? d.getDate() : "?"}</b><span>${d ? MON[d.getMonth()].replace(".", "") : ""}</span></div><div><div class="t">${esc(r.name)}${isObj(r) ? '<span class="objtag">Objectif</span>' : ""}</div><div class="s">${meta}</div>${ri ? `<span class="lv ${ri.cls}">${esc(ri.txt)}</span>` : ""}${logiBadge(r)}${wxBadge(r)}</div><div class="when">${when}<br><span class="pill st-${esc(r.status)}">${SL[r.status] || ""}</span></div></button>`;
+    html += `<button type="button" class="row row-${esc(r.status)} d-${discOf(r).c}" data-race="${esc(r.id)}"><div class="datechip"><b>${d ? d.getDate() : "?"}</b><span>${d ? MON[d.getMonth()].replace(".", "") : ""}</span></div><div><div class="t">${esc(r.name)}${isObj(r) ? '<span class="objtag">Objectif</span>' : ""}</div><div class="s">${meta}</div>${ri ? `<span class="lv ${ri.cls}">${esc(ri.txt)}</span>` : ""}${r.approx ? `<span class="lv lv-warn approx">${icon("alert")}Date à confirmer</span>` : ""}${logiBadge(r)}${wxBadge(r)}</div><div class="when">${when}<br><span class="pill st-${esc(r.status)}">${SL[r.status] || ""}</span></div></button>`;
   });
   $("raceList").innerHTML = html || `<div class="empty">Aucune course ici.</div>`;
   requestAnimationFrame(marquee);
@@ -303,6 +303,7 @@ function openRace(id) {
   $("sheetTitle").innerHTML = r ? esc(r.name) : icon("plus") + "Nouvelle course";
   $("sheetBody").innerHTML = RF.map(([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + logiHtml(r) + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
   showSheet(!!r);
+  if (r && r.approx) { const n = document.createElement("div"); n.className = "plan-alert"; n.innerHTML = `${icon("alert")}<div><b>Date approximative : ${esc(r.approx)}</b><span>Remplace la par la date exacte dès que tu la connais : je recalerai ton plan.</span></div>`; $("sheetBody").prepend(n); }
   if (r && wxSoon(r)) {
     const box = document.createElement("div"); box.className = "wxbox"; box.textContent = "Météo du jour J…"; $("sheetBody").prepend(box);
     fetchWx(r).then(w => { if (!w) { box.textContent = "Météo indisponible pour ce lieu."; return; } const [ic, lab] = WXI(w.code); box.innerHTML = `<div class="wx-top"><span class="wx-ic">${icon(ic)}</span><div><b>${esc(lab)} à ${esc(w.city)}</b><div class="sub">${w.max}° max · ${w.min}° min · pluie ${w.rain ?? 0} % · vent ${w.wind} km/h</div></div></div><ul>${wxAdvice(w).map(x => `<li>${esc(x)}</li>`).join("")}</ul><div class="sub">Prévision Open-Meteo, mise à jour toutes les 3 h.</div>`; }).catch(() => { box.textContent = "Météo indisponible pour le moment."; });
@@ -352,6 +353,9 @@ $("sheet").addEventListener("submit", e => {
     if (!body.name) { $("sheetMsg").textContent = "Donne un nom à la course."; const f = $("f-name"); f.classList.add("err"); f.scrollIntoView({ block: "center", behavior: "smooth" }); f.focus({ preventScroll: true }); f.addEventListener("input", () => f.classList.remove("err"), { once: true }); return; }
     body.logi = Object.assign({}, sheet.logi);
     body.role = $("f-obj").checked ? "objectif" : (prev && prev.role !== "objectif" ? prev.role || "" : "");
+    const wasApprox = prev && prev.approx && body.date !== prev.date;
+    if (prev && body.date !== prev.date) { delete body.approx; delete prev.approx; }
+    if (wasApprox) setTimeout(() => { const ps = (DATA.plans || []).filter(p => p.race === prev.id); if (ps.length && ps.every(regenPlan)) toast("Date confirmée : plan recalé sur le " + fmtD(prev.date) + "."); }, 50);
     if (prev && prev.name !== body.name) (DATA.plans || []).filter(p => p.race === prev.id).forEach(p => {
       if (p.name === "Plan " + prev.name) p.name = "Plan " + body.name;
       p.weeks.forEach(w => ["weekend", "week"].forEach(k => { if (w[k]) w[k] = w[k].split(prev.name).join(body.name); }));
@@ -471,6 +475,9 @@ function weekDetail(p, x) {
     <div class="wd-act"><button type="button" class="btn ghost" data-editweek="${esc(x.id)}">Modifier cette semaine</button></div></div>`;
 }
 function renderPlan() {
+  renderPlan0(); const p = curPlan(), t = $("planTop"); if (p && t) { const a = planAlert(p); if (a) t.insertAdjacentHTML("afterbegin", a); }
+}
+function renderPlan0() {
   const ps = DATA.plans || [];
   $("planSel").innerHTML = ps.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") || `<option>Aucun plan</option>`;
   const p = curPlan();
@@ -1201,7 +1208,7 @@ function onboarding(force) {
   if (!force && (done || races().length || (DATA.plans || []).length || DATA.free)) return;
   if (document.querySelector(".ob")) return;
   const os = /iphone|ipad|ipod/i.test(navigator.userAgent) ? "ios" : /android/i.test(navigator.userAgent) ? "android" : "desk";
-  const S = { step: 0, why: "", name: "", date: "", dist: "", km: "", runs: "3", goal: "finisher", t10: "", watch: "", n: "3", cyclo: "", bName: "", bDate: "", bKm: "" };
+  const S = { step: 0, os: os === "ios" ? "ios" : os === "android" ? "android" : "desk", dM: "exact", dMon: "", dPart: "mi", bM: "exact", bMon: "", bPart: "mi", why: "", name: "", date: "", dist: "", km: "", runs: "3", goal: "finisher", t10: "", watch: "", n: "3", cyclo: "", bName: "", bDate: "", bKm: "" };
   const flow = () => ["hello", "why"].concat(S.why === "race" ? ["race", "level"] : S.why === "bike" ? ["bike"] : S.why === "fun" ? ["fun"] : []).concat(["watch"]).concat(isStandalone() ? [] : ["install"]).concat(["ready"]);
   const el = document.createElement("div"); el.className = "ob"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Présentation de Gary");
   document.body.appendChild(el); document.body.classList.add("ob-open");
@@ -1210,6 +1217,10 @@ function onboarding(force) {
   const WATCH = {
     coros: "Super, je sais lire Coros. La connexion pour toi arrive bientôt : en attendant, tu pourras importer tes sorties en fichier (Réglages, Importer des sorties).",
     garmin: "Pour Garmin, la connexion directe n'est pas encore possible. Ta montre envoie déjà tout à Strava ? Ce sera le plus simple dès que Strava nous ouvrira l'accès. En attendant : Réglages, Importer des sorties.",
+    suunto: "Ton appli Suunto sait envoyer tes sorties à Strava : active le partage, ce sera la porte d'entrée dès que Strava nous ouvre l'accès. En attendant : Réglages, Importer des sorties.",
+    polar: "Polar Flow sait envoyer tes sorties à Strava : active le partage, ce sera la porte d'entrée dès que Strava nous ouvre l'accès. En attendant : Réglages, Importer des sorties.",
+    decathlon: "Les montres Decathlon passent par leur appli (Decathlon ou COROS selon le modèle), qui sait envoyer à Strava. Active le partage ; en attendant : Réglages, Importer des sorties.",
+    phone: "Avec ton téléphone, le plus simple : enregistre tes sorties avec l'appli Strava (gratuite). Elles arriveront ici dès que Strava nous ouvre l'accès.",
     strava: "Parfait, Strava sera la porte d'entrée. La connexion arrive bientôt pour toi.",
     autre: "Pas de souci : dans Réglages, « Importer des sorties » lit les fichiers de toutes les montres et compteurs.",
     none: "Aucun problème : je calerai tout sur ce que tu m'as dit. Tu pourras brancher une montre plus tard."
@@ -1219,6 +1230,19 @@ function onboarding(force) {
     ios: ["Touche le bouton Partager (le carré avec une flèche) en bas de Safari.", "Fais défiler et choisis « Sur l'écran d'accueil ».", "Touche « Ajouter » : Gary est sur ton écran."],
     desk: ["Dans la barre d'adresse, clique sur l'icône d'installation (un écran avec une flèche).", "Valide « Installer ».", "Gary s'ouvre comme une vraie appli."]
   };
+  const MONTHS = (() => { const out = [], t = today(); for (let k = 0; k < 20; k++) { const d = new Date(t.getFullYear(), t.getMonth() + k, 1); out.push([d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), d.toLocaleString("fr-FR", { month: "long", year: "numeric" })]); } return out; })();
+  // Date à peu près : début (5), mi (15) ou fin (25) du mois, puis le dimanche qui suit, jour habituel des courses
+  const approxDate = (mon, part) => { const [y, m] = mon.split("-").map(Number), d = new Date(y, m - 1, { debut: 5, mi: 15, fin: 24 }[part] || 15); d.setDate(d.getDate() + (7 - d.getDay()) % 7); if (d.getMonth() !== m - 1) d.setDate(d.getDate() - 7); return iso(d); };
+  const approxLabel = (mon, part) => ({ debut: "début", mi: "mi", fin: "fin" }[part] || "mi") + " " + (MONTHS.find(x => x[0] === mon) || ["", mon])[1];
+  const dateBlock = (p, val, idDate) => `<div class="ob-l">Sa date</div>${chips(p + "M", [["exact", "Je connais la date"], ["approx", "À peu près"]])}
+      ${S[p + "M"] === "approx" ? `<label class="ob-f">Le mois<select id="ob${p}Mon"><option value="">Choisis le mois</option>${MONTHS.map(([v, l]) => `<option value="${v}"${S[p + "Mon"] === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>${chips(p + "Part", [["debut", "Début"], ["mi", "Milieu"], ["fin", "Fin"]])}<p class="ob-note">Je fais un plan sur cette base. Un petit triangle te rappellera de mettre la date exacte.</p>` : `<input id="${idDate}" type="date" class="ob-date" aria-label="Date de la course" value="${esc(val)}">`}`;
+  const dateErr = (p, exact) => S[p + "M"] === "approx" ? (!S[p + "Mon"] ? "Choisis le mois de la course." : pd(approxDate(S[p + "Mon"], S[p + "Part"])) < today() ? "Ce moment est déjà passé." : "") : !exact ? "Indique sa date, ou choisis « À peu près »." : pd(exact) < today() ? "Cette date est passée." : "";
+  const MOCK = {
+    ios: [["Touche le bouton Partager. Sur les iPhone récents, il est dans le menu « ··· » en bas.", `<div class="mk-scr"><div class="mk-page"></div><div class="mk-bar"><i></i><i></i><b class="mk-hit">${'<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9h14v-9"/></svg>'}</b><i></i><i></i></div></div>`],
+      ["Choisis « Sur l'écran d'accueil », puis « Ajouter ».", `<div class="mk-scr"><div class="mk-page dim"></div><div class="mk-sheet"><span>Copier</span><span>Ajouter aux favoris</span><span class="mk-hit">Sur l'écran d'accueil<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><span>Liste de lecture</span></div></div>`]],
+    android: [["Dans Chrome, touche les trois points en haut à droite.", `<div class="mk-scr"><div class="mk-top"><span class="mk-url"></span><b class="mk-hit">⋮</b></div><div class="mk-page"></div></div>`],
+      ["Choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».", `<div class="mk-scr"><div class="mk-top"><span class="mk-url"></span><b>⋮</b></div><div class="mk-page dim"></div><div class="mk-menu"><span>Nouvel onglet</span><span>Historique</span><span class="mk-hit">Ajouter à l'écran d'accueil</span><span>Paramètres</span></div></div>`]]
+  };
   const nOpts = [["2", "1 ou 2"], ["3", "3"], ["4", "4"], ["5", "5 ou plus"]];
   function view() {
     const steps = flow(), k = steps[S.step], last = S.step === steps.length - 1;
@@ -1227,7 +1251,7 @@ function onboarding(force) {
     if (k === "why") body = `<h2>Qu'est ce qui t'amène ?</h2><p>Tu pourras changer d'avis quand tu veux.</p>${chips("why", [["race", "Préparer une course à pied", "Un 10 km, un semi, un marathon, un trail"], ["fun", "Courir pour le plaisir", "Garder le rythme, sans date à viser"], ["bike", "Surtout du vélo", "Suivre mes sorties, une cyclo en vue"]], true)}<div class="ob-err" id="obErr" role="alert"></div>`;
     if (k === "race") body = `<h2>Ta prochaine course</h2><p>Celle que tu prépares, même si tu n'es pas encore inscrit.</p>
       <label class="ob-f">Son nom<input id="obName" type="text" placeholder="Ex. Semi de Paris" value="${esc(S.name)}"></label>
-      <label class="ob-f">Sa date<input id="obDate" type="date" value="${esc(S.date)}"></label>
+      ${dateBlock("d", S.date, "obDate")}
       <div class="ob-l">La distance</div>${chips("dist", [["5", "5 km"], ["10", "10 km"], ["21.1", "Semi"], ["42.195", "Marathon"], ["trail", "Trail ou ultra"], ["autre", "Autre distance"]])}
       ${S.dist === "trail" || S.dist === "autre" ? `<label class="ob-f">Combien de km ?<input id="obKm" type="number" inputmode="decimal" placeholder="Ex. 30" value="${esc(S.km)}"></label>` : ""}
       <div class="ob-err" id="obErr" role="alert"></div>`;
@@ -1237,10 +1261,12 @@ function onboarding(force) {
     if (k === "fun") body = gary("Le plaisir, c'est la meilleure raison de courir.") + `<h2>Ton rythme idéal</h2><div class="ob-l">Combien de sorties par semaine te feraient plaisir ?</div>${chips("n", nOpts)}<p class="ob-note">Je te suis chaque semaine et je te dis où tu en es. Si une course te tente un jour, on fera un plan.</p>`;
     if (k === "bike") body = `<h2>Ton vélo</h2><div class="ob-l">Combien de sorties par semaine ?</div>${chips("n", nOpts)}
       <div class="ob-l">Une cyclo ou un objectif en vue ?</div>${chips("cyclo", [["oui", "Oui"], ["non", "Pas pour l'instant"]])}
-      ${S.cyclo === "oui" ? `<label class="ob-f">Son nom<input id="obBName" type="text" placeholder="Ex. La Vache qui rit" value="${esc(S.bName)}"></label><label class="ob-f">Sa date<input id="obBDate" type="date" value="${esc(S.bDate)}"></label><label class="ob-f">Combien de km ?<input id="obBKm" type="number" inputmode="decimal" placeholder="Ex. 115" value="${esc(S.bKm)}"></label>` : ""}
+      ${S.cyclo === "oui" ? `<label class="ob-f">Son nom<input id="obBName" type="text" placeholder="Ex. La Vache qui rit" value="${esc(S.bName)}"></label>${dateBlock("b", S.bDate, "obBDate")}<label class="ob-f">Combien de km ?<input id="obBKm" type="number" inputmode="decimal" placeholder="Ex. 115" value="${esc(S.bKm)}"></label>` : ""}
       <div class="ob-err" id="obErr" role="alert"></div>`;
-    if (k === "watch") body = `<h2>${S.why === "bike" ? "Tu roules avec quoi ?" : "Tu cours avec quoi ?"}</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["coros", "Coros"], ["garmin", "Garmin"], ["strava", "Strava"], ["autre", S.why === "bike" ? "Autre compteur" : "Autre montre"], ["none", "Rien du tout"]])}${S.watch ? gary(WATCH[S.watch]) : ""}`;
-    if (k === "install") body = `<h2>Mets Gary sur ton écran d'accueil</h2><p>Comme une vraie appli, en plein écran.</p>${installEvt ? `<button type="button" class="btn primary ob-inst" id="obInstall">Installer Gary</button>` : `<ol class="ob-steps">${INSTALL[os].map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`;
+    if (k === "watch") body = `<h2>${S.why === "bike" ? "Tu roules avec quoi ?" : "Tu cours avec quoi ?"}</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["garmin", "Garmin"], ["coros", "Coros"], ["suunto", "Suunto"], ["polar", "Polar"], ["decathlon", "Decathlon"], ["phone", "Mon téléphone"], ["strava", "Strava"], ["autre", S.why === "bike" ? "Autre compteur" : "Autre montre"], ["none", "Rien du tout"]])}${S.watch ? gary(WATCH[S.watch]) : ""}`;
+    if (k === "install") body = `<h2>Mets Gary sur ton écran d'accueil</h2><p>Comme une vraie appli, en plein écran. Tu as quel téléphone ?</p>${chips("os", [["ios", "iPhone"], ["android", "Android"], ["desk", "Ordinateur"]])}
+      ${S.os === "android" && installEvt ? `<button type="button" class="btn primary ob-inst" id="obInstall">Installer Gary</button>` : ""}
+      ${MOCK[S.os] ? `<div class="mk-row">${MOCK[S.os].map(([t, h], j) => `<figure class="mk"><div class="mk-ph">${h}</div><figcaption><b>${j + 1}</b>${esc(t)}</figcaption></figure>`).join("")}</div><p class="ob-note">Illustrations simplifiées : ton écran peut être un peu différent.</p>` : `<ol class="ob-steps">${INSTALL.desk.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`;
     if (k === "ready") {
       const say = S.why === "race" ? "Ton plan est prêt. Pas de dispense !" : S.why === "bike" && S.cyclo === "oui" ? "Ton plan vélo est prêt. En selle !" : "Ton objectif de la semaine est posé. On s'y tient !";
       body = gary(say) + `<h2>C'est parti !</h2><p>Avant de te lâcher, je te fais faire le tour du propriétaire. Trente secondes, promis.</p>`; next = "Faire la visite"; skip = "";
@@ -1251,7 +1277,7 @@ function onboarding(force) {
   }
   function save() {
     const v = id => { const x = $(id); return x ? x.value.trim() : null; };
-    [["obName", "name"], ["obDate", "date"], ["obKm", "km"], ["obT10", "t10"], ["obBName", "bName"], ["obBDate", "bDate"], ["obBKm", "bKm"]].forEach(([id, key]) => { const x = v(id); if (x !== null) S[key] = x; });
+    [["obdMon", "dMon"], ["obbMon", "bMon"], ["obName", "name"], ["obDate", "date"], ["obKm", "km"], ["obT10", "t10"], ["obBName", "bName"], ["obBDate", "bDate"], ["obBKm", "bKm"]].forEach(([id, key]) => { const x = v(id); if (x !== null) S[key] = x; });
   }
   function finish(made) {
     try { localStorage.setItem("cr.onboarded", "1"); } catch (e) { /* rien */ }
@@ -1262,8 +1288,9 @@ function onboarding(force) {
   function build() {
     if (S.why === "race") {
       const km = S.dist === "trail" || S.dist === "autre" ? (parseFloat(String(S.km).replace(",", ".")) || 30) : +S.dist;
-      const id = uid(S.name, S.date);
-      DATA.races.push({ id, name: S.name, date: S.date, type: S.dist === "trail" || (S.dist === "autre" && km > 42.2) ? "trail" : "route", status: "inscrit", distance: String(km).replace(".", ",") + " km", role: "objectif" });
+      const ap = S.dM === "approx", date = ap ? approxDate(S.dMon, S.dPart) : S.date;
+      const id = uid(S.name, date);
+      DATA.races.push({ id, name: S.name, date, ...(ap ? { approx: approxLabel(S.dMon, S.dPart) } : {}), type: S.dist === "trail" || (S.dist === "autre" && km > 42.2) ? "trail" : "route", status: "inscrit", distance: String(km).replace(".", ",") + " km", role: "objectif" });
       if (S.t10 && parseTime(S.t10) > 0) DATA.refs = Object.assign({}, DATA.refs, { 10: S.t10 });
       delete DATA.free;
       persist(true); render();
@@ -1274,8 +1301,9 @@ function onboarding(force) {
       return;
     }
     DATA.free = { sport: S.why === "bike" ? "bike" : "run", n: +S.n || 3 };
-    const cy = S.why === "bike" && S.cyclo === "oui" && S.bName && S.bDate ? uid(S.bName, S.bDate) : null;
-    if (cy) DATA.races.push({ id: cy, name: S.bName, date: S.bDate, type: "velo", status: "inscrit", distance: String(parseFloat(String(S.bKm).replace(",", ".")) || 100).replace(".", ",") + " km", role: "objectif" });
+    const bap = S.bM === "approx", bDate = bap ? (S.bMon ? approxDate(S.bMon, S.bPart) : "") : S.bDate;
+    const cy = S.why === "bike" && S.cyclo === "oui" && S.bName && bDate ? uid(S.bName, bDate) : null;
+    if (cy) DATA.races.push({ id: cy, name: S.bName, date: bDate, ...(bap ? { approx: approxLabel(S.bMon, S.bPart) } : {}), type: "velo", status: "inscrit", distance: String(parseFloat(String(S.bKm).replace(",", ".")) || 100).replace(".", ",") + " km", role: "objectif" });
     persist(true); render();
     if (cy) { renderGen(); const g = $("gRace"); g.value = cy; g.dispatchEvent(new Event("change")); $("gType").value = "velo"; $("gGoal").value = "finisher"; $("gRuns").value = S.n; $("gGoal").dispatchEvent(new Event("input")); if (genWeeks()) $("gSave").click(); }
   }
@@ -1290,11 +1318,11 @@ function onboarding(force) {
     const fail = m => { $("obErr").textContent = m; };
     if (k === "why" && !S.why) return fail("Choisis ce qui te ressemble le plus.");
     if (k === "race") {
-      const err = !S.name ? "Donne un nom à ta course." : !S.date ? "Indique sa date." : pd(S.date) < today() ? "Cette date est passée." : !S.dist ? "Choisis la distance." : (S.dist === "trail" || S.dist === "autre") && !(parseFloat(S.km) > 0) ? "Indique le nombre de km." : "";
+      const err = !S.name ? "Donne un nom à ta course." : dateErr("d", S.date) || (!S.dist ? "Choisis la distance." : (S.dist === "trail" || S.dist === "autre") && !(parseFloat(S.km) > 0) ? "Indique le nombre de km." : "");
       if (err) return fail(err);
     }
     if (k === "bike" && S.cyclo === "oui") {
-      const err = !S.bName ? "Donne un nom à ta cyclo, ou choisis « Pas pour l'instant »." : !S.bDate ? "Indique sa date." : pd(S.bDate) < today() ? "Cette date est passée." : "";
+      const err = !S.bName ? "Donne un nom à ta cyclo, ou choisis « Pas pour l'instant »." : dateErr("b", S.bDate);
       if (err) return fail(err);
     }
     if (k === "level" && S.t10 && !(parseTime(S.t10) > 0)) S.t10 = "";
@@ -1305,50 +1333,104 @@ function onboarding(force) {
   view();
 }
 
-/* ---------- Visite guidée : Gary montre chaque onglet ---------- */
-function garyTour(end) {
-  if (document.querySelector(".tour")) return;
-  const free = DATA && DATA.free, bike = free && free.sport === "bike";
-  const T = [
-    ["courses", "Courses", "Ton calendrier. Ajoute les courses qui te tentent, je compte les jours. Touche une course pour la modifier ou la renommer."],
-    ["plan", "Plan", free && !(DATA.plans || []).length ? `Ton objectif : ${free.n} sorties par semaine. Je compte tes ${bike ? "sorties vélo" : "sorties"} et je fais le bilan chaque lundi.` : "Ta semaine d'entraînement : ce qui est au programme, et ce que tu as fait. Touche une semaine pour le détail."],
-    ["entrainement", "Strava", "Tes sorties, tes kilomètres et tes records, dès que ta montre est branchée."],
-    ["outils", "Outils", bike ? "Le prédicteur de chrono et le générateur de plan, pour le jour où tu chausses les baskets." : "Le prédicteur de chrono, et le générateur de plan pour chaque nouvelle course."],
-    ["guide", "Guide", "Douleurs, renfo, nutrition, allures : tout ce que je sais, avec mes sources."],
-    ["reglages", "Réglages", "Ta montre, tes sauvegardes, le thème. Et « Revoir la visite » si tu as un trou de mémoire."]
+/* ---------- Visite guidée : Gary montre l'appli, en simple puis en complet ---------- */
+function tourSteps(level) {
+  const free = DATA && DATA.free, bike = free && free.sport === "bike", hasPlan = (DATA.plans || []).length > 0;
+  const T = s => `.tabs [data-tab="${s}"]`;
+  if (level !== "full") return [
+    { tab: "courses", sel: T("courses"), name: "Courses", txt: "Ton calendrier. Ajoute les courses qui te tentent, je compte les jours. Touche une course pour la modifier ou la renommer." },
+    { tab: "plan", sel: T("plan"), name: "Plan", txt: free && !hasPlan ? `Ton objectif : ${free.n} sorties par semaine. Je compte tes ${bike ? "sorties vélo" : "sorties"} et je fais le bilan chaque lundi.` : "Ta semaine d'entraînement : ce qui est au programme, et ce que tu as fait. Touche une semaine pour le détail." },
+    { tab: "entrainement", sel: T("entrainement"), name: "Strava", txt: "Tes sorties, tes kilomètres et tes records, dès que ta montre est branchée." },
+    { tab: "outils", sel: T("outils"), name: "Outils", txt: "Le prédicteur de chrono, calé sur tes sorties Strava ou sur les chronos que tu me donnes. Et le générateur de plan : un plan par course, prépare en autant que tu veux." },
+    { tab: "guide", sel: T("guide"), name: "Guide", txt: "Douleurs, renfo, nutrition, allures : tout ce que je sais, avec mes sources." },
+    { tab: "reglages", sel: T("reglages"), name: "Réglages", txt: "Ta montre, tes sauvegardes, le thème. Et les tutos, si tu as un trou de mémoire." }
   ];
+  return [
+    { tab: "courses", sel: "#addRace", name: "Ajouter une course", txt: "Le bouton « + Course ». Mets la date exacte si tu la connais, sinon une date à peu près : tu la corrigeras plus tard." },
+    { tab: "courses", sel: "#filters", name: "Trier tes courses", txt: "À venir, à t'inscrire, simples idées. Je te rappelle l'ouverture des inscriptions si tu me donnes la date." },
+    { tab: "courses", sel: "#raceList .row", name: "Le détail d'une course", txt: "Touche une course : date, distance, lien, logistique (transport, dodo, dossard) et la météo du jour J quand elle approche." },
+    { tab: "plan", sel: "#planTop", name: "Ta semaine", txt: free && !hasPlan ? "Ton objectif de sorties. Tu peux changer le chiffre ici quand tu veux." : "La semaine en cours : ce qui est visé et où tu en es. Si une date est approximative, un triangle te le rappelle." },
+    { tab: "plan", sel: "#planWeeks", name: "Les semaines", txt: "Touche une semaine : au programme d'un côté, ce que tu as fait de l'autre. Chaque lundi, je fais le bilan de la semaine passée." },
+    { tab: "entrainement", sel: "#fame", name: "Le mur des records", txt: "Tes meilleurs chronos sur chaque distance. Je te préviens dès que tu en bats un." },
+    { tab: "outils", sel: "#preds", name: "Le prédicteur de chrono", txt: "Il part de tes sorties Strava, ou des chronos que tu tapes juste au dessus. Il te donne un temps réaliste sur 5 km, 10 km, semi et marathon." },
+    { tab: "outils", sel: "#pcDist", name: "Allure et temps de passage", txt: "Une distance, un temps visé : je te donne l'allure et les temps de passage à imprimer dans ta tête." },
+    { tab: "outils", sel: "#gRace", name: "Le générateur de plan", txt: "Choisis une course, ton objectif, tes sorties par semaine : je fais le plan. Un plan par course, et tu passes de l'un à l'autre dans l'onglet Plan." },
+    { tab: "guide", sel: "#guide > details", name: "Le guide", txt: "Douleurs et renfo avec le bonhomme, séances types, nutrition, et les règles de mes plans avec leurs sources." },
+    { tab: "reglages", sel: "#impFile", name: "Importer des sorties", txt: "Pas de montre branchée ? Dépose ici les fichiers de ta montre (FIT, GPX) et je les compte." },
+    { tab: "reglages", sel: "#exportBtn", name: "Ta sauvegarde", txt: "Exporte tes données de temps en temps : c'est ta ceinture de sécurité si tu changes de téléphone." }
+  ];
+}
+function garyTour(end, level) {
+  if (document.querySelector(".tour")) return;
+  const steps = tourSteps(level), full = level === "full";
   let i = 0;
   const el = document.createElement("div"); el.className = "tour"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Visite guidée");
   el.innerHTML = `<div class="tour-hole"></div><div class="tour-pop"><div class="tour-g">${garyHtml()}</div><div class="tour-c"><div class="tour-n"></div><h3></h3><p></p><div class="tour-a"><button type="button" class="btn ghost" data-t="skip">Passer</button><button type="button" class="btn primary" data-t="next">Suivant</button></div></div></div>`;
   document.body.appendChild(el); document.body.classList.add("ob-open");
   const hole = el.querySelector(".tour-hole"), pop = el.querySelector(".tour-pop");
-  function place() {
-    const [tab, name, txt] = T[i], a = document.querySelector(`.tabs [data-tab="${tab}"]`);
-    if (location.hash !== "#" + tab) location.hash = "#" + tab;
-    el.querySelector(".tour-n").textContent = (i + 1) + " sur " + T.length;
-    el.querySelector("h3").textContent = name; el.querySelector("p").textContent = nbsp(txt);
-    el.querySelector('[data-t="next"]').textContent = i === T.length - 1 ? "À moi de jouer" : "Suivant";
-    if (!a) return;
-    const r = a.getBoundingClientRect(), pad = 4;
+  const find = st => { const x = document.querySelector(st.sel); if (!x) return null; const r = x.getBoundingClientRect(); return r.width && r.height ? x : null; };
+  function show() {
+    const st = steps[i], last = i === steps.length - 1;
+    if (location.hash !== "#" + st.tab) location.hash = "#" + st.tab;
+    setTimeout(() => {
+      const a = find(st);
+      if (!a) { if (!last) { i++; show(); } else close(); return; }
+      if (!st.sel.startsWith(".tabs")) { a.scrollIntoView({ block: "center" }); }
+      el.querySelector(".tour-n").textContent = (full ? "Tuto complet · " : "") + (i + 1) + " sur " + steps.length;
+      el.querySelector("h3").textContent = st.name; el.querySelector("p").textContent = nbsp(st.txt);
+      const nx = el.querySelector('[data-t="next"]'), sk = el.querySelector('[data-t="skip"]');
+      nx.textContent = last ? (full ? "À moi de jouer" : "Continuer le tuto") : "Suivant";
+      sk.textContent = last && !full ? "J'ai compris" : "Passer";
+      requestAnimationFrame(() => place(a));
+    }, 260);
+  }
+  function place(a) {
+    const r0 = a.getBoundingClientRect(), pad = 6, vh = innerHeight;
+    // Les grands blocs : on n'éclaire que le haut, pour garder la place de la bulle
+    const top = Math.max(8, r0.top), bot = Math.min(r0.bottom, top + vh * 0.38, vh - 8);
+    const r = { left: r0.left, width: r0.width, top, bottom: bot, height: bot - top };
     Object.assign(hole.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
-    const pw = Math.min(360, innerWidth - 24), below = r.top < innerHeight / 2;
+    const pw = Math.min(360, innerWidth - 24), below = vh - r.bottom > r.top;
     const left = Math.max(12, Math.min(innerWidth - pw - 12, r.left + r.width / 2 - pw / 2));
-    Object.assign(pop.style, { width: pw + "px", left: left + "px", top: below ? r.bottom + 14 + "px" : "auto", bottom: below ? "auto" : innerHeight - r.top + 14 + "px" });
-    pop.style.setProperty("--ax", (r.left + r.width / 2 - left) + "px"); pop.classList.toggle("below", below);
+    Object.assign(pop.style, { width: pw + "px", left: left + "px", top: below ? r.bottom + 14 + "px" : "auto", bottom: below ? "auto" : vh - r.top + 14 + "px" });
+    pop.style.setProperty("--ax", Math.max(18, Math.min(pw - 18, r.left + r.width / 2 - left)) + "px"); pop.classList.toggle("below", below);
     pop.classList.remove("in"); void pop.offsetWidth; pop.classList.add("in");
   }
-  function close() {
-    el.classList.add("out"); document.body.classList.remove("ob-open"); removeEventListener("resize", place);
-    setTimeout(() => el.remove(), 300); if (end) location.hash = end;
+  function close(next) {
+    el.classList.add("out"); document.body.classList.remove("ob-open"); removeEventListener("resize", onResize);
+    setTimeout(() => { el.remove(); if (next) garyTour(end, "full"); else if (end) { location.hash = end; window.scrollTo(0, 0); } }, 300);
   }
+  const onResize = () => { const a = find(steps[i]); if (a) place(a); };
   el.addEventListener("click", e => {
     const b = e.target.closest("[data-t]"); if (!b) return;
-    if (b.dataset.t === "skip" || i === T.length - 1) { close(); return; }
-    i++; buzz(); place();
+    const last = i === steps.length - 1;
+    if (b.dataset.t === "skip") { close(); return; }
+    if (last) { close(!full); return; }
+    i++; buzz(); show();
   });
-  addEventListener("resize", place);
-  setTimeout(place, 60);
+  addEventListener("resize", onResize);
+  show();
 }
+
+/* ---------- Plan : date approximative, date changée ---------- */
+function regenPlan(p) {
+  const keep = readGen(); writeGen(Object.assign({}, p.params || {}, { gStart: "" }));
+  const g = genWeeks(); writeGen(keep); syncCross("gCross"); renderGen();
+  if (!g || g.err) { toast(g ? g.err : "Impossible de recaler ce plan."); return false; }
+  Object.assign(p, { weeks: g.weeks, goal: g.goal }); UI.openWeek = undefined; saveUI(); persist(true); render();
+  return true;
+}
+function planAlert(p) {
+  const r = races().find(x => x.id === p.race); if (!r || !r.date || !p.weeks.length) return "";
+  const lastW = p.weeks.slice().sort((a, b) => a.start.localeCompare(b.start)).pop();
+  if (r.approx) return `<div class="plan-alert">${icon("alert")}<div><b>Date approximative : ${esc(r.approx)}</b><span>Ton plan est calé sur le ${fmtD(r.date)}. Indique la date exacte pour le peaufiner.</span></div><button type="button" class="btn ghost" data-open-race="${esc(r.id)}">Indiquer la date</button></div>`;
+  if (lastW.start !== iso(monday(pd(r.date)))) return `<div class="plan-alert">${icon("alert")}<div><b>La date de ${esc(r.name)} a changé</b><span>Le plan finit encore la semaine du ${fmtD(lastW.start)}.</span></div><button type="button" class="btn ghost" data-regen="${esc(p.id)}">Recaler le plan</button></div>`;
+  return "";
+}
+document.addEventListener("click", e => {
+  const o = e.target.closest("[data-open-race]"); if (o) { openRace(o.dataset.openRace); return; }
+  const g = e.target.closest("[data-regen]"); if (g) { const p = (DATA.plans || []).find(x => x.id === g.dataset.regen); if (p && regenPlan(p)) toast("Plan recalé sur la nouvelle date."); }
+});
 
 /* ---------- Objectif de la semaine, sans course à préparer ---------- */
 function freeCard() {
@@ -1367,6 +1449,7 @@ document.addEventListener("click", e => {
 
 $("obAgain").onclick = () => onboarding(true);
 $("tourAgain").onclick = () => garyTour("#reglages");
+$("tourFull").onclick = () => garyTour("#reglages", "full");
 /* ---------- Bilan de la semaine passée, par Gary ---------- */
 // Durée de la sortie longue prévue, lue dans le texte du week end (« Sortie longue de 2h10 », « Sortie de 45 min »)
 const plannedLong = t => { const m = String(t || "").match(/(\d+)h(\d{2})?|(\d+) min/); return m ? (m[3] ? +m[3] / 60 : +m[1] + (+m[2] || 0) / 60) : 0; };
