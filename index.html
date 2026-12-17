@@ -705,6 +705,23 @@ body.ob-open .gary-cheer{display:none}
 .lv.approx{display:inline-flex;align-items:center;gap:4px}.lv.approx svg{width:13px;height:13px}
 @media (prefers-reduced-motion:reduce){.mk-hit{animation:none}}
 .invite-out{margin-top:12px;display:grid;gap:8px}.invite-out p{margin:0}.invite-out input{font:inherit;font-size:14px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);color:var(--ink);width:100%}
+/* Carte Coros */
+.coros-card .cr-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.coros-card .cr-h{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cr-logo{height:30px;width:auto;display:block}.cr-d{display:none}
+@media (prefers-color-scheme:dark){.cr-l{display:none}.cr-d{display:block}}
+.cr-pill{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:5px 10px;border-radius:99px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.cr-pill::before{content:"";width:8px;height:8px;border-radius:99px;background:currentColor}
+.cr-pill.on{background:color-mix(in srgb,#34C759 16%,transparent);color:#1F9D47}
+.cr-state{font-size:15px;line-height:1.45}
+.cr-connect{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:380px;min-height:52px;margin-top:14px;border-radius:14px;background:#111;color:#fff;font-weight:700;font-size:16px;letter-spacing:.01em;border:0}
+.cr-connect img{height:22px;width:auto}.cr-connect:hover{background:#000}
+@media (prefers-color-scheme:dark){.cr-connect{background:#fff;color:#111}.cr-connect:hover{background:#f2f2f2}}
+.cr-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.cr-row:not(:has(button:not([hidden]))){display:none}
+.cr-foot{display:flex;gap:16px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.cr-link{border:0;background:none;padding:6px 0;font:inherit;font-size:14px;color:var(--muted);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.cr-link:hover{color:var(--ink)}#corosDisc{color:#D70015}
+.ob-coros{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;border-radius:14px;background:#111!important;color:#fff!important;font-weight:700;font-size:16px;border:0;margin-top:4px}.ob-coros img{height:22px;width:auto}
 </style>
 <script>
 /* Mode essai (?essai) : un bac à sable. Toutes les données vont dans des clés à part, rien ne touche aux vraies,
@@ -849,10 +866,13 @@ body.ob-open .gary-cheer{display:none}
       <div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"><a href="privacy.html">Confidentialité et données</a></div>
     </section>
     <section class="card form coros-card">
-      <h3><i data-ic="pulse"></i>Coros</h3>
-      <div id="corosState" class="sub">Pas encore connecté.</div>
-      <div class="actions"><button class="btn ghost" type="button" id="corosInvite" hidden>Inviter un ami</button><button class="btn ghost" type="button" id="corosDiag">Diagnostic</button><button class="btn ghost" type="button" id="corosDisc" hidden>Déconnecter Coros</button><button class="btn ghost" type="button" id="corosSync" hidden>Mettre à jour</button><button class="btn primary" type="button" id="corosConnect">Se connecter avec Coros</button></div>
-      <div id="corosInviteOut" class="invite-out" hidden></div><pre id="corosDiagOut" class="diag" hidden></pre>
+      <div class="cr-head"><h3 class="cr-h">Coros</h3><img class="cr-logo cr-l" src="img/coros-logo.png" alt="COROS" width="320" height="81"><img class="cr-logo cr-d" src="img/coros-logo-white.png" alt="" width="320" height="81"><span id="corosPill" class="cr-pill" hidden></span></div>
+      <div id="corosState" class="sub cr-state">Pas encore connecté.</div>
+      <button class="btn cr-connect" type="button" id="corosConnect"><img src="img/coros-mark.png" alt="" width="72" height="81">Se connecter avec COROS</button>
+      <div class="cr-row"><button class="btn primary" type="button" id="corosSync" hidden>Mettre à jour</button><button class="btn ghost" type="button" id="corosInvite" hidden>Inviter un ami</button></div>
+      <div id="corosInviteOut" class="invite-out" hidden></div>
+      <div class="cr-foot"><button class="cr-link" type="button" id="corosDiag">Diagnostic</button><button class="cr-link" type="button" id="corosDisc" hidden>Déconnecter Coros</button></div>
+      <pre id="corosDiagOut" class="diag" hidden></pre>
     </section>
     <section class="card form imp-card">
       <h3><i data-ic="save"></i>Importer des sorties</h3>
@@ -886,10 +906,10 @@ body.ob-open .gary-cheer{display:none}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=78"></script>
-<script src="body.js?v=78"></script>
-<script src="anim.js?v=78"></script>
-<script src="importer.js?v=78"></script>
-<script src="app.js?v=78"></script>
+<script src="knowledge.js?v=79"></script>
+<script src="body.js?v=79"></script>
+<script src="anim.js?v=79"></script>
+<script src="importer.js?v=79"></script>
+<script src="app.js?v=79"></script>
 </body>
 </html>

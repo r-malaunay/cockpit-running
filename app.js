@@ -1187,14 +1187,15 @@ $("impClear").addEventListener("click", e => {
 /* ---------- Coros : connexion via le serveur ---------- */
 async function corosStatus() {
   const el = $("corosState"); if (!el) return;
-  $("corosInvite").hidden = !hasServer();
-  if (!corosOK()) { el.textContent = "Pour brancher ta montre Coros, demande un lien d'invitation à la personne qui t'a fait découvrir Gary."; $("corosConnect").hidden = true; $("corosDiag").hidden = true; return; }
+  $("corosInvite").hidden = !hasServer(); const pill = $("corosPill");
+  const setPill = on => { pill.hidden = false; pill.className = "cr-pill" + (on ? " on" : ""); pill.textContent = on ? "Connecté" : "Non connecté"; };
+  if (!corosOK()) { el.textContent = "Pour brancher ta montre Coros, demande un lien d'invitation à la personne qui t'a fait découvrir Gary."; $("corosConnect").hidden = true; $("corosDiag").hidden = true; pill.hidden = true; return; }
   $("corosDiag").hidden = false;
   try {
     const st = await capi("/coros/status"), on = st.body.connected;
-    $("corosConnect").hidden = on; $("corosSync").hidden = !on; $("corosDisc").hidden = !on;
+    $("corosConnect").hidden = on; $("corosSync").hidden = !on; $("corosDisc").hidden = !on; setPill(on);
     const m = st.body.meta;
-    el.textContent = !on ? "Pas encore connecté." : m && m.at ? `Connecté. ${m.count} sortie${m.count > 1 ? "s" : ""} lue${m.count > 1 ? "s" : ""}, dernière mise à jour le ${new Date(m.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` + (m.count === 0 ? " Si tu as des sorties sur Coros, touche « Diagnostic »." : "") : "Connecté. Première lecture en cours…";
+    el.textContent = !on ? "Branche ta montre : tes sorties arrivent toutes seules dans Gary, sans doublon avec Strava." : m && m.at ? `${m.count} sortie${m.count > 1 ? "s" : ""} lue${m.count > 1 ? "s" : ""}, dernière mise à jour le ${new Date(m.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` + (m.count === 0 ? " Si tu as des sorties sur Coros, touche « Diagnostic »." : "") : "Connecté. Première lecture en cours…";
   } catch (e) { el.textContent = e.status === 404 ? "Ton serveur n'a pas encore la connexion Coros : recolle le nouveau code du Worker dans Cloudflare." : "Serveur injoignable."; }
 }
 async function syncCoros(manual) {
@@ -1245,17 +1246,21 @@ const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: stan
 const nbsp = t => t.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 function onboarding(force) {
   let done = false; try { done = localStorage.getItem("cr.onboarded") === "1"; } catch (e) { /* rien */ }
-  if (!force && (done || races().length || (DATA.plans || []).length || DATA.free)) return;
+  let pending = false; try { pending = !!localStorage.getItem("cr.obResume"); } catch (e) { /* rien */ }
+  if (!force && !pending && (done || races().length || (DATA.plans || []).length || DATA.free)) return;
   if (document.querySelector(".ob")) return;
   const os = /iphone|ipad|ipod/i.test(navigator.userAgent) ? "ios" : /android/i.test(navigator.userAgent) ? "android" : "desk";
   const S = { step: 0, os: os === "ios" ? "ios" : os === "android" ? "android" : "desk", dM: "exact", dMon: "", dPart: "mi", bM: "exact", bMon: "", bPart: "mi", why: "", name: "", date: "", dist: "", km: "", runs: "3", goal: "finisher", t10: "", watch: "", n: "3", cyclo: "", bName: "", bDate: "", bKm: "" };
-  const flow = () => ["hello", "why"].concat(S.why === "race" ? ["race", "level"] : S.why === "bike" ? ["bike"] : S.why === "fun" ? ["fun"] : []).concat(["watch"]).concat(isStandalone() ? [] : ["install"]).concat(["ready"]);
+  // Reprise après la connexion Coros (l'ami a quitté l'appli le temps de se connecter chez Coros)
+  let resume = null; try { resume = JSON.parse(localStorage.getItem("cr.obResume") || "null"); localStorage.removeItem("cr.obResume"); } catch (e) { /* rien */ }
+  if (resume && resume.S) { Object.assign(S, resume.S); S.corosBack = true; }
+  const flow = () => ["hello"].concat(isFriend() ? ["coros"] : []).concat(["why"]).concat(S.why === "race" ? ["race", "level"] : S.why === "bike" ? ["bike"] : S.why === "fun" ? ["fun"] : []).concat(["watch"]).concat(isStandalone() ? [] : ["install"]).concat(["ready"]);
   const el = document.createElement("div"); el.className = "ob"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Présentation de Gary");
   document.body.appendChild(el); document.body.classList.add("ob-open");
   const chips = (key, opts, col) => `<div class="ob-chips${col ? " col" : ""}">${opts.map(([v, l, s]) => `<button type="button" class="ob-chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${S[key] === v}">${esc(l)}${s ? `<small>${esc(s)}</small>` : ""}</button>`).join("")}</div>`;
   const gary = say => `<div class="ob-gary"><div class="gw"><img class="gb" src="img/gary.png" alt=""><img class="gx" src="img/gary-blast.png" alt=""></div>${say ? `<div class="ob-say">${say}</div>` : ""}</div>`;
   const WATCH = {
-    coros: isFriend() ? "Super, je sais lire Coros ! Après la visite, va dans Réglages, carte Coros, et touche « Se connecter avec Coros »." : "Super, je sais lire Coros. Pour brancher ta montre, demande un lien d'invitation à la personne qui t'a fait découvrir Gary. En attendant : Réglages, Importer des sorties.",
+    coros: () => isFriend() ? (S.corosOn ? "Ta montre Coros est déjà branchée : rien d'autre à faire." : "Super, je sais lire Coros ! Après la visite, va dans Réglages, carte Coros, et touche « Se connecter avec Coros ».") : "Super, je sais lire Coros. Pour brancher ta montre, demande un lien d'invitation à la personne qui t'a fait découvrir Gary. En attendant : Réglages, Importer des sorties.",
     garmin: "Pour Garmin, la connexion directe n'est pas encore possible. Ta montre envoie déjà tout à Strava ? Ce sera le plus simple dès que Strava nous ouvrira l'accès. En attendant : Réglages, Importer des sorties.",
     suunto: "Ton appli Suunto sait envoyer tes sorties à Strava : active le partage, ce sera la porte d'entrée dès que Strava nous ouvre l'accès. En attendant : Réglages, Importer des sorties.",
     polar: "Polar Flow sait envoyer tes sorties à Strava : active le partage, ce sera la porte d'entrée dès que Strava nous ouvre l'accès. En attendant : Réglages, Importer des sorties.",
@@ -1287,6 +1292,12 @@ function onboarding(force) {
   function view() {
     const steps = flow(), k = steps[S.step], last = S.step === steps.length - 1;
     let body = "", next = "Suivant", skip = "Passer";
+    if (k === "coros") {
+      const on = S.corosOn;
+      body = gary(on ? "Montre branchée. Je vois tes sorties, on continue !" : "On t'a invité : branchons ta montre Coros, comme ça je vois tes sorties tout seul.") + `<h2>${on ? "Coros est connecté" : "Ta montre Coros"}</h2>` +
+        (on ? `<p>Tes sorties arrivent toutes seules dans Gary. Suite des questions !</p>` : `<button type="button" class="btn ob-coros" id="obCoros"><img src="img/coros-mark.png" alt="">Se connecter avec COROS</button><p class="ob-note">Connecte toi avec ton compte Coros (le même que dans l'appli Coros), accepte, et tu reviens ici.</p><div class="ob-err" id="obErr" role="alert"></div>`);
+      next = on ? "Suivant" : "Plus tard";
+    }
     if (k === "hello") { body = gary("Salut, moi c'est <b>Gary</b>, ton coach.") + `<h2>On s'y met ?</h2><p>Quelques questions, une minute, et je m'occupe du reste. Pas besoin d'être un pro.</p>`; next = "C'est parti"; skip = "Plus tard"; }
     if (k === "why") body = `<h2>Qu'est ce qui t'amène ?</h2><p>Tu pourras changer d'avis quand tu veux.</p>${chips("why", [["race", "Préparer une course à pied", "Un 10 km, un semi, un marathon, un trail"], ["fun", "Courir pour le plaisir", "Garder le rythme, sans date à viser"], ["bike", "Surtout du vélo", "Suivre mes sorties, une cyclo en vue"]], true)}<div class="ob-err" id="obErr" role="alert"></div>`;
     if (k === "race") body = `<h2>Ta prochaine course</h2><p>Celle que tu prépares, même si tu n'es pas encore inscrit.</p>
@@ -1303,7 +1314,7 @@ function onboarding(force) {
       <div class="ob-l">Une cyclo ou un objectif en vue ?</div>${chips("cyclo", [["oui", "Oui"], ["non", "Pas pour l'instant"]])}
       ${S.cyclo === "oui" ? `<label class="ob-f">Son nom<input id="obBName" type="text" placeholder="Ex. La Vache qui rit" value="${esc(S.bName)}"></label>${dateBlock("b", S.bDate, "obBDate")}<label class="ob-f">Combien de km ?<input id="obBKm" type="number" inputmode="decimal" placeholder="Ex. 115" value="${esc(S.bKm)}"></label>` : ""}
       <div class="ob-err" id="obErr" role="alert"></div>`;
-    if (k === "watch") body = `<h2>${S.why === "bike" ? "Tu roules avec quoi ?" : "Tu cours avec quoi ?"}</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["garmin", "Garmin"], ["coros", "Coros"], ["suunto", "Suunto"], ["polar", "Polar"], ["decathlon", "Decathlon"], ["phone", "Mon téléphone"], ["strava", "Strava"], ["autre", S.why === "bike" ? "Autre compteur" : "Autre montre"], ["none", "Rien du tout"]])}${S.watch ? gary(WATCH[S.watch]) : ""}`;
+    if (k === "watch") body = `<h2>${S.why === "bike" ? "Tu roules avec quoi ?" : "Tu cours avec quoi ?"}</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["garmin", "Garmin"], ["coros", "Coros"], ["suunto", "Suunto"], ["polar", "Polar"], ["decathlon", "Decathlon"], ["phone", "Mon téléphone"], ["strava", "Strava"], ["autre", S.why === "bike" ? "Autre compteur" : "Autre montre"], ["none", "Rien du tout"]])}${S.watch ? gary(typeof WATCH[S.watch] === "function" ? WATCH[S.watch]() : WATCH[S.watch]) : ""}`;
     if (k === "install") body = `<h2>Mets Gary sur ton écran d'accueil</h2><p>Comme une vraie appli, en plein écran. Tu as quel téléphone ?</p>${chips("os", [["ios", "iPhone"], ["android", "Android"], ["desk", "Ordinateur"]])}
       ${S.os === "android" && installEvt ? `<button type="button" class="btn primary ob-inst" id="obInstall">Installer Gary</button>` : ""}
       ${MOCK[S.os] ? `<div class="mk-row">${MOCK[S.os].map(([t, h], j) => `<figure class="mk"><div class="mk-ph">${h}</div><figcaption><b>${j + 1}</b>${esc(t)}</figcaption></figure>`).join("")}</div>${S.os === "ios" ? `<p class="ob-note"><b>Important sur iPhone :</b> sans ça, Safari peut effacer tes courses après 7 jours sans visite.</p>` : ""}<p class="ob-note">Illustrations simplifiées : ton écran peut être un peu différent.</p>` : `<ol class="ob-steps">${INSTALL.desk.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`;
@@ -1351,6 +1362,13 @@ function onboarding(force) {
   el.addEventListener("click", async e => {
     const c = e.target.closest(".ob-chip");
     if (c) { save(); S[c.dataset.k] = c.dataset.v; buzz(); view(); return; }
+    if (e.target.closest("#obCoros")) {
+      save(); try { localStorage.setItem("cr.obResume", JSON.stringify({ S: Object.assign({}, S, { step: flow().indexOf("coros") }) })); } catch (x) { /* rien */ }
+      try { const r = await capi("/coros/link", { method: "POST" }); if (r.body && r.body.url) { location.href = r.body.url; return; } } catch (x) { /* rien */ }
+      try { localStorage.removeItem("cr.obResume"); } catch (x) { /* rien */ }
+      $("obErr").textContent = "Coros ne répond pas pour le moment : tu pourras le faire plus tard dans Réglages.";
+      return;
+    }
     if (e.target.id === "obInstall" && installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (x) { /* rien */ } installEvt = null; S.step++; view(); return; }
     const a = e.target.closest("[data-ob]"); if (!a) return;
     save(); const steps = flow(), k = steps[S.step];
@@ -1372,6 +1390,12 @@ function onboarding(force) {
     S.step++; view();
   });
   view();
+  // De retour de Coros : on vérifie la connexion, on présélectionne la montre et on lance la lecture des sorties
+  if (isFriend() && flow().includes("coros")) capi("/coros/status").then(r => {
+    S.corosOn = !!(r.body && r.body.connected);
+    if (S.corosOn) { S.watch = S.watch || "coros"; if (S.corosBack) syncCoros(false); }
+    if (document.body.contains(el)) view();
+  }).catch(() => {});
 }
 
 /* ---------- Visite guidée : Gary montre l'appli, en simple puis en complet ---------- */
