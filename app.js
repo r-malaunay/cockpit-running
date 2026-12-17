@@ -471,7 +471,8 @@ function renderPlan() {
   $("planSel").innerHTML = ps.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("") || `<option>Aucun plan</option>`;
   const p = curPlan();
   $("editPlanBtn").hidden = !p;
-  if (!p) { $("planTop").innerHTML = `<div class="card empty">Aucun plan. Crée en un depuis l'onglet Outils.</div>`; $("planWeeks").innerHTML = ""; $("planReview").innerHTML = ""; return; }
+  $("planWeeks").closest("section").hidden = !p; $("planSel").hidden = !ps.length;
+  if (!p) { $("planTop").innerHTML = DATA.free ? freeCard() + `<div class="card empty">Une course te tente ? Ajoute la dans Courses, puis crée ton plan dans Outils.</div>` : `<div class="card empty">Aucun plan. Crée en un depuis l'onglet Outils.</div>`; $("planWeeks").innerHTML = ""; $("planReview").innerHTML = ""; return; }
   $("planSel").value = p.id;
   const W = p.weeks.slice().sort((a, b) => a.start.localeCompare(b.start));
   const m0 = monday(today()).getTime();
@@ -985,7 +986,6 @@ function route() {
   TABS.forEach(t => $("v-" + t).hidden = t !== cur);
   document.querySelectorAll(".tabs a").forEach(a => a.dataset.tab === cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   $("addRace").hidden = cur !== "courses";
-  if (typeof obTip === "function") obTip(cur);
   // Le Guide s'ouvre toujours avec toutes les sections repliées
   if (cur === "guide") document.querySelectorAll("#guide > details.g").forEach(g => g.open = false);
   window.scrollTo(0, 0);
@@ -1120,95 +1120,105 @@ $("corosDiag").onclick = async () => {
 let installEvt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
 const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
-const OB_TIPS = {
-  plan: "Ici, ta semaine : ce qui est au programme, et ce que tu as fait. Touche une semaine pour le détail.",
-  entrainement: "Tes sorties, tes km et tes records. Il se remplit dès que ta montre ou tes fichiers sont branchés.",
-  outils: "Le prédicteur de chrono et le générateur de plan. Tu peux créer un plan pour chaque course.",
-  guide: "Douleurs, renfo, nutrition, allures : tout ce que je sais, avec mes sources.",
-  reglages: "Ta montre, tes sauvegardes et le thème clair ou sombre. Et « Revoir la présentation » si besoin."
-};
-function obTip(tab) {
-  let st = {}; try { st = JSON.parse(localStorage.getItem("cr.obTips") || "{}"); } catch (e) { /* rien */ }
-  if (!st.on || st[tab] || !OB_TIPS[tab] || document.querySelector(".ob")) return;
-  st[tab] = 1; try { localStorage.setItem("cr.obTips", JSON.stringify(st)); } catch (e) { /* rien */ }
-  setTimeout(() => garyCheer(OB_TIPS[tab], 5200), 400);
-}
+const nbsp = t => t.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 function onboarding(force) {
   let done = false; try { done = localStorage.getItem("cr.onboarded") === "1"; } catch (e) { /* rien */ }
-  if (!force && (done || races().length || (DATA.plans || []).length)) return;
+  if (!force && (done || races().length || (DATA.plans || []).length || DATA.free)) return;
   if (document.querySelector(".ob")) return;
   const os = /iphone|ipad|ipod/i.test(navigator.userAgent) ? "ios" : /android/i.test(navigator.userAgent) ? "android" : "desk";
-  const S = { step: 0, name: "", date: "", dist: "", km: "", runs: "3", goal: "finisher", t10: "", watch: "" };
-  const steps = ["hello", "race", "level", "watch"].concat(isStandalone() ? [] : ["install"]).concat(["ready"]);
+  const S = { step: 0, why: "", name: "", date: "", dist: "", km: "", runs: "3", goal: "finisher", t10: "", watch: "", n: "3", cyclo: "", bName: "", bDate: "", bKm: "" };
+  const flow = () => ["hello", "why"].concat(S.why === "race" ? ["race", "level"] : S.why === "bike" ? ["bike"] : S.why === "fun" ? ["fun"] : []).concat(["watch"]).concat(isStandalone() ? [] : ["install"]).concat(["ready"]);
   const el = document.createElement("div"); el.className = "ob"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Présentation de Gary");
   document.body.appendChild(el); document.body.classList.add("ob-open");
-  const chips = (key, opts) => `<div class="ob-chips">${opts.map(([v, l]) => `<button type="button" class="ob-chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${S[key] === v}">${esc(l)}</button>`).join("")}</div>`;
+  const chips = (key, opts, col) => `<div class="ob-chips${col ? " col" : ""}">${opts.map(([v, l, s]) => `<button type="button" class="ob-chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${S[key] === v}">${esc(l)}${s ? `<small>${esc(s)}</small>` : ""}</button>`).join("")}</div>`;
   const gary = say => `<div class="ob-gary"><div class="gw"><img class="gb" src="img/gary.png" alt=""><img class="gx" src="img/gary-blast.png" alt=""></div>${say ? `<div class="ob-say">${say}</div>` : ""}</div>`;
   const WATCH = {
     coros: "Super, je sais lire Coros. La connexion pour toi arrive bientôt : en attendant, tu pourras importer tes sorties en fichier (Réglages, Importer des sorties).",
     garmin: "Pour Garmin, la connexion directe n'est pas encore possible. Ta montre envoie déjà tout à Strava ? Ce sera le plus simple dès que Strava nous ouvrira l'accès. En attendant : Réglages, Importer des sorties.",
     strava: "Parfait, Strava sera la porte d'entrée. La connexion arrive bientôt pour toi.",
-    autre: "Pas de souci : dans Réglages, « Importer des sorties » lit les fichiers de toutes les montres.",
-    none: "Aucun problème : je calerai ton plan sur ce que tu m'as dit. Tu pourras brancher une montre plus tard."
+    autre: "Pas de souci : dans Réglages, « Importer des sorties » lit les fichiers de toutes les montres et compteurs.",
+    none: "Aucun problème : je calerai tout sur ce que tu m'as dit. Tu pourras brancher une montre plus tard."
   };
   const INSTALL = {
     android: ["Touche les trois points en haut à droite de Chrome.", "Choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».", "Gary apparaît avec tes autres applis."],
     ios: ["Touche le bouton Partager (le carré avec une flèche) en bas de Safari.", "Fais défiler et choisis « Sur l'écran d'accueil ».", "Touche « Ajouter » : Gary est sur ton écran."],
     desk: ["Dans la barre d'adresse, clique sur l'icône d'installation (un écran avec une flèche).", "Valide « Installer ».", "Gary s'ouvre comme une vraie appli."]
   };
+  const nOpts = [["2", "1 ou 2"], ["3", "3"], ["4", "4"], ["5", "5 ou plus"]];
   function view() {
-    const k = steps[S.step], last = S.step === steps.length - 1;
+    const steps = flow(), k = steps[S.step], last = S.step === steps.length - 1;
     let body = "", next = "Suivant", skip = "Passer";
-    if (k === "hello") { body = gary("Salut, moi c'est <b>Gary</b>, ton coach.") + `<h2>On prépare ta prochaine course ?</h2><p>En une minute, je te fais un plan d'entraînement à ta mesure. Pas besoin d'être un pro.</p>`; next = "C'est parti"; skip = "Plus tard"; }
+    if (k === "hello") { body = gary("Salut, moi c'est <b>Gary</b>, ton coach.") + `<h2>On s'y met ?</h2><p>Quelques questions, une minute, et je m'occupe du reste. Pas besoin d'être un pro.</p>`; next = "C'est parti"; skip = "Plus tard"; }
+    if (k === "why") body = `<h2>Qu'est ce qui t'amène ?</h2><p>Tu pourras changer d'avis quand tu veux.</p>${chips("why", [["race", "Préparer une course", "Un 10 km, un semi, un marathon, un trail"], ["fun", "Courir pour le plaisir", "Garder le rythme, sans date à viser"], ["bike", "Surtout du vélo", "Suivre mes sorties, une cyclo en vue"]], true)}<div class="ob-err" id="obErr" role="alert"></div>`;
     if (k === "race") body = `<h2>Ta prochaine course</h2><p>Celle que tu prépares, même si tu n'es pas encore inscrit.</p>
       <label class="ob-f">Son nom<input id="obName" type="text" placeholder="Ex. Semi de Paris" value="${esc(S.name)}"></label>
       <label class="ob-f">Sa date<input id="obDate" type="date" value="${esc(S.date)}"></label>
       <div class="ob-l">La distance</div>${chips("dist", [["10", "10 km"], ["21.1", "Semi"], ["42.195", "Marathon"], ["trail", "Trail ou ultra"]])}
       ${S.dist === "trail" ? `<label class="ob-f">Combien de km ?<input id="obKm" type="number" inputmode="decimal" placeholder="Ex. 30" value="${esc(S.km)}"></label>` : ""}
       <div class="ob-err" id="obErr" role="alert"></div>`;
-    if (k === "level") body = `<h2>Ton rythme aujourd'hui</h2><div class="ob-l">Tu cours combien de fois par semaine ?</div>${chips("runs", [["2", "1 ou 2"], ["3", "3"], ["4", "4"], ["5", "5 ou plus"]])}
+    if (k === "level") body = `<h2>Ton rythme aujourd'hui</h2><div class="ob-l">Tu cours combien de fois par semaine ?</div>${chips("runs", nOpts)}
       <div class="ob-l">Ton objectif</div>${chips("goal", [["finisher", "Finir en profitant"], ["chrono", "Faire un chrono"]])}
       <label class="ob-f">Ton dernier 10 km, si tu le connais<input id="obT10" type="text" inputmode="numeric" placeholder="Ex. 52:30 (facultatif)" value="${esc(S.t10)}"></label>`;
-    if (k === "watch") body = `<h2>Tu cours avec quoi ?</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["coros", "Coros"], ["garmin", "Garmin"], ["strava", "Strava"], ["autre", "Autre montre"], ["none", "Pas de montre"]])}${S.watch ? gary(WATCH[S.watch]) : ""}`;
+    if (k === "fun") body = gary("Le plaisir, c'est la meilleure raison de courir.") + `<h2>Ton rythme idéal</h2><div class="ob-l">Combien de sorties par semaine te feraient plaisir ?</div>${chips("n", nOpts)}<p class="ob-note">Je te suis chaque semaine et je te dis où tu en es. Si une course te tente un jour, on fera un plan.</p>`;
+    if (k === "bike") body = `<h2>Ton vélo</h2><div class="ob-l">Combien de sorties par semaine ?</div>${chips("n", nOpts)}
+      <div class="ob-l">Une cyclo ou un objectif en vue ?</div>${chips("cyclo", [["oui", "Oui"], ["non", "Pas pour l'instant"]])}
+      ${S.cyclo === "oui" ? `<label class="ob-f">Son nom<input id="obBName" type="text" placeholder="Ex. La Vache qui rit" value="${esc(S.bName)}"></label><label class="ob-f">Sa date<input id="obBDate" type="date" value="${esc(S.bDate)}"></label><label class="ob-f">Combien de km ?<input id="obBKm" type="number" inputmode="decimal" placeholder="Ex. 115" value="${esc(S.bKm)}"></label>` : ""}
+      <div class="ob-err" id="obErr" role="alert"></div>`;
+    if (k === "watch") body = `<h2>${S.why === "bike" ? "Tu roules avec quoi ?" : "Tu cours avec quoi ?"}</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["coros", "Coros"], ["garmin", "Garmin"], ["strava", "Strava"], ["autre", S.why === "bike" ? "Autre compteur" : "Autre montre"], ["none", "Rien du tout"]])}${S.watch ? gary(WATCH[S.watch]) : ""}`;
     if (k === "install") body = `<h2>Mets Gary sur ton écran d'accueil</h2><p>Comme une vraie appli, en plein écran.</p>${installEvt ? `<button type="button" class="btn primary ob-inst" id="obInstall">Installer Gary</button>` : `<ol class="ob-steps">${INSTALL[os].map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`;
-    if (k === "ready") { body = gary("Ton plan est prêt. Pas de dispense !") + `<h2>C'est parti !</h2><p>Je t'emmène sur ton plan : la semaine en cours est en haut. Tu peux tout modifier quand tu veux.</p>`; next = "Voir mon plan"; skip = ""; }
-    el.innerHTML = `<div class="ob-card"><div class="ob-dots" aria-hidden="true">${steps.map((_, i) => `<i class="${i === S.step ? "on" : i < S.step ? "done" : ""}"></i>`).join("")}</div>
+    if (k === "ready") {
+      const say = S.why === "race" ? "Ton plan est prêt. Pas de dispense !" : "Ton objectif de la semaine est posé. On s'y tient !";
+      body = gary(say) + `<h2>C'est parti !</h2><p>Avant de te lâcher, je te fais faire le tour du propriétaire. Trente secondes, promis.</p>`; next = "Faire la visite"; skip = "";
+    }
+    el.innerHTML = nbsp(`<div class="ob-card"><div class="ob-dots" aria-hidden="true">${steps.map((_, i) => `<i class="${i === S.step ? "on" : i < S.step ? "done" : ""}"></i>`).join("")}</div>
       <div class="ob-body">${body}</div>
-      <div class="ob-act">${S.step > 0 && !last ? `<button type="button" class="btn ghost" data-ob="back">Retour</button>` : skip ? `<button type="button" class="btn ghost" data-ob="skip">${skip}</button>` : "<span></span>"}<button type="button" class="btn primary" data-ob="next">${next}</button></div></div>`;
+      <div class="ob-act">${S.step > 0 && !last ? `<button type="button" class="btn ghost" data-ob="back">Retour</button>` : skip ? `<button type="button" class="btn ghost" data-ob="skip">${skip}</button>` : "<span></span>"}<button type="button" class="btn primary" data-ob="next">${next}</button></div></div>`);
   }
   function save() {
-    const v = id => { const x = $(id); return x ? x.value.trim() : ""; };
-    if ($("obName")) { S.name = v("obName"); S.date = v("obDate"); }
-    if ($("obKm")) S.km = v("obKm");
-    if ($("obT10")) S.t10 = v("obT10");
+    const v = id => { const x = $(id); return x ? x.value.trim() : null; };
+    [["obName", "name"], ["obDate", "date"], ["obKm", "km"], ["obT10", "t10"], ["obBName", "bName"], ["obBDate", "bDate"], ["obBKm", "bKm"]].forEach(([id, key]) => { const x = v(id); if (x !== null) S[key] = x; });
   }
   function finish(made) {
-    try { localStorage.setItem("cr.onboarded", "1"); localStorage.setItem("cr.obTips", JSON.stringify({ on: 1 })); } catch (e) { /* rien */ }
+    try { localStorage.setItem("cr.onboarded", "1"); } catch (e) { /* rien */ }
     el.classList.add("out"); document.body.classList.remove("ob-open"); setTimeout(() => el.remove(), 300);
-    if (made) location.hash = "#plan";
+    if (made) setTimeout(() => garyTour(S.why === "race" ? "#plan" : "#plan"), 350);
   }
+  function uid(name, date) { let id = slug(name) + "-" + date.slice(0, 4); while (races().some(r => r.id === id)) id += "x"; return id; }
   function build() {
-    const km = S.dist === "trail" ? (parseFloat(String(S.km).replace(",", ".")) || 30) : +S.dist;
-    let id = slug(S.name) + "-" + S.date.slice(0, 4); while (races().some(r => r.id === id)) id += "x";
-    DATA.races.push({ id, name: S.name, date: S.date, type: S.dist === "trail" ? "trail" : "route", status: "inscrit", distance: String(km).replace(".", ",") + " km", role: "objectif" });
-    if (S.t10 && parseTime(S.t10) > 0) DATA.refs = Object.assign({}, DATA.refs, { 10: S.t10 });
+    if (S.why === "race") {
+      const km = S.dist === "trail" ? (parseFloat(String(S.km).replace(",", ".")) || 30) : +S.dist;
+      const id = uid(S.name, S.date);
+      DATA.races.push({ id, name: S.name, date: S.date, type: S.dist === "trail" ? "trail" : "route", status: "inscrit", distance: String(km).replace(".", ",") + " km", role: "objectif" });
+      if (S.t10 && parseTime(S.t10) > 0) DATA.refs = Object.assign({}, DATA.refs, { 10: S.t10 });
+      delete DATA.free;
+      persist(true); render();
+      // Le plan est créé par le générateur habituel, avec les réponses de la personne
+      renderGen(); const g = $("gRace"); g.value = id; g.dispatchEvent(new Event("change"));
+      $("gGoal").value = S.goal; $("gRuns").value = S.runs; $("gGoal").dispatchEvent(new Event("input"));
+      if (genWeeks()) $("gSave").click();
+      return;
+    }
+    DATA.free = { sport: S.why === "bike" ? "bike" : "run", n: +S.n || 3 };
+    if (S.why === "bike" && S.cyclo === "oui" && S.bName && S.bDate) DATA.races.push({ id: uid(S.bName, S.bDate), name: S.bName, date: S.bDate, type: "velo", status: "inscrit", distance: (S.bKm ? String(S.bKm).replace(".", ",") + " km" : ""), role: "objectif" });
     persist(true); render();
-    // Le plan est créé par le générateur habituel, avec les réponses de la personne
-    renderGen(); const g = $("gRace"); g.value = id; g.dispatchEvent(new Event("change"));
-    $("gGoal").value = S.goal; $("gRuns").value = S.runs; $("gGoal").dispatchEvent(new Event("input"));
-    if (genWeeks()) $("gSave").click();
   }
   el.addEventListener("click", async e => {
     const c = e.target.closest(".ob-chip");
     if (c) { save(); S[c.dataset.k] = c.dataset.v; buzz(); view(); return; }
     if (e.target.id === "obInstall" && installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (x) { /* rien */ } installEvt = null; S.step++; view(); return; }
     const a = e.target.closest("[data-ob]"); if (!a) return;
-    save(); const k = steps[S.step];
+    save(); const steps = flow(), k = steps[S.step];
     if (a.dataset.ob === "skip") { finish(false); return; }
     if (a.dataset.ob === "back") { S.step = Math.max(0, S.step - 1); view(); return; }
+    const fail = m => { $("obErr").textContent = m; };
+    if (k === "why" && !S.why) return fail("Choisis ce qui te ressemble le plus.");
     if (k === "race") {
       const err = !S.name ? "Donne un nom à ta course." : !S.date ? "Indique sa date." : pd(S.date) < today() ? "Cette date est passée." : !S.dist ? "Choisis la distance." : S.dist === "trail" && !(parseFloat(S.km) > 0) ? "Indique le nombre de km." : "";
-      if (err) { $("obErr").textContent = err; return; }
+      if (err) return fail(err);
+    }
+    if (k === "bike" && S.cyclo === "oui") {
+      const err = !S.bName ? "Donne un nom à ta cyclo, ou choisis « Pas pour l'instant »." : !S.bDate ? "Indique sa date." : pd(S.bDate) < today() ? "Cette date est passée." : "";
+      if (err) return fail(err);
     }
     if (k === "level" && S.t10 && !(parseTime(S.t10) > 0)) S.t10 = "";
     if (k === "ready") { finish(true); return; }
@@ -1218,7 +1228,68 @@ function onboarding(force) {
   view();
 }
 
+/* ---------- Visite guidée : Gary montre chaque onglet ---------- */
+function garyTour(end) {
+  if (document.querySelector(".tour")) return;
+  const free = DATA && DATA.free, bike = free && free.sport === "bike";
+  const T = [
+    ["courses", "Courses", "Ton calendrier. Ajoute les courses qui te tentent, je compte les jours et je te rappelle les inscriptions."],
+    ["plan", "Plan", free ? `Ton objectif : ${free.n} sorties par semaine. Je compte tes ${bike ? "sorties vélo" : "sorties"} et je fais le bilan chaque lundi.` : "Ta semaine d'entraînement : ce qui est au programme, et ce que tu as fait. Touche une semaine pour le détail."],
+    ["entrainement", "Strava", "Tes sorties, tes kilomètres et tes records, dès que ta montre est branchée."],
+    ["outils", "Outils", bike ? "Le prédicteur de chrono et le générateur de plan, pour le jour où tu chausses les baskets." : "Le prédicteur de chrono, et le générateur de plan pour chaque nouvelle course."],
+    ["guide", "Guide", "Douleurs, renfo, nutrition, allures : tout ce que je sais, avec mes sources."],
+    ["reglages", "Réglages", "Ta montre, tes sauvegardes, le thème. Et « Revoir la visite » si tu as un trou de mémoire."]
+  ];
+  let i = 0;
+  const el = document.createElement("div"); el.className = "tour"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Visite guidée");
+  el.innerHTML = `<div class="tour-hole"></div><div class="tour-pop"><div class="tour-g">${garyHtml()}</div><div class="tour-c"><div class="tour-n"></div><h3></h3><p></p><div class="tour-a"><button type="button" class="btn ghost" data-t="skip">Passer</button><button type="button" class="btn primary" data-t="next">Suivant</button></div></div></div>`;
+  document.body.appendChild(el); document.body.classList.add("ob-open");
+  const hole = el.querySelector(".tour-hole"), pop = el.querySelector(".tour-pop");
+  function place() {
+    const [tab, name, txt] = T[i], a = document.querySelector(`.tabs [data-tab="${tab}"]`);
+    if (location.hash !== "#" + tab) location.hash = "#" + tab;
+    el.querySelector(".tour-n").textContent = (i + 1) + " sur " + T.length;
+    el.querySelector("h3").textContent = name; el.querySelector("p").textContent = nbsp(txt);
+    el.querySelector('[data-t="next"]').textContent = i === T.length - 1 ? "À moi de jouer" : "Suivant";
+    if (!a) return;
+    const r = a.getBoundingClientRect(), pad = 4;
+    Object.assign(hole.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + pad * 2 + "px", height: r.height + pad * 2 + "px" });
+    const pw = Math.min(360, innerWidth - 24), below = r.top < innerHeight / 2;
+    const left = Math.max(12, Math.min(innerWidth - pw - 12, r.left + r.width / 2 - pw / 2));
+    Object.assign(pop.style, { width: pw + "px", left: left + "px", top: below ? r.bottom + 14 + "px" : "auto", bottom: below ? "auto" : innerHeight - r.top + 14 + "px" });
+    pop.style.setProperty("--ax", (r.left + r.width / 2 - left) + "px"); pop.classList.toggle("below", below);
+    pop.classList.remove("in"); void pop.offsetWidth; pop.classList.add("in");
+  }
+  function close() {
+    el.classList.add("out"); document.body.classList.remove("ob-open"); removeEventListener("resize", place);
+    setTimeout(() => el.remove(), 300); if (end) location.hash = end;
+  }
+  el.addEventListener("click", e => {
+    const b = e.target.closest("[data-t]"); if (!b) return;
+    if (b.dataset.t === "skip" || i === T.length - 1) { close(); return; }
+    i++; buzz(); place();
+  });
+  addEventListener("resize", place);
+  setTimeout(place, 60);
+}
+
+/* ---------- Objectif de la semaine, sans course à préparer ---------- */
+function freeCard() {
+  const f = DATA.free; if (!f) return "";
+  const a = monday(today()), b = new Date(a); b.setDate(b.getDate() + 7);
+  const list = (f.sport === "bike" ? rides() : runs()).filter(x => { const d = pd(x.date); return d >= a && d < b; });
+  const n = list.length, km = list.reduce((s, x) => s + (+x.km || 0), 0), left = Math.max(0, f.n - n);
+  const dots = Array.from({ length: Math.max(f.n, n) }, (_, j) => `<i class="${j < n ? "on" : ""}"></i>`).join("");
+  const say = n >= f.n ? "Semaine remplie. Bravo !" : n === 0 ? `${f.n} ${f.sport === "bike" ? "sorties vélo" : "sorties"} cette semaine, c'est l'objectif.` : `Encore ${left} pour remplir la semaine.`;
+  return `<div class="card free-card"><div class="lab">Cette semaine · objectif ${f.n} sorties${f.sport === "bike" ? " vélo" : ""}</div><div class="free-big">${n}<span> / ${f.n}</span></div><div class="free-dots">${dots}</div><p>${esc(say)}${km ? ` ${fr1(km)} km au compteur.` : ""}</p><div class="free-n"><span>Sorties par semaine</span>${[2, 3, 4, 5].map(v => `<button type="button" class="chip" data-free="${v}" aria-pressed="${f.n === v}">${v}</button>`).join("")}</div></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-free]"); if (!b || !DATA.free) return;
+  DATA.free.n = +b.dataset.free; persist(true); renderPlan();
+});
+
 $("obAgain").onclick = () => onboarding(true);
+$("tourAgain").onclick = () => garyTour("#reglages");
 /* ---------- Bilan de la semaine passée, par Gary ---------- */
 // Durée de la sortie longue prévue, lue dans le texte du week end (« Sortie longue de 2h10 », « Sortie de 45 min »)
 const plannedLong = t => { const m = String(t || "").match(/(\d+)h(\d{2})?|(\d+) min/); return m ? (m[3] ? +m[3] / 60 : +m[1] + (+m[2] || 0) / 60) : 0; };
