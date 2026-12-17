@@ -63,18 +63,6 @@ window.KNOWLEDGE = {
         ["Trail", "En trail, l'allure ne veut pas dire grand chose : on travaille au temps, au souffle et à la marche active en montée. Pour un chrono, on ajoute des côtes longues au seuil."],
         ["Sources", "Daniels' Running Formula (J. Daniels) ; Advanced Marathoning (P. Pfitzinger) ; Seiler, « What is best practice for training intensity distribution », 2010 ; Stöggl et Sperlich, Frontiers in Physiology, 2015 ; Riegel, « Athletic records and human endurance », 1981."]
       ]
-    },
-    {
-      id: "chaussures", title: "Chaussures", ic: "shoe", personal: true,
-      body: [
-        ["Ton profil", ""],
-        ["Pronation : ce que disent les études", ""],
-        ["Amorti : ce que disent les études", ""],
-        ["Ce qu'on regarde au labo", "Base large au talon (plus de 115 mm), mousse qui garde sa forme sous forte charge, torsion rigide, existence en large (2E). Le poids passe après."],
-        ["Tailles", ""],
-        ["À éviter", ""],
-        ["Durée de vie", ""]
-      ]
     }
   ],
 
@@ -89,7 +77,7 @@ window.KNOWLEDGE = {
       ressenti: "",
       eviter: ""
     },
-    // Présélection revue en décembre 2026 : tests labo RTINGS et RunRepeat + études (voir Guide > Chaussures)
+    // Présélection revue en décembre 2026 : tests labo RTINGS et RunRepeat + études 
     picks: [
       { name: "Saucony Hurricane 26", tag: "Stabilité, amorti max", why: "", watch: "" },
       { name: "Brooks Glycerin GTS 23", tag: "Stabilité, choix sûr", why: "", watch: "" },
