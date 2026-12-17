@@ -445,6 +445,8 @@ function showGloss(el) {
   clearTimeout(showGloss.t); showGloss.t = setTimeout(() => b.classList.remove("on"), 5000);
 }
 document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("a.gl"); if (!a) return; e.preventDefault(); e.stopPropagation(); showGloss(a); }, true);
+// Toucher n'importe où ailleurs ferme la bulle tout de suite
+document.addEventListener("pointerdown", e => { const b = $("glPop"); if (b && b.classList.contains("on") && !(e.target.closest && e.target.closest("a.gl"))) { b.classList.remove("on"); clearTimeout(showGloss.t); } }, true);
 document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches("a.gl")) { e.preventDefault(); showGloss(e.target); } });
 // Un tap peut provoquer un micro défilement sur téléphone : la bulle ne se ferme que si on fait vraiment défiler la page
 addEventListener("scroll", () => { const b = $("glPop"); if (b && b.classList.contains("on") && Date.now() - (showGloss.at || 0) > 400 && Math.abs(scrollY - (showGloss.y || 0)) > 60) b.classList.remove("on"); }, { passive: true });
