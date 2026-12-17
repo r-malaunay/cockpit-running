@@ -677,7 +677,31 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 .free-n .chip{min-width:40px;min-height:36px;border-radius:99px;border:0;background:color-mix(in srgb,var(--muted) 14%,transparent);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.free-n .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 @media (prefers-reduced-motion:reduce){.tour-hole{transition:none}.tour-pop.in{animation:none}}
 body.ob-open .gary-cheer{display:none}
+.essai-bar{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top,0px));z-index:200;display:flex;align-items:center;gap:10px;background:#1C1C1E;color:#fff;font-size:13px;font-weight:600;padding:6px 6px 6px 14px;border-radius:99px;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
+.essai-bar button{border:0;border-radius:99px;background:#FFB81C;color:#1C1C1E;font:inherit;font-weight:700;padding:6px 12px;cursor:pointer}
 </style>
+<script>
+/* Mode essai (?essai) : un bac à sable. Toutes les données vont dans des clés à part, rien ne touche aux vraies,
+   et sans adresse de serveur l'appli tourne comme chez un nouvel utilisateur. ?essai=neuf repart de zéro. */
+(function () {
+  var q = new URLSearchParams(location.search); if (!q.has("essai")) return;
+  window.ESSAI = true;
+  var P = "essai:", S = Storage.prototype, g = S.getItem, s = S.setItem, r = S.removeItem;
+  S.getItem = function (k) { return g.call(this, P + k); };
+  S.setItem = function (k, v) { return s.call(this, P + k, v); };
+  S.removeItem = function (k) { return r.call(this, P + k); };
+  window.essaiReset = function () {
+    [localStorage, sessionStorage].forEach(function (st) { for (var i = st.length - 1; i >= 0; i--) { var k = st.key(i); if (k && k.indexOf(P) === 0) r.call(st, k); } });
+    location.replace(location.pathname + "?essai");
+  };
+  if (q.get("essai") === "neuf") { window.essaiReset(); return; }
+  document.addEventListener("DOMContentLoaded", function () {
+    var b = document.createElement("div"); b.className = "essai-bar";
+    b.innerHTML = '<span>Mode essai</span><button type="button">Recommencer</button>';
+    b.querySelector("button").onclick = window.essaiReset; document.body.appendChild(b);
+  });
+})();
+</script>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
 (function () {
@@ -835,10 +859,10 @@ body.ob-open .gary-cheer{display:none}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=69"></script>
-<script src="body.js?v=69"></script>
-<script src="anim.js?v=69"></script>
-<script src="importer.js?v=69"></script>
-<script src="app.js?v=69"></script>
+<script src="knowledge.js?v=70"></script>
+<script src="body.js?v=70"></script>
+<script src="anim.js?v=70"></script>
+<script src="importer.js?v=70"></script>
+<script src="app.js?v=70"></script>
 </body>
 </html>
