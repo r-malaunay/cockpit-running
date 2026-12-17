@@ -351,6 +351,7 @@ $("delBtn").onclick = () => {
   else if (sheet && sheet.kind === "plan") { DATA.plans = DATA.plans.filter(p => p.id !== sheet.id); UI.plan = null; UI.openWeek = undefined; saveUI(); persist(true); closeSheet(); render(); toast("Plan supprimé."); }
 };
 $("closeBtn").onclick = closeSheet;
+$("sheetX").onclick = closeSheet;
 $("sheetBg").addEventListener("click", e => { if (e.target === $("sheetBg")) closeSheet(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheetBg").hidden) closeSheet(); });
 $("addRace").onclick = () => openRace(null);
