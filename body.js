@@ -1,4 +1,4 @@
-/* RunHub : carte du corps cliquable, renfo par zone de douleur (maison avec kettlebell 10 kg ou élastique, salle). */
+/* Gary : carte du corps cliquable, renfo par zone de douleur (maison avec kettlebell 10 kg ou élastique, salle). */
 window.BODY = {
   rules: [
     ["Règle de la douleur", "Pendant et après l'exercice, la douleur reste à 2 sur 10 au plus et revient à ton niveau habituel le lendemain matin. Au dessus, tu baisses la charge ou l'amplitude, sans tout arrêter."],

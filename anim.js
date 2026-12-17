@@ -1,4 +1,4 @@
-/* RunHub : petits bonshommes animés qui montrent chaque exercice (vue de profil, deux positions qui alternent). */
+/* Gary : petits bonshommes animés qui montrent chaque exercice (vue de profil, deux positions qui alternent). */
 (function () {
   // Position debout de référence. h tête, n épaules, p hanches, k genou, f cheville, t pointe de pied, e coude, w main. Le 2 désigne le membre opposé.
   const S = { h: [60, 12], n: [60, 22], p: [60, 46], k: [60, 64], f: [60, 82], t: [67, 84], e: [60, 35], w: [60, 47] };

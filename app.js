@@ -1,4 +1,4 @@
-// RunHub hors ligne : toute la logique tourne dans le navigateur.
+// Gary hors ligne : toute la logique tourne dans le navigateur.
 // Données : stockées sur l'appareil (localStorage), synchronisées avec ton serveur personnel s'il est configuré.
 (function () {
 "use strict";
@@ -306,7 +306,7 @@ function icsFor(r) {
   const d = regDate(r); if (!d) return null;
   const f = x => x.getUTCFullYear() + String(x.getUTCMonth() + 1).padStart(2, "0") + String(x.getUTCDate()).padStart(2, "0") + "T" + String(x.getUTCHours()).padStart(2, "0") + String(x.getUTCMinutes()).padStart(2, "0") + "00Z";
   const end = new Date(d.getTime() + 30 * 6e4), cl = t => String(t || "").replace(/[\\,;]/g, m => "\\" + m).replace(/\n/g, " ");
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//RunHub//FR", "BEGIN:VEVENT", "UID:" + (r.id || slug(r.name)) + "-inscription@cockpit-running", "DTSTAMP:" + f(new Date()), "DTSTART:" + f(d), "DTEND:" + f(end),
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//GaryRun//FR", "BEGIN:VEVENT", "UID:" + (r.id || slug(r.name)) + "-inscription@cockpit-running", "DTSTAMP:" + f(new Date()), "DTSTART:" + f(d), "DTEND:" + f(end),
     "SUMMARY:" + cl("Inscription : " + r.name), "DESCRIPTION:" + cl("Ouverture des inscriptions. " + (r.reg || "") + " " + (r.link || "")), r.link ? "URL:" + r.link : "",
     "BEGIN:VALARM", "TRIGGER:-P1D", "ACTION:DISPLAY", "DESCRIPTION:" + cl("Demain : inscriptions " + r.name), "END:VALARM",
     "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:" + cl("Dans 15 min : inscriptions " + r.name), "END:VALARM",
@@ -893,7 +893,7 @@ $("exportBtn").onclick = () => {
 $("importFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   try { const j = JSON.parse(await f.text()); const d = j.data || j; if (!Array.isArray(d.races)) throw 0; DATA = Object.assign(d, {}); if (j.acts) { ACTS = j.acts; save(K.acts, ACTS); } persist(true); render(); toast("Données importées."); }
-  catch (err) { toast("Ce fichier n'est pas une sauvegarde RunHub."); }
+  catch (err) { toast("Ce fichier n'est pas une sauvegarde Gary."); }
   e.target.value = "";
 };
 /* Réinitialiser : confirmation tapée, sauvegarde automatique sur ce téléphone avant d'effacer */
@@ -984,7 +984,7 @@ function applyGuest() {
   let seen = false; try { seen = localStorage.getItem("cr.installTip") === "1"; } catch (e) {}
   if (g && ios && !standalone && !seen && !$("installTip")) {
     const t = document.createElement("div"); t.id = "installTip"; t.className = "install-tip";
-    t.innerHTML = `<span>${icon("phone")}Ajoute RunHub à ton écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil ») : sinon Safari peut effacer tes courses après 7 jours sans visite.</span><button type="button" aria-label="Fermer" id="installTipX">✕</button>`;
+    t.innerHTML = `<span>${icon("phone")}Ajoute Gary à ton écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil ») : sinon Safari peut effacer tes courses après 7 jours sans visite.</span><button type="button" aria-label="Fermer" id="installTipX">✕</button>`;
     document.querySelector(".wrap").prepend(t);
   }
   if (g) { $("stravaNote").innerHTML = `<section class="card guest-card"><div class="gc-ic">🔒</div><h3>Strava : ${GUEST_MSG.toLowerCase()}</h3><p class="sub">Kilomètres par semaine, Mur des records, dernières sorties et usure des chaussures arriveront plus tard. En attendant, le calendrier, les plans, les outils et le guide marchent sans compte.</p></section>`; $("stravaState").textContent = GUEST_MSG + "."; $("srvNote").textContent = "Réservé au propriétaire de l'appli, tu n'as rien à remplir ici. Tes courses et tes plans restent sur cet appareil : pense à « Exporter mes données » de temps en temps pour ne rien perdre."; }
