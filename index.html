@@ -532,6 +532,24 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 @media (prefers-color-scheme:dark){.card,.kpi,details.g,.wk-detail .blk,.rec,.shoe,.searchbox{background:rgba(30,28,36,.94)!important;border-color:rgba(255,255,255,.06)!important;box-shadow:0 6px 18px rgba(0,0,0,.25)!important}}
 .card input:not([type=checkbox]):not([type=range]),.card select,.card textarea{background:rgba(120,110,120,.08)!important}
 @media (prefers-color-scheme:dark){.card input:not([type=checkbox]):not([type=range]),.card select,.card textarea{background:rgba(255,255,255,.07)!important}}
+/* Mouvement : une intention par geste, coupé si le téléphone demande moins d'animations */
+@media (prefers-reduced-motion:no-preference){
+  .view-in{animation:viewIn .34s cubic-bezier(.22,1,.36,1)}
+  @keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .stag{animation:viewIn .42s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 32ms)}
+  .btn,.chip,.row,.goal,.tabs a,.seg button,.rec,[data-week],.strava-btn,.sheet-x{transition:transform .16s cubic-bezier(.3,.7,.4,1),background-color .22s,color .22s,box-shadow .22s}
+  .btn:active,.chip:active,.row:active,.goal:active,.tabs a:active,.seg button:active,[data-week]:active,.strava-btn:active,.sheet-x:active{transform:scale(.96)}
+  .sheet{animation:sheetIn .4s cubic-bezier(.22,1,.36,1)!important}
+  @keyframes sheetIn{from{transform:translateY(70px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+  .sheet-bg{animation:bgIn .25s ease}
+  @keyframes bgIn{from{opacity:0}}
+  .sheet-bg.closing{animation:bgOut .2s ease forwards}.sheet-bg.closing .sheet{animation:sheetOut .2s ease forwards!important}
+  @keyframes bgOut{to{opacity:0}}@keyframes sheetOut{to{transform:translateY(50px) scale(.98);opacity:0}}
+  .grow rect{transform-box:fill-box;transform-origin:50% 100%;animation:grow .7s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 28ms)}
+  @keyframes grow{from{transform:scaleY(0)}}
+  .wk-now .bar i{transition:width .9s cubic-bezier(.22,1,.36,1)}
+  details.g[open]>*:not(summary){animation:viewIn .3s cubic-bezier(.22,1,.36,1)}
+}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -689,9 +707,9 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=45"></script>
-<script src="body.js?v=45"></script>
-<script src="anim.js?v=45"></script>
-<script src="app.js?v=45"></script>
+<script src="knowledge.js?v=46"></script>
+<script src="body.js?v=46"></script>
+<script src="anim.js?v=46"></script>
+<script src="app.js?v=46"></script>
 </body>
 </html>

@@ -326,8 +326,13 @@ function openWeekEdit(planId, weekId) {
   $("sheetBody").innerHTML = field("phase", "Phase", "phase", w.phase) + field("km", "Km visés", "number", w.km) + field("weekend", "Week end", "area", w.weekend) + field("week", "En semaine", "area", w.week) + field("bike", "Vélo (facultatif)", "area", w.bike || "") + `<div class="chips">${BIKE_PRESETS.map(b => `<button type="button" class="chip" data-bikepreset="${esc(b)}">+ ${esc(b)}</button>`).join("")}<button type="button" class="chip" data-bikepreset="">Effacer</button></div>`;
   showSheet(false);
 }
-function showSheet(canDelete) { const sb = $("saveBtn"); sb.textContent = "Enregistrer"; sb.classList.remove("danger-fill"); sb.disabled = false; $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; $("sheetBg").hidden = false; }
-function closeSheet() { $("sheetBg").hidden = true; sheet = null; }
+function showSheet(canDelete) { const sb = $("saveBtn"); sb.textContent = "Enregistrer"; sb.classList.remove("danger-fill"); sb.disabled = false; $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; clearTimeout(closeSheet.t); $("sheetBg").classList.remove("closing"); $("sheetBg").hidden = false; buzz(); }
+function closeSheet() {
+  sheet = null; const bg = $("sheetBg");
+  if (REDUCED() || bg.hidden) { bg.hidden = true; return; }
+  bg.classList.add("closing"); clearTimeout(closeSheet.t);
+  closeSheet.t = setTimeout(() => { bg.hidden = true; bg.classList.remove("closing"); }, 200);
+}
 const slug = s => (s || "course").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "course";
 $("sheet").addEventListener("submit", e => {
   e.preventDefault(); if (!sheet) return;
@@ -486,10 +491,10 @@ function bars(el, items, aria) {
   items.forEach((it, i) => {
     const x = L + 6 + i * bw, h = (it.v / top) * (H - B - T), y = H - B - h;
     if (it.goal) { const gy = H - B - (it.goal / top) * (H - B - T); g += `<line x1="${x + bw * .12}" x2="${x + bw * .88}" y1="${gy}" y2="${gy}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="3 3" opacity=".5"/>`; }
-    if (h > 0) g += `<rect x="${x + bw * .18}" y="${y}" width="${bw * .64}" height="${h}" rx="5" fill="${it.c}"><title>${esc(it.tip)}</title></rect><text class="val" x="${x + bw / 2}" y="${y - 6}" text-anchor="middle">${Math.round(it.v)}</text>`;
+    if (h > 0) g += `<rect style="--i:${i}" x="${x + bw * .18}" y="${y}" width="${bw * .64}" height="${h}" rx="5" fill="${it.c}"><title>${esc(it.tip)}</title></rect><text class="val" x="${x + bw / 2}" y="${y - 6}" text-anchor="middle">${Math.round(it.v)}</text>`;
     if (i % (n > 12 && W < 500 ? 2 : 1) === 0) g += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(it.lab)}</text>`;
   });
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${g}</svg>`;
+  el.innerHTML = `<svg class="${FRESH() ? "grow" : ""}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${g}</svg>`;
 }
 const chrono = a => (a.race && a.el) ? a.el : a.sec;
 // Records : on prend le « meilleur effort » calculé par Strava sur la distance exacte (42,195 km, 21,1 km…),
@@ -923,7 +928,7 @@ document.addEventListener("click", e => {
   if (e.target.closest(".wdet") && !e.target.closest("a")) return;
   const wk = e.target.closest("[data-week]"); if (wk && !e.target.closest("a")) { UI.openWeek = UI.openWeek === wk.dataset.week ? null : wk.dataset.week; renderPlan(); return; }
   const r = e.target.closest("[data-race]"); if (r) { openRace(r.dataset.race); return; }
-  const f = e.target.closest("[data-filter]"); if (f) { UI.filter = f.dataset.filter; saveUI(); renderRaces(); return; }
+  const f = e.target.closest("[data-filter]"); if (f) { buzz(); UI.filter = f.dataset.filter; saveUI(); renderRaces(); return; }
   const a = e.target.closest("[data-adj]"); if (a) { UI.adj[a.dataset.adj] = !UI.adj[a.dataset.adj]; saveUI(); renderPredict(); return; }
 });
 document.addEventListener("keydown", e => { const w = e.target.closest && e.target.closest("[data-week]"); if (w && e.target === w && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); w.click(); } });
@@ -937,6 +942,27 @@ function route() {
   $("addRace").hidden = cur !== "courses";
   const st = $("scrTitle"); if (st) st.textContent = { courses: "Courses", plan: "Plan", entrainement: "Strava", outils: "Outils", guide: "Guide", reglages: "Réglages" }[cur] || "";
   window.scrollTo(0, 0);
+  if (route.prev !== cur) { if (route.prev) buzz(); route.at = Date.now(); const v = $("v-" + cur); v.classList.remove("view-in"); void v.offsetWidth; v.classList.add("view-in"); requestAnimationFrame(() => enterMotion(v)); }
+  route.prev = cur;
+}
+/* Mouvement : entrée d'onglet, chiffres qui montent, barres qui poussent, petite vibration Android */
+const REDUCED = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FRESH = () => !REDUCED() && Date.now() - (route.at || 0) < 900;
+const buzz = () => { try { if (!REDUCED() && navigator.vibrate) navigator.vibrate(8); } catch (e) {} };
+function countUp(el) {
+  const node = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.textContent)); if (!node) return;
+  const txt = node.textContent, m = txt.match(/\d+(?:[.,]\d+)?/); if (!m) return;
+  const dec = (m[0].split(/[.,]/)[1] || "").length, sep = m[0].includes(",") ? "," : ".", end = parseFloat(m[0].replace(",", ".")); if (!(end > 0)) return;
+  const t0 = performance.now(), dur = 700;
+  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = (end * e).toFixed(dec).replace(".", sep); node.textContent = txt.replace(m[0], v); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function enterMotion(view) {
+  if (REDUCED()) return;
+  view.querySelectorAll(".hero-kpi .v, .goal .big").forEach(countUp);
+  view.querySelectorAll(".wk-now .bar i").forEach(i => { const w = i.style.width; i.style.transition = "none"; i.style.width = "0%"; void i.offsetWidth; i.style.transition = ""; i.style.width = w; });
+  view.querySelectorAll("#raceList > *, #planWeeks .wrow, .recs > *").forEach((n, i) => { if (i < 12) { n.style.setProperty("--i", i); n.classList.remove("stag"); void n.offsetWidth; n.classList.add("stag"); } });
+  view.querySelectorAll(".chart svg, #weekChart svg").forEach(s => { s.classList.remove("grow"); void s.getBoundingClientRect(); s.classList.add("grow"); });
 }
 window.addEventListener("hashchange", route);
 window.addEventListener("online", () => { syncData(); syncStrava(false); });
