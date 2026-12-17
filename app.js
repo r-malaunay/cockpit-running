@@ -473,8 +473,8 @@ function openPlanEdit() {
   $("sheetBody").innerHTML = field("pname", "Nom du plan", "text", p.name)
     + sel("gRace", "Course objectif") + sel("gType", "Type") + sel("gRuns", "Sorties par semaine")
     + sel("gGoal", "Objectif") + sel("gAmb", "Ambition (chrono)") + inp("gTarget", "Temps cible (chrono, facultatif)", "text", "Ex. 1:55:00")
-    + `<div class="two">${inp("gNow", "Km actuels / sem.", "number")}${inp("gPeak", "Pic km / sem.", "number")}</div>`
-    + `<div class="two">${inp("gLong", "Sortie longue max (h)", "number")}${inp("gStart", "Début du plan", "date")}</div>` + sel("gBike", "Vélo")
+    + `<div class="two">${inp("gNow", "Km actuels / sem.", "number")}${inp("gLong", "Sortie longue max (h)", "number")}</div>`
+    + inp("gStart", "Début du plan", "date") + sel("gBike", "Vélo")
     + `<label class="check"><input type="checkbox" id="f-regen" checked>Régénérer les semaines avec ces réglages</label><div class="sub">Les semaines que tu as modifiées à la main seront remplacées. Décoche pour ne changer que le nom.</div>`;
   GEN.forEach(id => { const el = $("f-" + id); if (el) el.value = P[id] ?? ""; });
   showSheet(true); $("delBtn").textContent = "Supprimer le plan";
@@ -684,9 +684,9 @@ function genWeeks() {
   const n = Math.round((rd - start) / (7 * 864e5)) + 1;
   // Champs laissés vides : l'appli propose elle même les valeurs
   const A = autoVolumes(race, type, n, $("gGoal").value);
-  const now = +$("gNow").value || A.now, peak = Math.max(+$("gPeak").value || A.peak, now), longH = +$("gLong").value || A.longH;
+  const now = +$("gNow").value || A.now, peak = Math.max(A.peak, now), longH = +$("gLong").value || A.longH;
   const RW = runsPerWeek();
-  const auto = { runs: RW, start: autoStart, ideal, startDate: iso(start), now: !+$("gNow").value, peak: !+$("gPeak").value, longH: !+$("gLong").value, src: A.src, why: A.why };
+  const auto = { runs: RW, start: autoStart, ideal, startDate: iso(start), now: !+$("gNow").value, peak: true, longH: !+$("gLong").value, src: A.src, why: A.why };
   if (n < 4) return { err: "Il faut au moins 4 semaines avant la course." };
   if (n > 30) return { err: "Plus de 30 semaines : choisis une date de début plus proche." };
   const taper = type === "semi" ? 1 : type === "marathon" ? 2 : 2;
@@ -757,13 +757,13 @@ function renderGen() {
   } else gl = `<b>Objectif chrono.</b> Indique un temps cible, ou synchronise Strava pour que l'appli le calcule.`;
   const P0 = g.weeks[0].paces, V = g.vol, AU = g.auto;
   const hfmt = h => Math.floor(h) + "h" + (h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, "0") : "");
-  ["gNow", "gPeak", "gLong"].forEach((id, i) => { $(id).placeholder = (isGuest() ? "Estimé : " : "Auto : ") + [V.now + " km", V.peak + " km", hfmt(V.longH)][i]; });
+  ["gNow", "gLong"].forEach((id, i) => { $(id).placeholder = (isGuest() ? "Estimé : " : "Auto : ") + [V.now + " km", hfmt(V.longH)][i]; });
   $("gRuns").options[0].textContent = "Auto : " + AU.runs.n + " par semaine";
   $("gStart").title = AU.start ? "Auto : " + fmtD(AU.startDate) : "";
-  const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `Volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Pic à ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}. ` : ""}${AU.runs.auto ? `${AU.runs.n} sorties par semaine, ${esc(AU.runs.src)}.` : ""}</div>` : "";
+  const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `Volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Semaine la plus chargée : ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}. ` : ""}${AU.runs.auto ? `${AU.runs.n} sorties par semaine, ${esc(AU.runs.src)}.` : ""}</div>` : "";
   $("gOut").innerHTML = `<div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${gl}${P0 ? `<div class="sub" style="margin-top:6px">${esc(P0)}</div>` : ""}${autoTxt}</div><div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>${g.notes.length ? `<div style="margin-top:10px;display:grid;gap:8px"><b style="font-size:13px">${icon("flag")}Les autres courses de ton calendrier</b>${g.notes.map(j => `<div style="font-size:13px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.week)} · ${esc(j.label)}</strong><br><span class="sub">${esc(j.tip)}</span></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">Aucune autre course pendant ce plan.</div>`}`;
 }
-const GEN = ["gRace", "gType", "gNow", "gPeak", "gStart", "gLong", "gRuns", "gGoal", "gAmb", "gTarget", "gBike"];
+const GEN = ["gRace", "gType", "gNow", "gStart", "gLong", "gRuns", "gGoal", "gAmb", "gTarget", "gBike"];
 const readGen = () => Object.fromEntries(GEN.map(id => [id, $(id).value]));
 const writeGen = o => GEN.forEach(id => { if (o[id] !== undefined) $(id).value = o[id]; });
 $("gSave").onclick = () => {
@@ -785,7 +785,7 @@ function markPreset() {
 $("pcRange").addEventListener("input", () => { $("pcDist").value = String(PRESETS[+$("pcRange").value]).replace(".", ","); markPreset(); renderPaceCalc(); });
 $("pcDist").addEventListener("input", markPreset);
 markPreset();
-["gRace", "gType", "gNow", "gPeak", "gStart", "gLong", "gBike", "gGoal", "gAmb", "gTarget", "gRuns"].forEach(id => $(id).addEventListener("input", renderGen));
+["gRace", "gType", "gNow", "gStart", "gLong", "gBike", "gGoal", "gAmb", "gTarget", "gRuns"].forEach(id => $(id).addEventListener("input", renderGen));
 $("gRace").addEventListener("change", () => { const r = races().find(x => x.id === $("gRace").value); if (r && raceKm(r)) { $("gType").value = objType({ race: r.id }); renderGen(); } });
 
 /* ---------- Guide ---------- */
@@ -970,7 +970,7 @@ window.addEventListener("online", () => { syncData(); syncStrava(false); });
 
 function applyGuest() {
   const g = isGuest(); document.body.classList.toggle("guest", g);
-  if (g) ["gNow", "gPeak", "gLong"].forEach(id => { const el = $(id); if (el && el.placeholder === "Auto") el.placeholder = "Estimé"; });
+  if (g) ["gNow", "gLong"].forEach(id => { const el = $(id); if (el && el.placeholder === "Auto") el.placeholder = "Estimé"; });
   // iPhone : hors écran d'accueil, Safari peut effacer les données après 7 jours sans visite
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
   let seen = false; try { seen = localStorage.getItem("cr.installTip") === "1"; } catch (e) {}
