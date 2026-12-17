@@ -352,13 +352,15 @@ function field(k, l, t, v) {
   if (t === "disc") return `<label>${l}<select id="f-${k}">${DISC.map(d => `<option value="${d.k}" ${v === d.k ? "selected" : ""}>${d.l}</option>`).join("")}</select></label>`;
   if (t === "area") return `<label>${l}<textarea id="f-${k}">${esc(v)}</textarea></label>`;
   if (t === "phase") return `<label>${l}<select id="f-${k}">${["Base", "Construction", "Allégée", "Pic", "Affûtage", "Course"].map(p => `<option ${v === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>`;
-  return `<label>${l}<input type="${t}" id="f-${k}" value="${esc(v)}"></label>`;
+  return `<label>${l}<input type="${t}" id="f-${k}" value="${esc(v)}"${k === "dplus" ? ' inputmode="numeric"' : ""}></label>`;
 }
 function openRace(id) {
   const r = id ? races().find(x => x.id === id) : null;
   sheet = { kind: "race", id: r ? r.id : null, logi: r ? logiOf(r) : {} };
   $("sheetTitle").innerHTML = r ? esc(r.name) : icon("plus") + "Nouvelle course";
-  $("sheetBody").innerHTML = RF.map(([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""))).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + logiHtml(r) + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
+  const fv = ([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""));
+  const PAIR = { type: "status", distance: "dplus" }, skip = new Set(Object.values(PAIR));
+  $("sheetBody").innerHTML = RF.filter(f => !skip.has(f[0])).map(f => PAIR[f[0]] ? `<div class="f-pair">${fv(f)}${fv(RF.find(x => x[0] === PAIR[f[0]]))}</div>` : fv(f)).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + logiHtml(r) + `<button type="button" class="btn ghost" id="icsBtn">Ajouter un rappel d'inscription à mon calendrier</button>`;
   showSheet(!!r);
   if (r && r.approx) { const n = document.createElement("div"); n.className = "plan-alert"; n.innerHTML = `${icon("alert")}<div><b>Date approximative : ${esc(r.approx)}</b><span>Remplace la par la date exacte dès que tu la connais : je recalerai ton plan.</span></div>`; $("sheetBody").prepend(n); }
   if (r && wxSoon(r)) {
