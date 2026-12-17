@@ -1464,6 +1464,7 @@ $("corosDiag").onclick = async () => {
 /* ---------- Onboarding : Gary présente l'appli en quelques écrans ---------- */
 let installEvt = null;
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
+window.addEventListener("appinstalled", () => { installEvt = null; window.garyInstalled = true; });
 const isStandalone = () => (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
 const nbsp = t => t.replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");
 // Installer Gary sur l'écran d'accueil : textes et petites illustrations, partagés entre l'accueil et Réglages
@@ -1503,7 +1504,9 @@ function onboarding(force) {
   // Reprise après la connexion Coros (l'ami a quitté l'appli le temps de se connecter chez Coros)
   let resume = null; try { resume = JSON.parse(localStorage.getItem("cr.obResume") || "null"); localStorage.removeItem("cr.obResume"); } catch (e) { /* rien */ }
   if (resume && resume.S) { Object.assign(S, resume.S); S.corosBack = true; }
-  const flow = () => ["hello"].concat(isFriend() ? ["coros"] : []).concat(["why"]).concat(S.why === "race" ? ["race", "level"] : S.why === "bike" ? ["bike"] : S.why === "fun" ? ["fun"] : []).concat(["watch"]).concat(isStandalone() ? [] : ["install"]).concat(["ready"]);
+  // Sur téléphone, dans le navigateur : on installe d'abord (sur iPhone, l'appli de l'écran d'accueil ne voit pas ce qui a été rempli dans Safari)
+  const mobileBrowser = () => (S.os === "ios" || S.os === "android") && !isStandalone() && !S.noInstall;
+  const flow = () => mobileBrowser() ? ["hello", "gate"] : ["hello"].concat(isFriend() ? ["coros"] : []).concat(["why"]).concat(S.why === "race" ? ["race", "level"] : S.why === "bike" ? ["bike"] : S.why === "fun" ? ["fun"] : []).concat(["watch"]).concat(isStandalone() || S.noInstall ? [] : ["install"]).concat(["ready"]);
   const el = document.createElement("div"); el.className = "ob"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Présentation de Gary");
   document.body.appendChild(el); document.body.classList.add("ob-open");
   const chips = (key, opts, col) => `<div class="ob-chips${col ? " col" : ""}">${opts.map(([v, l, s]) => `<button type="button" class="ob-chip" data-k="${key}" data-v="${esc(v)}" aria-pressed="${S[key] === v}">${esc(l)}${s ? `<small>${esc(s)}</small>` : ""}</button>`).join("")}</div>`;
@@ -1553,6 +1556,11 @@ function onboarding(force) {
       ${S.cyclo === "oui" ? `<label class="ob-f">Son nom<input id="obBName" type="text" placeholder="Ex. La Vache qui rit" value="${esc(S.bName)}"></label>${dateBlock("b", S.bDate, "obBDate")}<label class="ob-f">Combien de km ?<input id="obBKm" type="number" inputmode="decimal" placeholder="Ex. 115" value="${esc(S.bKm)}"></label>` : ""}
       <div class="ob-err" id="obErr" role="alert"></div>`;
     if (k === "watch") body = `<h2>${S.why === "bike" ? "Tu roules avec quoi ?" : "Tu cours avec quoi ?"}</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["garmin", "Garmin"], ["coros", "Coros"], ["suunto", "Suunto"], ["polar", "Polar"], ["decathlon", "Decathlon"], ["phone", "Mon téléphone"], ["strava", "Strava"], ["autre", S.why === "bike" ? "Autre compteur" : "Autre montre"], ["none", "Rien du tout"]])}${S.watch ? gary(typeof WATCH[S.watch] === "function" ? WATCH[S.watch]() : WATCH[S.watch]) : ""}`;
+    if (k === "gate") {
+      if (S.gateDone) { body = gary("Parfait ! On se retrouve dans l'appli.") + `<h2>Ouvre Gary depuis ton écran d'accueil</h2><p>Gary est installé. Ferme cette page et touche l'icône Gary sur ton écran d'accueil : on reprend les questions là bas.</p>${S.os === "ios" && isFriend() ? `<p class="ob-note"><b>Tu as reçu un lien d'invitation ?</b> Garde le : dans l'appli, tu le colleras dans Réglages, carte Strava.</p>` : ""}`; next = ""; }
+      else { body = gary("Avant tout, installe moi sur ton téléphone. C'est là que je garde tes courses.") + `<h2>Installe Gary</h2><p>Comme une vraie appli, en plein écran, en 10 secondes. Ensuite tu l'ouvres depuis ton écran d'accueil.</p>${installHtml(S.os, "obInstall")}<button type="button" class="ob-noinst" data-ob="noinst">Je ne peux pas l'installer</button>`; next = "C'est fait"; }
+    }
+    if (k === "hello" && mobileBrowser()) skip = "";
     if (k === "install") body = `<h2>Mets Gary sur ton écran d'accueil</h2><p>Comme une vraie appli, en plein écran. Tu as quel téléphone ?</p>${chips("os", [["ios", "iPhone"], ["android", "Android"], ["desk", "Ordinateur"]])}
       ${installHtml(S.os, "obInstall")}`;
     if (k === "ready") {
@@ -1561,7 +1569,7 @@ function onboarding(force) {
     }
     el.innerHTML = nbsp(`<div class="ob-card"><div class="ob-dots" aria-hidden="true">${steps.map((_, i) => `<i class="${i === S.step ? "on" : i < S.step ? "done" : ""}"></i>`).join("")}</div>
       <div class="ob-body">${body}</div>
-      <div class="ob-act">${S.step > 0 && !last ? `<button type="button" class="btn ghost" data-ob="back">Retour</button>` : skip ? `<button type="button" class="btn ghost" data-ob="skip">${skip}</button>` : "<span></span>"}<button type="button" class="btn primary" data-ob="next">${next}</button></div></div>`);
+      <div class="ob-act">${S.step > 0 && (!last || k === "gate") ? `<button type="button" class="btn ghost" data-ob="back">Retour</button>` : skip ? `<button type="button" class="btn ghost" data-ob="skip">${skip}</button>` : "<span></span>"}${next ? `<button type="button" class="btn primary" data-ob="next">${next}</button>` : ""}</div></div>`);
   }
   function save() {
     const v = id => { const x = $(id); return x ? x.value.trim() : null; };
@@ -1608,10 +1616,13 @@ function onboarding(force) {
       $("obErr").textContent = "Coros ne répond pas pour le moment : tu pourras le faire plus tard dans Réglages.";
       return;
     }
-    if (e.target.id === "obInstall" && installEvt) { installEvt.prompt(); try { await installEvt.userChoice; } catch (x) { /* rien */ } installEvt = null; S.step++; view(); return; }
+    if (e.target.id === "obInstall" && installEvt) { let ok = false; installEvt.prompt(); try { ok = (await installEvt.userChoice).outcome === "accepted"; } catch (x) { /* rien */ } installEvt = null; if (flow()[S.step] === "gate") { if (ok) S.gateDone = true; } else S.step++; view(); return; }
     const a = e.target.closest("[data-ob]"); if (!a) return;
     save(); const steps = flow(), k = steps[S.step];
+    if (a.dataset.ob === "noinst") { S.noInstall = true; S.step = 1; view(); return; }
+    if (k === "gate" && a.dataset.ob === "next") { if (isStandalone()) { S.noInstall = true; S.step = 1; } else S.gateDone = true; view(); return; }
     if (a.dataset.ob === "skip") { finish(false); return; }
+    if (a.dataset.ob === "back" && k === "gate" && S.gateDone) { S.gateDone = false; view(); return; }
     if (a.dataset.ob === "back") { S.step = Math.max(0, S.step - 1); view(); return; }
     const fail = m => { $("obErr").textContent = m; };
     if (k === "why" && !S.why) return fail("Choisis ce qui te ressemble le plus.");
