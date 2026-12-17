@@ -2,9 +2,9 @@
 // Tout est ici en dur : rien n'est demandé à une IA, rien ne coûte de token.
 window.KNOWLEDGE = {
   guide: [
-    { id: "corps", title: "🧍 Douleurs et renfo", map: true, body: [] },
+    { id: "corps", title: "Douleurs et renfo", ic: "body", map: true, body: [] },
     {
-      id: "seances", title: "🏃 Les séances types",
+      id: "seances", title: "Les séances types", ic: "run",
       body: [
         ["Footing", "40 à 60 min à une allure où tu peux parler (6:10 à 6:40 au km pour toi). C'est 80 % de ton volume."],
         ["Sortie longue", "1h30 à 4h30 selon la période. 6:30 à 7:00 au km sur le plat, marche active dans les côtes. Mange dès 45 min."],
@@ -16,7 +16,7 @@ window.KNOWLEDGE = {
       ]
     },
     {
-      id: "regles", title: "📏 Les règles du plan",
+      id: "regles", title: "Les règles du plan", ic: "ruler",
       body: [
         ["80 / 20", "80 % du volume en endurance facile, 20 % maximum en séances dures."],
         ["Une seule séance de qualité", "Une semaine les côtes, la suivante la piste. Jamais les deux dans la même semaine pendant une préparation ultra."],
@@ -29,7 +29,7 @@ window.KNOWLEDGE = {
     
     
     {
-      id: "nutrition", title: "🍌 Nutrition en course",
+      id: "nutrition", title: "Nutrition en course", ic: "drop",
       body: [
         ["Glucides", "Environ 60 g par heure dès que l'effort dépasse 1h30 : un gel ou une barre toutes les 35 à 45 min."],
         ["Eau", "400 à 600 ml par heure selon la chaleur, un peu plus si tu es malade ou s'il fait chaud."],
@@ -40,7 +40,7 @@ window.KNOWLEDGE = {
     },
     
     {
-      id: "trail", title: "⛰️ Trail et ultra",
+      id: "trail", title: "Trail et ultra", ic: "mountain",
       body: [
         ["Marche en côte", "Dès le premier kilomètre, toutes les côtes qui te font monter le cardio."],
         ["Allure EcoTrail", "Environ 8:00 au km de moyenne, ravitaillements compris. Plus rapide que 2h20 au km 20 = parti trop vite."],
@@ -50,7 +50,7 @@ window.KNOWLEDGE = {
       ]
     },
     {
-      id: "allures", title: "🎯 Objectif finisher ou chrono, et allures",
+      id: "allures", title: "Objectif finisher ou chrono, et allures", ic: "target",
       intro: "Le générateur calcule tes allures à partir d'un temps cible, ou de tes meilleures sorties Strava des 90 derniers jours (formule de Riegel). Les repères ci dessous viennent des méthodes les plus utilisées et de la recherche sur l'endurance.",
       body: [
         ["80 % facile", "Les coureurs d'endurance qui progressent font environ 80 % de leur volume à faible intensité et 20 % en intensité (travaux de Stephen Seiler sur l'entraînement polarisé). Le piège classique : courir ses footings trop vite."],
@@ -65,7 +65,7 @@ window.KNOWLEDGE = {
       ]
     },
     {
-      id: "chaussures", title: "👟 Chaussures", personal: true,
+      id: "chaussures", title: "Chaussures", ic: "shoe", personal: true,
       body: [
         ["Ton profil", ""],
         ["Pronation : ce que disent les études", ""],

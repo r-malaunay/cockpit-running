@@ -51,8 +51,8 @@ h3{font-family:var(--fd);font-size:18px;font-weight:650;margin:0}
 .btn.danger{background:none;box-shadow:none;color:var(--danger)}
 .btn:disabled{opacity:.5}
 /* Onglets */
-.tabs{display:flex;gap:2px;background:rgba(118,118,128,.12);border-radius:11px;padding:2px;margin-bottom:20px;overflow-x:auto}
-.tabs a{flex:1;text-align:center;font-size:15px;font-weight:600;color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:9px;white-space:nowrap}
+.tabs{display:flex;gap:2px;background:rgba(118,118,128,.12);border-radius:10px;padding:2px;margin-bottom:20px;overflow-x:auto}
+.tabs a{flex:1;text-align:center;font-size:15px;font-weight:600;color:var(--ink);text-decoration:none;padding:7px 12px;border-radius:10px;white-space:nowrap}
 .tabs a[aria-current=page]{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 @media (max-width:700px){
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0;border-radius:0;background:var(--surface);box-shadow:0 -1px 0 var(--line);padding:6px max(8px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px))}
@@ -60,16 +60,16 @@ h3{font-family:var(--fd);font-size:18px;font-weight:650;margin:0}
   .tabs a[aria-current=page]{background:var(--accent-soft);color:var(--accent);box-shadow:none}
 }
 .view{display:grid;gap:22px}
-.card{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:16px 18px}
+.card{background:var(--surface);border-radius:22px;box-shadow:var(--shadow);padding:16px 18px}
 .sec-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 4px 10px;flex-wrap:wrap}
 .sec-h .sub{font-size:13px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media (max-width:800px){.grid2{grid-template-columns:1fr}}
 .empty{padding:16px;text-align:center;color:var(--faint);font-size:15px}
-.note{font-size:13px;color:var(--muted);background:var(--sunk);border-radius:12px;padding:10px 14px}
+.note{font-size:13px;color:var(--muted);background:var(--sunk);border-radius:10px;padding:10px 14px}
 /* Compte à rebours */
 .goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.goal{background:var(--surface);border-radius:18px;padding:13px 16px;box-shadow:var(--shadow);border:0;text-align:left;width:100%}
+.goal{background:var(--surface);border-radius:16px;padding:13px 16px;box-shadow:var(--shadow);border:0;text-align:left;width:100%}
 .goal.hero{background:linear-gradient(135deg,var(--accent),#FF2D55);color:#fff}
 .goal .lab{font-size:13px;font-weight:600;color:var(--muted)}.goal.hero .lab,.goal.hero .meta{color:rgba(255,255,255,.85)}
 .goal .big{font-family:var(--fd);font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-.02em;margin-top:2px}
@@ -82,10 +82,10 @@ h3{font-family:var(--fd);font-size:18px;font-weight:650;margin:0}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 /* Liste de courses */
 .list{display:grid}
-.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 6px;border:0;background:none;text-align:left;width:100%;border-radius:12px}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 6px;border:0;background:none;text-align:left;width:100%;border-radius:10px}
 .row+.row{box-shadow:0 -1px 0 var(--line)}
 .row:hover{background:var(--sunk)}
-.datechip{background:var(--sunk);border-radius:12px;text-align:center;padding:5px 0}
+.datechip{background:var(--sunk);border-radius:10px;text-align:center;padding:5px 0}
 .datechip b{display:block;font-family:var(--fd);font-size:18px;line-height:1.1}
 .datechip span{font-size:12px;font-weight:600;color:var(--accent);text-transform:uppercase}
 .row .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -103,7 +103,7 @@ h3{font-family:var(--fd);font-size:18px;font-weight:650;margin:0}
 a.chip{text-decoration:none;color:var(--ink)}
 .row{border-left:4px solid transparent;padding-left:8px}
 .row-inscrit{border-left-color:var(--ok)}.row-attente{border-left-color:var(--wait)}.row-a_inscrire{border-left-color:var(--todo)}.row-idee{border-left-color:var(--purple)}.row-abandonne{border-left-color:var(--faint);opacity:.6}
-.searchbox{display:grid;gap:8px;background:var(--sunk);border-radius:14px;padding:12px}
+.searchbox{display:grid;gap:8px;background:var(--sunk);border-radius:16px;padding:12px}
 .searchbox input{background:var(--surface)}
 .results{display:grid;gap:4px}
 .res{display:grid;text-align:left;border:0;background:var(--surface);border-radius:10px;padding:8px 10px;box-shadow:var(--shadow)}
@@ -113,15 +113,15 @@ a.chip{text-decoration:none;color:var(--ink)}
 .lv-ok{color:var(--ok);background:var(--ok-soft)}.lv-warn{color:var(--wait);background:var(--wait-soft)}.lv-bad{color:var(--danger);background:rgba(255,59,48,.12)}
 .objtag{font-size:12px;font-weight:700;color:var(--accent);margin-left:6px}
 /* Plan */
-.wk-now{background:linear-gradient(135deg,var(--accent),#FF2D55);color:#fff;border-radius:20px;padding:18px 20px;display:grid;gap:10px}
+.wk-now{background:linear-gradient(135deg,var(--accent),#FF2D55);color:#fff;border-radius:22px;padding:18px 20px;display:grid;gap:10px}
 .wk-now .lab{font-size:13px;font-weight:600;color:rgba(255,255,255,.85)}
 .wk-now h3{font-size:24px;font-weight:700;letter-spacing:-.02em}
-.wk-now .bar{height:12px;border-radius:7px;background:rgba(255,255,255,.25);overflow:hidden}
-.wk-now .bar i{display:block;height:100%;background:#fff;border-radius:7px}
+.wk-now .bar{height:12px;border-radius:10px;background:rgba(255,255,255,.25);overflow:hidden}
+.wk-now .bar i{display:block;height:100%;background:#fff;border-radius:10px}
 .wk-now .fig{display:flex;justify-content:space-between;gap:10px;font-size:15px;font-weight:600;flex-wrap:wrap}
-.wk-now .blk{background:rgba(255,255,255,.14);border-radius:12px;padding:9px 12px;font-size:15px}
+.wk-now .blk{background:rgba(255,255,255,.14);border-radius:10px;padding:9px 12px;font-size:15px}
 .wk-now .blk b{display:block;font-size:12px;color:rgba(255,255,255,.85)}
-.wrow{display:grid;grid-template-columns:62px 100px minmax(0,1fr) 92px;gap:12px;align-items:center;padding:10px 8px;border-radius:12px;cursor:pointer}
+.wrow{display:grid;grid-template-columns:62px 100px minmax(0,1fr) 92px;gap:12px;align-items:center;padding:10px 8px;border-radius:10px;cursor:pointer}
 .wrow+.wrow{box-shadow:0 -1px 0 var(--line)}
 .wrow:hover{background:var(--sunk)}
 .wrow.cur{background:var(--accent-soft);box-shadow:none}
@@ -132,10 +132,10 @@ a.chip{text-decoration:none;color:var(--ink)}
 .ph-Construction{color:var(--wait);background:var(--wait-soft)}.ph-Pic{color:var(--accent);background:var(--accent-soft)}.ph-Course{color:var(--ok);background:var(--ok-soft)}
 .wrow .ses{font-size:15px;line-height:1.35}.wrow .ses small{display:block;font-size:12px;color:var(--muted)}
 .wrow .kmc{text-align:right;display:grid;gap:4px}.wrow .kmc b{font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.trk{height:6px;border-radius:4px;background:var(--sunk);position:relative;overflow:hidden}
-.trk i{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--ok)}
+.trk{height:6px;border-radius:10px;background:var(--sunk);position:relative;overflow:hidden}
+.trk i{position:absolute;inset:0 auto 0 0;border-radius:10px;background:var(--ok)}
 .wdet{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:6px;cursor:default}
-.wdet .blk{background:var(--surface);border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:15px}
+.wdet .blk{background:var(--surface);border-radius:10px;padding:10px 12px;box-shadow:var(--shadow);font-size:15px}
 .wdet .blk b{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
 .wdet ul{margin:0;padding-left:18px}
 .wdet .run{display:flex;justify-content:space-between;gap:10px}.wdet .run span{white-space:nowrap;color:var(--muted)}
@@ -146,7 +146,7 @@ a.chip{text-decoration:none;color:var(--ink)}
 .chart .val{fill:var(--ink);font-weight:600}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 @media (max-width:720px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.kpi{background:var(--surface);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow)}
+.kpi{background:var(--surface);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
 .kpi .v{font-family:var(--fd);font-weight:700;font-size:34px;letter-spacing:-.02em}
 .kpi .l{font-size:13px;color:var(--muted)}
 .tablewrap{overflow-x:auto}
@@ -163,10 +163,10 @@ input[type=text],input[type=date],input[type=url],input[type=number],input[type=
 textarea{min-height:76px;resize:vertical}
 .check{display:flex!important;flex-direction:row;align-items:center;gap:10px;font-size:15px!important;color:var(--ink)!important;font-weight:500!important}
 .check input{width:20px;height:20px;accent-color:var(--accent)}
-.result{background:var(--sunk);border-radius:14px;padding:12px 14px}
+.result{background:var(--sunk);border-radius:16px;padding:12px 14px}
 .result .big{font-family:var(--fd);font-size:24px;font-weight:700;letter-spacing:-.02em}
 .preds{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-.pt{background:var(--sunk);border-radius:14px;padding:10px 12px}
+.pt{background:var(--sunk);border-radius:16px;padding:10px 12px}
 .pt .k{font-size:12px;font-weight:600;color:var(--muted)}.pt .v{font-family:var(--fd);font-weight:700;font-size:24px}.pt .p{font-size:12px;color:var(--muted)}
 /* Guide */
 details.g{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:4px 16px}
@@ -174,7 +174,7 @@ details.g summary{font-family:var(--fd);font-weight:650;font-size:18px;padding:1
 details.g summary::after{content:"›";color:var(--muted);transition:transform .15s}
 details.g[open] summary::after{transform:rotate(90deg)}
 .exs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px}
-.ex{background:var(--sunk);border-radius:14px;padding:12px;display:grid;gap:8px}
+.ex{background:var(--sunk);border-radius:16px;padding:12px;display:grid;gap:8px}
 .exfig{background:var(--surface);border-radius:10px;color:var(--ink);padding:6px}
 .exfig svg{display:block;width:100%;height:auto;max-height:150px}
 dl.kv{display:grid;grid-template-columns:minmax(110px,180px) minmax(0,1fr);gap:8px 14px;margin:0 0 14px}
@@ -184,13 +184,13 @@ dl.kv dt{font-weight:600}dl.kv dd{margin:0;color:var(--muted)}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);z-index:30;display:flex;align-items:center;justify-content:center;padding:16px}
 .sheet{background:var(--surface);width:min(500px,100%);max-height:100%;overflow-y:auto;border-radius:22px;padding:20px;display:grid;gap:12px;box-shadow:var(--pop)}
 .actions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;z-index:40;box-shadow:var(--pop)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:40;box-shadow:var(--pop)}
 /* ---------- Refonte RunHub : style iOS, accent safran ---------- */
 body{font-size:15px;letter-spacing:-.01em}
 .wrap{padding-top:calc(8px + env(safe-area-inset-top,0px))}
 .top{position:sticky;top:0;z-index:15;margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 14px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
 .brand{display:flex;align-items:center;gap:12px}
-.brand svg.mark{width:46px;height:46px;flex:none;border-radius:11px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px var(--line)}
+.brand svg.mark{width:46px;height:46px;flex:none;border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 .5px var(--line)}
 h1{font-size:clamp(30px,5vw,40px);font-weight:800;letter-spacing:-.03em;line-height:1}
 h1 .hub{color:var(--accent)}
 #subtitle{font-size:15px;margin-top:3px}
@@ -207,18 +207,18 @@ h2{font-size:24px;font-weight:700}h3{font-size:18px;font-weight:700}
 .goal.hero,.wk-now{background:linear-gradient(140deg,var(--accent) 0%,var(--accent-2) 100%);color:var(--on-accent)}
 .goal.hero .lab,.goal.hero .meta,.wk-now .lab,.wk-now .blk b{color:rgba(28,28,30,.7)}
 .goal .big{font-size:34px;font-weight:800;letter-spacing:-.03em}
-.wk-now{border-radius:24px;padding:20px 22px}
+.wk-now{border-radius:22px;padding:20px 22px}
 .wk-now h3{font-size:24px;font-weight:800}
 .wk-now .bar{background:rgba(28,28,30,.15)}.wk-now .bar i{background:var(--on-accent)}
 .wk-now .blk{background:rgba(255,255,255,.28)}
 .chip{padding:7px 13px;font-size:15px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .datechip{background:var(--accent-soft)}.datechip span{color:var(--accent-ink)}
-.row{border-radius:14px}
+.row{border-radius:16px}
 .objtag{color:var(--accent-ink)}
 .ph-Pic{color:var(--accent-ink)}
 .wrow.cur{background:var(--accent-soft)}
-input[type=text],input[type=date],input[type=url],input[type=number],input[type=password],input[type=datetime-local],select,textarea{background:var(--sunk);border:1px solid transparent;border-radius:12px;padding:11px 13px;width:100%;font-size:15px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+input[type=text],input[type=date],input[type=url],input[type=number],input[type=password],input[type=datetime-local],select,textarea{background:var(--sunk);border:1px solid transparent;border-radius:10px;padding:11px 13px;width:100%;font-size:15px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
 .check input{accent-color:var(--accent)}
 .tabs a{display:flex;align-items:center;justify-content:center;gap:6px}
@@ -226,7 +226,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .tabs a[aria-current=page]{color:var(--ink)}
 @media (max-width:700px){
   .top{position:sticky}
-  .brand svg.mark{width:38px;height:38px;border-radius:9px}
+  .brand svg.mark{width:38px;height:38px;border-radius:10px}
   .top .btn.primary{padding:9px 14px;font-size:15px}
   .tabs{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 -.5px 0 var(--line);padding-top:6px}
   .tabs a{flex-direction:column;gap:3px;font-size:12px;font-weight:600;color:var(--faint);padding:4px 2px}
@@ -235,7 +235,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
   /* Fiche en bas d'écran, comme sur iPhone */
   .sheet-bg{align-items:flex-end;padding:0}
   .sheet{width:100%;border-radius:22px 22px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom,0px));max-height:92vh;animation:up .25s ease-out}
-  .sheet::before{content:"";justify-self:center;width:38px;height:5px;border-radius:3px;background:var(--faint);opacity:.5}
+  .sheet::before{content:"";justify-self:center;width:38px;height:5px;border-radius:10px;background:var(--faint);opacity:.5}
 }
 @media (max-width:700px){
   .top{flex-wrap:nowrap;margin-bottom:8px;padding-bottom:10px}
@@ -251,7 +251,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 }
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
-.toast{border-radius:14px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.toast{border-radius:16px;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 /* Safran avec parcimonie : texte blanc sur safran, le reste neutre */
 :root{--on-accent:#FFFFFF;--hero:linear-gradient(140deg,#F4A300 0%,#FF8A00 100%)}
 .btn.primary{background:var(--accent);color:#fff;text-shadow:0 1px 1px rgba(120,70,0,.25)}
@@ -264,14 +264,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .datechip{background:var(--sunk)}.datechip span{color:var(--accent-ink)}
 .wrow.cur{background:var(--sunk)}
 .wk-detail{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin-top:12px}
-.wk-detail .blk{background:var(--surface);color:var(--ink);border-radius:18px;padding:14px 16px;box-shadow:var(--shadow);font-size:15px}
+.wk-detail .blk{background:var(--surface);color:var(--ink);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow);font-size:15px}
 .wk-detail .blk b{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.02em}
 @media (max-width:700px){.three{grid-template-columns:1fr 1fr}.three>label:first-child{grid-column:1/-1}}
 .dslider{display:grid;gap:6px;padding:4px 2px 2px}
 .dslider input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:none;margin:0;--p:100%}
-.dslider input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) var(--p),var(--sunk) var(--p))}
-.dslider input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--sunk)}
-.dslider input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+.dslider input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:10px;background:linear-gradient(to right,var(--accent) var(--p),var(--sunk) var(--p))}
+.dslider input[type=range]::-moz-range-track{height:6px;border-radius:10px;background:var(--sunk)}
+.dslider input[type=range]::-moz-range-progress{height:6px;border-radius:10px;background:var(--accent)}
 .dslider input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;margin-top:-11px;box-shadow:0 0 0 .5px rgba(0,0,0,.04),0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06)}
 .dslider input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15)}
 .dslider input[type=range].off::-webkit-slider-thumb{opacity:.45}
@@ -283,8 +283,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 #v-outils .grid2{align-items:start}
 .dslider .ticks span.on{color:var(--accent-ink)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-.brand svg.mark{width:56px;height:56px;border-radius:14px}
-@media (max-width:700px){.brand svg.mark{width:46px;height:46px;border-radius:11px}}
+.brand svg.mark{width:56px;height:56px;border-radius:16px}
+@media (max-width:700px){.brand svg.mark{width:46px;height:46px;border-radius:10px}}
 /* Disciplines (code Trello) : bleu route, vert trail, violet triathlon et vélo */
 :root{--road:#0A84FF;--road-soft:rgba(10,132,255,.12);--trail:#30A46C;--trail-soft:rgba(48,164,108,.14);--tri:#AF52DE;--tri-soft:rgba(175,82,222,.13)}
 @media (prefers-color-scheme:dark){:root{--road:#409CFF;--road-soft:rgba(64,156,255,.2);--trail:#3CC47F;--trail-soft:rgba(60,196,127,.2);--tri:#BF5AF2;--tri-soft:rgba(191,90,242,.22)}}
@@ -293,7 +293,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 .row.d-trail .datechip{background:var(--trail-soft)}.row.d-trail .datechip span{color:var(--trail)}
 .row.d-tri .datechip{background:var(--tri-soft)}.row.d-tri .datechip span{color:var(--tri)}
 .legend{display:flex;gap:14px;font-size:13px;font-weight:600;color:var(--muted);margin:0 6px 10px;flex-wrap:wrap}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:10px;margin-right:6px;vertical-align:-1px}
 /* Statuts : couleurs distinctes des disciplines */
 .st-inscrit{color:var(--bg);background:var(--ink)}
 .st-attente{color:#E8590C;background:rgba(232,89,12,.13)}
@@ -304,7 +304,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 /* Fil conducteur des semaines du plan */
 #planWeeks{position:relative}
 .wrow.tl,.tl-cap{position:relative;margin-left:30px}
-.wrow.tl::before,.tl-cap::before{content:"";position:absolute;left:-19px;top:0;bottom:0;width:3px;background:var(--line);border-radius:2px}
+.wrow.tl::before,.tl-cap::before{content:"";position:absolute;left:-19px;top:0;bottom:0;width:3px;background:var(--line);border-radius:10px}
 .wrow.tl-past::before,.tl-start::before{background:var(--accent)}
 .wrow.tl-cur::before{background:linear-gradient(var(--accent) 50%,var(--line) 50%)}
 .tl-start::before{top:50%}.tl-finish::before{bottom:50%}
@@ -326,7 +326,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 @keyframes pulse{50%{box-shadow:0 0 0 9px var(--accent-soft)}}
 /* Wall of Fame */
 .recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.rec{display:grid;gap:2px;padding:14px;border-radius:18px;background:var(--sunk);text-decoration:none;color:var(--ink)}
+.rec{display:grid;gap:2px;padding:14px;border-radius:16px;background:var(--sunk);text-decoration:none;color:var(--ink)}
 .rec:first-child{background:var(--hero);color:#fff}.rec:first-child .rl,.rec:first-child .rs{color:rgba(255,255,255,.88)}
 .rec .rl{font-size:13px;font-weight:600;color:var(--muted)}
 .rec .rt{font-size:24px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -358,11 +358,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);
 @media (prefers-reduced-motion:no-preference){.spot.on .halo{animation:bm 1.6s ease-in-out infinite}}
 @keyframes bm{50%{opacity:.12}}
 .seg{display:inline-flex;background:var(--sunk);border-radius:10px;padding:2px;gap:2px}
-.seg button{border:0;background:none;padding:7px 14px;border-radius:8px;font:inherit;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:10px;font:inherit;font-size:15px;font-weight:600;color:var(--muted);cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .bm-panel h4{font-size:24px;margin:0}
-.bm-empty{display:grid;gap:6px;padding:24px;border-radius:18px;background:var(--sunk);color:var(--muted)}.bm-empty b{color:var(--ink);font-size:18px}
-.bm-tip{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);font-size:15px}
+.bm-empty{display:grid;gap:6px;padding:24px;border-radius:16px;background:var(--sunk);color:var(--muted)}.bm-empty b{color:var(--ink);font-size:18px}
+.bm-tip{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--accent-soft);font-size:15px}
 .bm-avoid{background:rgba(232,89,12,.1)}
 .bm-chips{margin:16px 0 4px}
 .bm-rules{margin-top:12px}
@@ -399,7 +399,7 @@ body{background:#F7F3F2}
 .lg-bg i:nth-child(4){width:420px;height:420px;background:#F7D8C4;top:45%;left:-160px;opacity:.85}
 @media (prefers-color-scheme:dark){.lg-bg i:nth-child(1){background:#6B4426;opacity:.55}.lg-bg i:nth-child(2){background:#3E3466;opacity:.6}.lg-bg i:nth-child(3){background:#2F2A5C;opacity:.6}.lg-bg i:nth-child(4){background:#5A3A30;opacity:.45}}
 .card,.kpi,.goal,.sheet,details.g,.wk-detail .blk,.rec,.shoe,.searchbox,.fame-cols>div:not(*){position:relative;isolation:isolate;background:var(--lg);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);border:0;box-shadow:inset 0 1.5px 0 rgba(255,255,255,.9),inset 0 0 24px var(--lg-in),var(--lg-sh)}
-.card,.kpi,.goal,details.g,.wk-detail .blk,.rec,.shoe{border-radius:26px}
+.card,.kpi,.goal,details.g,.wk-detail .blk,.rec,.shoe{border-radius:22px}
 .card::before,.kpi::before,.goal::before,.sheet::before,details.g::before,.wk-detail .blk::before,.rec::before,.shoe::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;background:var(--lg-rim);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;z-index:1}
 .card::after,.kpi::after,.goal::after,details.g::after,.rec::after,.shoe::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 60% at 15% 0%,rgba(255,255,255,.5),transparent 55%);pointer-events:none;z-index:-1}
 @media (prefers-color-scheme:dark){.card::after,.kpi::after,.goal::after,details.g::after,.rec::after,.shoe::after{background:radial-gradient(120% 60% at 15% 0%,rgba(255,255,255,.08),transparent 55%)}}
@@ -447,12 +447,12 @@ input[type=text],input[type=date],input[type=url],input[type=number],input[type=
 label.btn{font-size:inherit;font-weight:600}
 .refs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}.refs label{font-size:13px}.refs input{font-variant-numeric:tabular-nums}.refs-h{grid-column:1/-1;font-size:13px;color:var(--muted,#6b6b76)}@media (max-width:560px){.refs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pt .src{font-size:12px;opacity:.7;margin-top:2px}
-.logi{display:grid;gap:8px;padding:12px;border-radius:14px;background:var(--sunk)}.logi-r{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.logi-r>span{font-weight:600;white-space:nowrap}.logi .seg button{font-size:13px;padding:6px 10px}
+.logi{display:grid;gap:8px;padding:12px;border-radius:16px;background:var(--sunk)}.logi-r{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.logi-r>span{font-weight:600;white-space:nowrap}.logi .seg button{font-size:13px;padding:6px 10px}
 .logi .seg{background:rgba(120,120,128,.14)}
 @media (max-width:700px) and (prefers-color-scheme:dark){.sheet{background:rgba(30,28,36,.92)}.tabs a[aria-current=page]{background:rgba(255,255,255,.14)}.goals .goal{box-shadow:0 6px 16px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.08)!important}}
 @media (prefers-color-scheme:dark){.tabs,.tabs[class]{box-shadow:inset 0 1px 0 rgba(255,255,255,.1),var(--lg-sh)!important}}
 .install-tip{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;margin-bottom:12px;border-radius:16px;background:var(--accent-soft,rgba(244,163,0,.14));font-size:15px}.install-tip button{border:0;background:none;font-size:15px;cursor:pointer;color:inherit;padding:0 4px}
-.strava-btn{border:0;padding:0;background:none;cursor:pointer;border-radius:6px;line-height:0}.strava-btn img{height:48px;width:auto;display:block}.strava-actions{flex-wrap:wrap;align-items:center}
+.strava-btn{border:0;padding:0;background:none;cursor:pointer;border-radius:10px;line-height:0}.strava-btn img{height:48px;width:auto;display:block}.strava-actions{flex-wrap:wrap;align-items:center}
 .pwrd{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px}.pwrd img{height:20px;width:auto}.pwrd a{color:inherit;opacity:.75}
 .on-dark{display:none!important}
 @media (prefers-color-scheme:dark){.on-light{display:none!important}.on-dark{display:block!important}}
@@ -488,12 +488,12 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
 .refs-err{grid-column:1/-1;color:#C2373C;font-size:13px;font-weight:600}
 @media (prefers-color-scheme:dark){.refs-err{color:#FF8A8D}}
 .two,.three{align-items:end}
-.vos{display:inline-grid;place-items:center;width:28px;height:28px;margin:-6px -4px -6px 2px;vertical-align:middle;color:#FC5200!important;border-radius:8px}
+.vos{display:inline-grid;place-items:center;width:28px;height:28px;margin:-6px -4px -6px 2px;vertical-align:middle;color:#FC5200!important;border-radius:10px}
 .vos:hover{background:rgba(252,82,0,.1)}
 .rec .vos{position:absolute;top:10px;right:10px;margin:0}.rec{position:relative}
 .rec.off .rs{margin-top:6px}
 .fame-it{position:relative;padding-right:36px}.fame-it .vos{position:absolute;right:0;top:0;margin:0}
-.reset-warn{background:rgba(229,72,77,.1);border-radius:14px;padding:14px 16px;font-size:15px;line-height:1.5}
+.reset-warn{background:rgba(229,72,77,.1);border-radius:16px;padding:14px 16px;font-size:15px;line-height:1.5}
 .reset-warn b{color:#C2373C}.reset-warn ul{margin:8px 0 0;padding-left:20px}
 @media (prefers-color-scheme:dark){.reset-warn{background:rgba(229,72,77,.18)}.reset-warn b{color:#FF8A8D}}
 .btn.primary.danger-fill{background:#D93B40!important;color:#fff!important;box-shadow:none!important}
@@ -518,6 +518,13 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
 .hero-kpi .v{font-size:34px;line-height:1.05}.hero-kpi .v small{font-size:18px;font-weight:700;color:var(--muted)}
 .kpi-line{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .kpi-line b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.hi{width:1em;height:1em;vertical-align:-.13em;margin-right:.42em;flex:none;color:var(--muted);opacity:.9}
+h2 .hi,h3 .hi,h4 .hi{color:var(--ink);opacity:.55}
+.hi-red{color:#D93B40!important;opacity:1!important}
+.goal .lab .hi{opacity:.7}
+.btn .hi{color:currentColor;opacity:1}
+/* Rayons : 3 valeurs (10, 16, 22) + pilule */
+details.g summary{justify-content:flex-start!important;align-items:center}details.g summary::after{margin-left:auto}details.g summary .hi{margin-right:.5em}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -581,7 +588,7 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
   <main class="view" id="v-courses">
     <section class="goals" id="goals"></section>
     <section>
-      <div class="sec-h"><h2>📅 Calendrier</h2></div><div class="legend"><span><i style="background:var(--road)"></i>Route</span><span><i style="background:var(--trail)"></i>Trail</span><span><i style="background:var(--tri)"></i>Triathlon et vélo</span></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
+      <div class="sec-h"><h2><i data-ic="calendar"></i>Calendrier</h2></div><div class="legend"><span><i style="background:var(--road)"></i>Route</span><span><i style="background:var(--trail)"></i>Trail</span><span><i style="background:var(--tri)"></i>Triathlon et vélo</span></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
       <div class="card list" id="raceList"></div>
     </section>
   </main>
@@ -589,23 +596,23 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
   <main class="view" id="v-plan" hidden>
     <div class="sec-h" style="margin-bottom:0"><select id="planSel" style="max-width:420px"></select><div style="display:flex;gap:8px"><button class="btn ghost" type="button" id="editPlanBtn">Modifier ou supprimer</button><button class="btn ghost" type="button" id="newPlanBtn">Nouveau plan</button></div></div>
     <div id="planTop"></div>
-    <section class="card"><div class="sec-h"><h3>🗓️ Les semaines</h3><span class="sub">Clique sur une semaine pour voir ou modifier son programme</span></div><div id="planWeeks"></div></section>
+    <section class="card"><div class="sec-h"><h3><i data-ic="list"></i>Les semaines</h3><span class="sub">Clique sur une semaine pour voir ou modifier son programme</span></div><div id="planWeeks"></div></section>
   </main>
 
   <main class="view" id="v-entrainement" hidden>
     <div id="stravaNote"></div>
     <div class="kpis" id="trainKpis"></div>
-    <section class="card"><div class="sec-h"><h3>📈 Kilomètres par semaine</h3><span class="sub">Course et trail, 16 dernières semaines</span></div><div class="chart" id="weekChart"></div></section>
-    <section class="card fame"><div class="sec-h"><h3>🏆 Wall of Fame</h3><div class="chips" id="fameYears"></div></div><div id="fame"></div></section>
+    <section class="card"><div class="sec-h"><h3><i data-ic="chart"></i>Kilomètres par semaine</h3><span class="sub">Course et trail, 16 dernières semaines</span></div><div class="chart" id="weekChart"></div></section>
+    <section class="card fame"><div class="sec-h"><h3><i data-ic="trophy"></i>Mur des records</h3><div class="chips" id="fameYears"></div></div><div id="fame"></div></section>
     <div class="grid2">
-      <section class="card"><div class="sec-h"><h3>🏃 Dernières sorties</h3></div><div class="tablewrap" id="recent"></div><div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"></div></section>
-      <section class="card"><div class="sec-h"><h3>👟 Chaussures</h3><button class="btn ghost" type="button" id="shoeBtn">🔄 Ma prochaine paire</button></div><div class="sub" style="margin:-6px 0 10px">Repère d'usure à 1 000 km</div><div id="shoes"></div></section>
+      <section class="card"><div class="sec-h"><h3><i data-ic="pulse"></i>Dernières sorties</h3></div><div class="tablewrap" id="recent"></div><div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"></div></section>
+      <section class="card"><div class="sec-h"><h3><i data-ic="shoe"></i>Chaussures</h3><button class="btn ghost" type="button" id="shoeBtn"><i data-ic="refresh"></i>Ma prochaine paire</button></div><div class="sub" style="margin:-6px 0 10px">Repère d'usure à 1 000 km</div><div id="shoes"></div></section>
     </div>
   </main>
 
   <main class="view" id="v-outils" hidden>
     <section class="card form">
-      <div class="sec-h"><h3>🔮 Prédicteur de chrono</h3><span class="sub" id="predSub">D'après tes sorties des 90 derniers jours</span></div>
+      <div class="sec-h"><h3><i data-ic="gauge"></i>Prédicteur de chrono</h3><span class="sub" id="predSub">D'après tes sorties des 90 derniers jours</span></div>
       <div class="refs" id="predRefs"></div>
       <div class="chips" id="predAdj"></div>
       <div class="preds" id="preds"></div>
@@ -613,14 +620,14 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
     </section>
     <div class="grid2">
       <section class="card form">
-        <h3>⏱️ Allure et temps de passage</h3>
+        <h3><i data-ic="timer"></i>Allure et temps de passage</h3>
         <label>Distance (km)<input type="text" id="pcDist" value="42,195" inputmode="decimal"></label>
         <div class="dslider"><input type="range" id="pcRange" min="0" max="4" step="1" value="4" aria-label="Distances toutes prêtes"><div class="ticks"><span>5 km</span><span>10 km</span><span>20 km</span><span>Semi</span><span>Marathon</span></div></div>
         <label>Temps visé (h:mm:ss)<input type="text" id="pcTime" value="3:45:00"></label>
         <div class="result" id="pcOut"></div>
       </section>
       <section class="card form">
-        <h3>📝 Générateur de plan</h3>
+        <h3><i data-ic="pencil"></i>Générateur de plan</h3>
         <label>Course objectif<select id="gRace"></select></label>
         <div class="three"><label>Type<select id="gType"><option value="trail">Trail ou ultra</option><option value="marathon">Marathon</option><option value="semi">Semi</option></select></label><label>Km actuels / sem. (facultatif)<input type="number" id="gNow" placeholder="Auto"></label><label>Pic km / sem. (facultatif)<input type="number" id="gPeak" placeholder="Auto"></label></div>
         <div class="two"><label>Début du plan (facultatif)<input type="date" id="gStart"></label><label>Sortie longue max, h (facultatif)<input type="number" id="gLong" step="0.5" placeholder="Auto"></label></div>
@@ -638,25 +645,25 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
 
   <main class="view" id="v-reglages" hidden>
     <section class="card form">
-      <h3>🖥️ Serveur personnel</h3>
+      <h3><i data-ic="server"></i>Serveur personnel</h3>
       <div class="note" id="srvNote">L'appli marche sans serveur, tout est gardé sur cet appareil. Le serveur sert à synchroniser téléphone et ordi, et à lire Strava. Voir le guide d'installation.</div>
       <label>Adresse du serveur<input type="url" id="sUrl" placeholder="https://cockpit-running.ton-compte.workers.dev"></label>
       <label>Code d'accès<input type="password" id="sToken" autocomplete="off"></label>
       <div class="actions"><span class="sub" id="sMsg"></span><button class="btn primary" type="button" id="sSave">Enregistrer et tester</button></div>
     </section>
     <section class="card form">
-      <h3>🔗 Strava</h3>
+      <h3><i data-ic="link"></i>Strava</h3>
       <div id="stravaState" class="sub">Pas encore connecté.</div><div id="stravaCache" class="sub"></div>
       <div class="actions strava-actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn ghost" type="button" id="stravaDisc" hidden>Déconnecter Strava</button><button class="strava-btn" type="button" id="stravaConnect" aria-label="Connect with Strava"><img class="on-light" src="img/strava/btn_strava_connect_with_orange.svg" alt="Connect with Strava" height="48"><img class="on-dark" src="img/strava/btn_strava_connect_with_white.svg" alt="Connect with Strava" height="48"></button></div>
       <div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"><a href="privacy.html">Confidentialité et données</a></div>
     </section>
     <section class="card form">
-      <h3>🎨 Apparence</h3>
-      <div class="seg" id="themeSeg"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light">☀️ Clair</button><button type="button" data-theme-set="dark">🌙 Sombre</button></div>
+      <h3><i data-ic="theme"></i>Apparence</h3>
+      <div class="seg" id="themeSeg"><button type="button" data-theme-set="auto">Auto</button><button type="button" data-theme-set="light"><i data-ic="sun"></i>Clair</button><button type="button" data-theme-set="dark"><i data-ic="moon"></i>Sombre</button></div>
       <div class="sub">Auto suit le réglage de ton téléphone.</div>
     </section>
     <section class="card form">
-      <h3>💾 Sauvegarde</h3>
+      <h3><i data-ic="save"></i>Sauvegarde</h3>
       <div class="actions"><button class="btn ghost" type="button" id="exportBtn">Exporter mes données</button><label class="btn ghost" style="display:inline-block;cursor:pointer">Importer un fichier<input type="file" id="importFile" accept="application/json" hidden></label><button class="btn ghost" type="button" id="restoreBtn" hidden>Restaurer la sauvegarde</button><button class="btn danger" type="button" id="resetBtn">Réinitialiser l'appli</button></div>
     </section>
   </main>
@@ -675,9 +682,9 @@ input.err,select.err{outline:2px solid #E5484D!important;outline-offset:1px}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=44"></script>
-<script src="body.js?v=44"></script>
-<script src="anim.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script src="knowledge.js?v=45"></script>
+<script src="body.js?v=45"></script>
+<script src="anim.js?v=45"></script>
+<script src="app.js?v=45"></script>
 </body>
 </html>
