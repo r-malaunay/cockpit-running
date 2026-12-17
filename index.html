@@ -525,6 +525,13 @@ h2 .hi,h3 .hi,h4 .hi{color:var(--ink);opacity:.55}
 .btn .hi{color:currentColor;opacity:1}
 /* Rayons : 3 valeurs (10, 16, 22) + pilule */
 details.g summary{justify-content:flex-start!important;align-items:center}details.g summary::after{margin-left:auto}details.g summary .hi{margin-right:.5em}
+/* Verre réservé : barre d'onglets, fiches, cartes du haut. Le reste en fond simple */
+.card,.kpi,details.g,.wk-detail .blk,.rec,.shoe,.searchbox{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,255,255,.9)!important;box-shadow:0 1px 2px rgba(60,40,30,.05),0 6px 18px rgba(60,40,30,.06)!important;border:1px solid rgba(60,40,30,.06)!important}
+.card::before,.kpi::before,details.g::before,.wk-detail .blk::before,.rec::before,.shoe::before,.card::after,.kpi::after,details.g::after,.rec::after,.shoe::after{display:none!important}
+.card .card,.card details.g,details.g details.g,.card .rec,.card .shoe,.card .kpi{background:var(--sunk)!important;box-shadow:none!important;border:0!important}
+@media (prefers-color-scheme:dark){.card,.kpi,details.g,.wk-detail .blk,.rec,.shoe,.searchbox{background:rgba(30,28,36,.94)!important;border-color:rgba(255,255,255,.06)!important;box-shadow:0 6px 18px rgba(0,0,0,.25)!important}}
+.card input:not([type=checkbox]):not([type=range]),.card select,.card textarea{background:rgba(120,110,120,.08)!important}
+@media (prefers-color-scheme:dark){.card input:not([type=checkbox]):not([type=range]),.card select,.card textarea{background:rgba(255,255,255,.07)!important}}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
