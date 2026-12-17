@@ -1418,10 +1418,10 @@ const INSTALL = {
   desk: ["Dans la barre d'adresse, clique sur l'icône d'installation (un écran avec une flèche).", "Valide « Installer ».", "Gary s'ouvre comme une vraie appli."]
 };
 const MOCK = {
-  ios: [["Touche le bouton Partager. Sur les iPhone récents, il est dans le menu « ··· » en bas.", `<div class="mk-scr"><div class="mk-page"></div><div class="mk-bar"><i></i><i></i><b class="mk-hit">${'<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9h14v-9"/></svg>'}</b><i></i><i></i></div></div>`],
-    ["Choisis « Sur l'écran d'accueil », puis « Ajouter ».", `<div class="mk-scr"><div class="mk-page dim"></div><div class="mk-sheet"><span>Copier</span><span>Ajouter aux favoris</span><span class="mk-hit">Sur l'écran d'accueil<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span><span>Liste de lecture</span></div></div>`]],
-  android: [["Dans Chrome, touche les trois points en haut à droite.", `<div class="mk-scr"><div class="mk-top"><span class="mk-url"></span><b class="mk-hit">⋮</b></div><div class="mk-page"></div></div>`],
-    ["Choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».", `<div class="mk-scr"><div class="mk-top"><span class="mk-url"></span><b>⋮</b></div><div class="mk-page dim"></div><div class="mk-menu"><span>Nouvel onglet</span><span>Historique</span><span class="mk-hit">Ajouter à l'écran d'accueil</span><span>Paramètres</span></div></div>`]]
+  ios: [["Touche le bouton Partager. Sur les iPhone récents, il est dans le menu « ··· » en bas.", `<img class="mk-shot" src="img/install/ios-1.webp" alt="Safari, bouton Partager entouré en bas de l'écran" width="361" height="722">`],
+    ["Choisis « Sur l'écran d'accueil », puis « Ajouter ».", `<img class="mk-shot" src="img/install/ios-2.webp" alt="Menu Partager, ligne Sur l'écran d'accueil mise en avant" width="362" height="724">`]],
+  android: [["Dans Chrome, touche les trois points en haut à droite.", `<img class="mk-shot" src="img/install/android-1.webp" alt="Chrome, menu trois points entouré en haut à droite" width="344" height="672">`],
+    ["Choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».", `<img class="mk-shot" src="img/install/android-2.webp" alt="Menu Chrome, ligne Ajouter à l'écran d'accueil mise en avant" width="345" height="672">`]]
 };
 const detectOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) ? "ios" : /Android/i.test(navigator.userAgent) ? "android" : "desk";
 function installHtml(os, btnId) {
