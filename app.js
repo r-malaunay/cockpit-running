@@ -640,7 +640,6 @@ function renderPredict() {
   const refs = REFS.map(([d, l]) => ({ km: d, l, sec: parseTime(R[d] || "") })).filter(r => r.sec > 0);
   const lim = today() - 90 * 864e5;
   const efforts = runs().filter(r => pd(r.date) >= lim && r.km >= 5 && r.km <= 43 && r.type !== "TrailRun" && r.sec > 0);
-  $("predSub").textContent = refs.length ? "D'après tes derniers chronos" : "D'après tes sorties des 90 derniers jours";
   if (!efforts.length && !refs.length) { $("preds").innerHTML = `<div class="empty" style="grid-column:1/-1">${isGuest() ? "Indique un chrono récent ci dessus (ton dernier 5 ou 10 km par exemple) pour voir tes prédictions." : "Indique un chrono récent ci dessus, ou synchronise Strava."}</div>`; return; }
   const targets = [[5, "5 km"], [10, "10 km"], [21.0975, "Semi"], [42.195, "Marathon"], [80, "80 km (plat)"], [100, "100 km"]];
   const f = ADJ.reduce((m, a) => m * (UI.adj[a.k] ? a.f : 1), 1);
