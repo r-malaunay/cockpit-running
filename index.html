@@ -762,7 +762,7 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 .fr-tag{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--muted)}.fr-tag.on{background:color-mix(in srgb,#2EA043 16%,var(--surface));color:#1F7A33}
 .fr-rm{grid-column:2;grid-row:1/span 2;background:none;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;color:#C2410C;cursor:pointer}.fr-rm.sure{background:#C2410C;color:#fff;border-color:#C2410C}
 .fr-empty{color:var(--muted);font-size:14px;padding:6px 0}.fr-revoke{margin-top:10px;background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.goal-dots{display:flex;justify-content:center;gap:6px;margin:2px 0 6px;position:relative;z-index:1}.goal-dots i{width:6px;height:6px;border-radius:999px;background:var(--faint);opacity:.6;transition:width .3s,background .3s,opacity .3s}.goal-dots i.on{width:18px;background:var(--accent);opacity:1}
+.goal-dots{display:flex;justify-content:center;align-items:center;gap:6px;height:6px;margin:-24px 0 -6px;position:relative;z-index:1}.goal-dots span{flex:none;width:6px;height:6px;border-radius:999px;background:var(--faint);opacity:.6;transition:width .3s,background .3s,opacity .3s}.goal-dots span.on{width:18px;background:var(--accent);opacity:1}
 @media (min-width:701px){.goal-dots{display:none!important}}
 /* Transitions entre onglets (navigateurs qui savent le faire : Chrome, Android, Safari récent) */
 .tabs{view-transition-name:tabs}.top{view-transition-name:topbar}
@@ -846,8 +846,7 @@ html[data-dir=back]::view-transition-new(root){animation-name:vtInB}
   </nav>
 
   <main class="view" id="v-courses">
-    <section class="goals" id="goals"></section>
-    <div class="goal-dots" id="goalDots" hidden aria-hidden="true"></div>
+    <div class="goals-wrap"><section class="goals" id="goals"></section><div class="goal-dots" id="goalDots" hidden aria-hidden="true"></div></div>
     <section>
       <div class="sec-h"><h2><i data-ic="calendar"></i>Calendrier</h2></div><div class="legend"><span><i style="background:var(--road)"></i>Route</span><span><i style="background:var(--trail)"></i>Trail</span><span><i style="background:var(--tri)"></i>Triathlon et vélo</span></div><div class="chips" id="filters" style="margin:0 4px 12px"></div>
       <div class="card list" id="raceList"></div>
@@ -980,6 +979,6 @@ html[data-dir=back]::view-transition-new(root){animation-name:vtInB}
 <script src="body.js?v=96"></script>
 <script src="anim.js?v=94"></script>
 <script src="importer.js?v=94"></script>
-<script src="app.js?v=121"></script>
+<script src="app.js?v=122"></script>
 </body>
 </html>

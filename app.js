@@ -264,7 +264,7 @@ const GC = { i: 0, pause: 0 };
 const goalsOn = () => { const g = $("goals"); return g && matchMedia("(max-width:700px)").matches && g.children.length > 1 && g.scrollWidth > g.clientWidth + 4; };
 const goalsPad = g => parseFloat(getComputedStyle(g).paddingLeft) || 0;
 function goalsIndex() { const g = $("goals"), pl = goalsPad(g); let best = 0, bd = 1e9; [...g.children].forEach((c, k) => { const d = Math.abs(c.offsetLeft - pl - g.scrollLeft); if (d < bd) { bd = d; best = k; } }); return g.scrollLeft + g.clientWidth >= g.scrollWidth - 4 ? g.children.length - 1 : best; }
-function goalsDots() { const d = $("goalDots"); if (!d) return; const on = goalsOn(); d.hidden = !on; if (on) d.innerHTML = [...$("goals").children].map((_, k) => `<i class="${k === GC.i ? "on" : ""}"></i>`).join(""); }
+function goalsDots() { const d = $("goalDots"); if (!d) return; const on = goalsOn(); d.hidden = !on; if (on) d.innerHTML = [...$("goals").children].map((_, k) => `<span class="${k === GC.i ? "on" : ""}"></span>`).join(""); }
 function goalsTick() {
   const g = $("goals"); if (!goalsOn() || document.hidden || $("v-courses").hidden || Date.now() < GC.pause || matchMedia("(prefers-reduced-motion: reduce)").matches || !$("sheetBg").hidden) return;
   const n = g.children.length, i = (goalsIndex() + 1) % n;
