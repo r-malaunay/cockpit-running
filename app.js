@@ -346,21 +346,30 @@ addEventListener("resize", () => { clearTimeout(marquee.t); marquee.t = setTimeo
 
 /* ---------- Fiche (course ou semaine) ---------- */
 let sheet = null;
-const RF = [["name", "Nom", "text"], ["date", "Date", "date"], ["type", "Discipline", "disc"], ["status", "Statut", "status"], ["place", "Lieu", "text"], ["distance", "Distance", "text"], ["dplus", "D+ (m)", "text"], ["notes", "Notes", "area"], ["link", "Lien", "url"]];
+const RF = [["name", "Nom", "text"], ["date", "Date", "date"], ["type", "Discipline", "disc"], ["status", "Statut", "status"], ["place", "Lieu", "text"], ["distance", "Distance", "text"], ["dplus", "D+ (m)", "text"], ["notes", "Notes", "area"]];
 function field(k, l, t, v) {
   if (t === "status") return `<label>${l}<select id="f-${k}">${STATUS.map(s => `<option value="${s.k}" ${v === s.k ? "selected" : ""}>${s.l}</option>`).join("")}</select></label>`;
   if (t === "disc") return `<label>${l}<select id="f-${k}">${DISC.map(d => `<option value="${d.k}" ${v === d.k ? "selected" : ""}>${d.l}</option>`).join("")}</select></label>`;
-  if (t === "area") return `<label>${l}<textarea id="f-${k}">${esc(v)}</textarea></label>`;
+  if (t === "area") return `<label>${l}<textarea id="f-${k}"${k === "notes" ? ' placeholder="Infos utiles, lien du site (ex. www.lacourse.fr)…"' : ""}>${esc(v)}</textarea></label>`;
   if (t === "phase") return `<label>${l}<select id="f-${k}">${["Base", "Construction", "Allégée", "Pic", "Affûtage", "Course"].map(p => `<option ${v === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>`;
   return `<label>${l}<input type="${t}" id="f-${k}" value="${esc(v)}"${k === "dplus" ? ' inputmode="numeric"' : ""}></label>`;
 }
+// Liens dans les notes : www.site.com ou https://… deviennent cliquables sous le champ
+const TLDS = "com|fr|org|net|io|eu|be|ch|es|it|de|uk|lu|nl|pt|at|ca|us|co|run|app|world|events?|info|pro|bike|cc|me|tv|club|racing|sport|fit|online|site|shop|store|live|page";
+const URL_RE = new RegExp(`(?:https?:\\/\\/[^\\s<>"]+|\\bwww\\.[^\\s<>"]+|\\b[a-z0-9][a-z0-9-]*(?:\\.[a-z0-9-]+)*\\.(?:${TLDS})(?:\\/[^\\s<>"]*)?(?![\\w-]))`, "gi");
+const findLinks = t => [...new Set((String(t || "").replace(/\S+@\S+/g, " ").match(URL_RE) || []).map(u => u.replace(/[.,;:!?)\]»"']+$/, "")))];
+const hrefOf = u => /^https?:\/\//i.test(u) ? u : "https://" + u;
+const linkLabel = u => { const x = u.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, ""); return x.length > 38 ? x.slice(0, 36) + "…" : x; };
+const notesWithLink = r => { const n = r.notes || "", l = (r.link || "").trim(); return l && !n.includes(l) ? (n ? n.replace(/\s+$/, "") + "\n" : "") + l : n; };
+function renderNoteLinks() { const box = $("f-links"), ta = $("f-notes"); if (!box || !ta) return; const ls = findLinks(ta.value); box.hidden = !ls.length; box.innerHTML = ls.map(u => `<a href="${esc(hrefOf(u))}" target="_blank" rel="noopener">${icon("link")}<span>${esc(linkLabel(u))}</span></a>`).join(""); }
 function openRace(id) {
   const r = id ? races().find(x => x.id === id) : null;
   sheet = { kind: "race", id: r ? r.id : null, logi: r ? logiOf(r) : {} };
   $("sheetTitle").innerHTML = r ? esc(r.name) : icon("plus") + "Nouvelle course";
-  const fv = ([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""));
+  const fv = ([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : k === "notes" && r ? notesWithLink(r) : r ? r[k] : (k === "status" ? "idee" : ""));
   const PAIR = { date: "place", type: "status", distance: "dplus" }, skip = new Set(Object.values(PAIR));
   $("sheetBody").innerHTML = RF.filter(f => !skip.has(f[0])).map(f => PAIR[f[0]] ? `<div class="f-pair">${fv(f)}${fv(RF.find(x => x[0] === PAIR[f[0]]))}</div>` : fv(f)).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + logiHtml(r);
+  const nl = $("f-notes").closest("label"); nl.insertAdjacentHTML("afterend", `<div class="note-links" id="f-links"></div>`); const ta = $("f-notes"), grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 260) + "px"; }; renderNoteLinks(); requestAnimationFrame(grow); ta.addEventListener("input", () => { renderNoteLinks(); grow(); });
   showSheet(!!r);
   if (r && r.approx) { const n = document.createElement("div"); n.className = "plan-alert"; n.innerHTML = `${icon("alert")}<div><b>Date approximative : ${esc(r.approx)}</b><span>Remplace la par la date exacte dès que tu la connais : je recalerai ton plan.</span></div>`; $("sheetBody").prepend(n); }
   if (r && wxSoon(r)) {
@@ -408,7 +417,7 @@ $("sheet").addEventListener("submit", e => {
   if (sheet.kind === "race") {
     const prev = sheet.id ? races().find(x => x.id === sheet.id) : null;
     const body = Object.assign({}, prev || {});
-    RF.forEach(([k]) => body[k] = $("f-" + k).value.trim());
+    RF.forEach(([k]) => body[k] = $("f-" + k).value.trim()); delete body.link;
     if (!body.name) { $("sheetMsg").textContent = "Donne un nom à la course."; const f = $("f-name"); f.classList.add("err"); f.scrollIntoView({ block: "center", behavior: "smooth" }); f.focus({ preventScroll: true }); f.addEventListener("input", () => f.classList.remove("err"), { once: true }); return; }
     body.logi = Object.assign({}, sheet.logi);
     body.role = $("f-obj").checked ? "objectif" : (prev && prev.role !== "objectif" ? prev.role || "" : "");
@@ -420,7 +429,7 @@ $("sheet").addEventListener("submit", e => {
       p.weeks.forEach(w => ["weekend", "week"].forEach(k => { if (w[k]) w[k] = w[k].split(prev.name).join(body.name); }));
     });
     if (prev && prev.status !== body.status) sheet.moved = { id: prev.id, st: body.status };
-    if (prev) Object.assign(prev, body);
+    if (prev) { Object.assign(prev, body); delete prev.link; }
     else {
       let id = slug(body.name) + "-" + (body.date || "").slice(0, 4); while (races().some(r => r.id === id)) id += "x"; body.id = id; DATA.races.push(body);
     }
