@@ -447,8 +447,16 @@ function openWeekEdit(planId, weekId) {
   $("sheetBody").innerHTML = field("phase", "Phase", "phase", w.phase) + field("km", "Km visés", "number", w.km) + field("weekend", "Week end", "area", w.weekend) + field("week", "En semaine", "area", w.week) + field("bike", "En plus : vélo, piscine (facultatif)", "area", w.bike || "") + `<div class="chips">${BIKE_PRESETS.map(b => `<button type="button" class="chip" data-bikepreset="${esc(b)}">+ ${esc(b)}</button>`).join("")}<button type="button" class="chip" data-bikepreset="">Effacer</button></div>`;
   showSheet(false);
 }
-function showSheet(canDelete) { const sb = $("saveBtn"); sb.hidden = false; sb.textContent = "Enregistrer"; sb.classList.remove("danger-fill"); sb.disabled = false; $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; clearTimeout(closeSheet.t); $("sheetBg").classList.remove("closing"); $("sheetBg").hidden = false; buzz(); }
+function showSheet(canDelete) { const sb = $("saveBtn"); sb.hidden = false; sb.textContent = "Enregistrer"; sb.classList.remove("danger-fill"); sb.disabled = false; $("delBtn").hidden = !canDelete; $("delBtn").dataset.c = ""; $("delBtn").textContent = "Supprimer"; $("sheetMsg").textContent = ""; clearTimeout(closeSheet.t); $("sheetBg").classList.remove("closing"); $("sheetBg").hidden = false; buzz();
+  // Une entrée d'historique par fiche ouverte : le geste « retour » d'Android ou d'iOS ferme la fiche au lieu de quitter l'appli
+  if (!(history.state && history.state.sheet)) history.pushState(Object.assign({}, history.state, { sheet: 1 }), "", location.href); }
+let sheetPop = false;
+window.addEventListener("popstate", () => { if (sheetPop) { sheetPop = false; return; } if (!$("sheetBg").hidden) hideSheet(); });
 function closeSheet() {
+  if (history.state && history.state.sheet) { sheetPop = true; history.back(); }
+  hideSheet();
+}
+function hideSheet() {
   sheet = null; const bg = $("sheetBg");
   if (REDUCED() || bg.hidden) { bg.hidden = true; return; }
   bg.classList.add("closing"); clearTimeout(closeSheet.t);
