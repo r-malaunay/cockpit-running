@@ -320,7 +320,7 @@ addEventListener("resize", () => { clearTimeout(marquee.t); marquee.t = setTimeo
 
 /* ---------- Fiche (course ou semaine) ---------- */
 let sheet = null;
-const RF = [["name", "Nom", "text"], ["date", "Date", "date"], ["type", "Discipline", "disc"], ["status", "Statut", "status"], ["place", "Lieu", "text"], ["distance", "Distance", "text"], ["dplus", "D+ (m)", "text"], ["regOpen", "Ouverture des inscriptions (date et heure)", "datetime-local"], ["reg", "Infos inscriptions", "text"], ["price", "Prix", "text"], ["notes", "Notes", "area"], ["link", "Lien", "url"]];
+const RF = [["name", "Nom", "text"], ["date", "Date", "date"], ["type", "Discipline", "disc"], ["status", "Statut", "status"], ["place", "Lieu", "text"], ["distance", "Distance", "text"], ["dplus", "D+ (m)", "text"], ["regOpen", "Ouverture des inscriptions (date et heure)", "datetime-local"], ["notes", "Notes", "area"], ["link", "Lien", "url"]];
 function field(k, l, t, v) {
   if (t === "status") return `<label>${l}<select id="f-${k}">${STATUS.map(s => `<option value="${s.k}" ${v === s.k ? "selected" : ""}>${s.l}</option>`).join("")}</select></label>`;
   if (t === "disc") return `<label>${l}<select id="f-${k}">${DISC.map(d => `<option value="${d.k}" ${v === d.k ? "selected" : ""}>${d.l}</option>`).join("")}</select></label>`;
@@ -1094,7 +1094,7 @@ markBackup();
 document.addEventListener("click", e => {
   const fy = e.target.closest("[data-fyear]"); if (fy) { UI.fameYear = fy.dataset.fyear; saveUI(); renderFame(); return; }
   if (e.target.id === "fameBuild") { buildFame(); return; }
-  if (e.target.id === "icsBtn") { downloadIcs({ id: sheet && sheet.id, name: $("f-name").value.trim() || "Course", regOpen: $("f-regOpen").value, reg: $("f-reg").value, link: $("f-link").value }); return; }
+  if (e.target.id === "icsBtn") { downloadIcs({ id: sheet && sheet.id, name: $("f-name").value.trim() || "Course", regOpen: $("f-regOpen").value, reg: (sheet && sheet.id && (races().find(x => x.id === sheet.id) || {}).reg) || "", link: $("f-link").value }); return; }
   const bp = e.target.closest("[data-bikepreset]");
   if (bp) { const f = $("f-bike"); if (f) { const v = bp.dataset.bikepreset; f.value = v ? (f.value ? f.value + ", " : "") + v : ""; } return; }
   const ed = e.target.closest("[data-editweek]"); if (ed) { const p = curPlan(); openWeekEdit(p.id, ed.dataset.editweek); return; }
