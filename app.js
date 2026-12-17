@@ -27,10 +27,20 @@ const fr1 = n => n.toFixed(1).replace(".", ",");
 const hms = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + "h" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const pace = secPerKm => { if (!isFinite(secPerKm) || secPerKm <= 0) return "–"; const m = Math.floor(secPerKm / 60), s = Math.round(secPerKm % 60); return (s === 60 ? (m + 1) + ":00" : m + ":" + String(s).padStart(2, "0")); };
 // Saisie d'un temps : « 55:10 », « 55.10 », « 55,10 », « 55 10 », « 5510 » (chiffres seuls : secondes, minutes, heures par paires), « 2h10 », « 45 » (minutes)
-const timeTxt = t => { let x = String(t || "").trim().replace(/[.,;'’"\s]+/g, ":").replace(/:+$/, ""); if (/^\d{3,6}$/.test(x)) { const d = x.padStart(x.length + (x.length % 2), "0"); x = d.match(/../g).map((v, i) => i ? v : String(+v)).join(":"); } return x; };
+const timeTxt = t => {
+  let x = String(t || "").trim().toLowerCase().replace(/[.,;'’"\s]+/g, ":").replace(/:+$/, "");
+  // « 1h05 », « 1h05:30 », « 1h0530 » : les heures d'abord, puis minutes et secondes
+  const hm = x.match(/^(\d+):?h:?(.*)$/);
+  if (hm) { const r = hm[2].replace(/:/g, ""); const mm = (r.slice(0, 2) || "0").padStart(2, "0"), ss = (r.slice(2, 4) || "0").padStart(2, "0"); return hm[1] + ":" + mm + ":" + ss; }
+  if (/^\d{3,6}$/.test(x)) { const d = x.padStart(x.length + (x.length % 2), "0"); x = d.match(/../g).map((v, i) => i ? v : String(+v)).join(":"); }
+  return x;
+};
+// Un temps en deux parties trop rapide pour la distance (moins de 2:30 /km) était forcément des heures : 1:05 sur 10 km = 1:05:00
+const fixTime = (t, km) => { const x = timeTxt(t); if (km > 0 && x.split(":").length === 2 && parseTime(x) / km < 150) return x + ":00"; return x; };
+const kmOf = el => el.dataset.ref ? +el.dataset.ref : el.id === "obT10" ? 10 : el.id === "pcTime" ? parseFloat(String(($("pcDist") || {}).value || "").replace(",", ".")) : el.id === "gTarget" ? (() => { const r = races().find(x => x.id === ($("gRace") || {}).value); return r ? raceKm(r) : 0; })() : 0;
 const parseTime = t => { const p = timeTxt(t).split(/[:h]/).map(Number); if (!p.length || p.some(isNaN)) return NaN; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60; };
 // À la sortie d'un champ de temps, on réécrit proprement ce qui a été tapé (5510 devient 55:10)
-document.addEventListener("focusout", e => { const el = e.target; if (!el.matches || !el.matches("[data-time]")) return; const v = el.value.trim(); if (!v || /h/i.test(v)) return; const n = timeTxt(v); if (n !== v && !isNaN(parseTime(n))) { el.value = n; el.dispatchEvent(new Event("input", { bubbles: true })); } });
+document.addEventListener("focusout", e => { const el = e.target; if (!el.matches || !el.matches("[data-time]")) return; const v = el.value.trim(); if (!v) return; const n = fixTime(v, kmOf(el)); if (n !== v && !isNaN(parseTime(n))) { el.value = n; el.dispatchEvent(new Event("input", { bubbles: true })); } });
 const isObj = r => r.role === "objectif";
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
 
@@ -703,7 +713,7 @@ function pacesText(P, type, mode) {
   }
   return out.join(" · ");
 }
-const REFS = [[5, "5 km", "Ex. 24.30"], [10, "10 km", "Ex. 52.10"], [21.0975, "Semi", "Ex. 1.55.00"], [42.195, "Marathon", "Ex. 4.10.00"]];
+const REFS = [[5, "5 km", "Ex. 24.30"], [10, "10 km", "Ex. 52.10 ou 1h05"], [21.0975, "Semi", "Ex. 1.55.00"], [42.195, "Marathon", "Ex. 4.10.00"]];
 function renderPredict() {
   $("predAdj").innerHTML = ADJ.map(a => `<button type="button" class="chip" data-adj="${a.k}" aria-pressed="${!!UI.adj[a.k]}">${a.l}</button>`).join("");
   const R = DATA.refs || {};
@@ -727,7 +737,7 @@ function renderPredict() {
     return `<div class="pt"><div class="k">${l}</div><div class="v">${hms(t)}</div><div class="p">${pace(t / d)} /km</div>${src ? `<div class="src">${src}</div>` : ""}</div>`;
   }).join("");
 }
-document.addEventListener("change", e => { const el = e.target.closest && e.target.closest("[data-ref]"); if (!el) return; const v = timeTxt(el.value.trim()); el.value = v; if (v && !(parseTime(v) > 0)) { el.value = (DATA.refs || {})[el.dataset.ref] || ""; el.classList.add("err"); const m = $("refsErr"); m.textContent = "« " + v + " » n'est pas un temps : écris par exemple 48.30, 4830 ou 1:45:00."; m.hidden = false; setTimeout(() => { el.classList.remove("err"); m.hidden = true; }, 5000); return; } DATA.refs = Object.assign({}, DATA.refs, { [el.dataset.ref]: v }); if (!v) delete DATA.refs[el.dataset.ref]; persist(true); el.blur(); renderPredict(); });
+document.addEventListener("change", e => { const el = e.target.closest && e.target.closest("[data-ref]"); if (!el) return; const v = fixTime(el.value.trim(), +el.dataset.ref); el.value = v; if (v && !(parseTime(v) > 0)) { el.value = (DATA.refs || {})[el.dataset.ref] || ""; el.classList.add("err"); const m = $("refsErr"); m.textContent = "« " + v + " » n'est pas un temps : écris par exemple 48.30, 4830 ou 1:45:00."; m.hidden = false; setTimeout(() => { el.classList.remove("err"); m.hidden = true; }, 5000); return; } DATA.refs = Object.assign({}, DATA.refs, { [el.dataset.ref]: v }); if (!v) delete DATA.refs[el.dataset.ref]; persist(true); el.blur(); renderPredict(); });
 function renderPaceCalc() {
   const d = parseFloat(String($("pcDist").value).replace(",", ".")), t = parseTime($("pcTime").value);
   if (!(d > 0) || !(t > 0)) { $("pcOut").innerHTML = "Indique une distance et un temps (par exemple 3:45:00)."; return; }
@@ -805,7 +815,7 @@ function genWeeks() {
   const mode = $("gGoal").value, amb = $("gAmb").value, D = goalKm(race, type);
   const T = (mode === "finisher" && KNOWLEDGE.finisher[type]) || KNOWLEDGE.templates[type];
   const predRace = D && type !== "trail" ? predictSec(D) : null;
-  const tv = $("gTarget").value.trim(), typed = /h/i.test(tv) ? (([h, m]) => h * 3600 + (m || 0) * 60)(tv.split(/h/i).map(Number)) : parseTime(tv);
+  const tv = $("gTarget").value.trim(), typed = tv ? parseTime(fixTime(tv, D)) : NaN;
   const targetSec = mode === "chrono" ? (typed || (predRace ? predRace * AMB[amb][0] : null)) : null;
   const P = goalPaces(type, mode, targetSec, D), paces = pacesText(P, type, mode);
   const weeks = [], longs = [];
@@ -1376,7 +1386,7 @@ function onboarding(force) {
       const ap = S.dM === "approx", date = ap ? approxDate(S.dMon, S.dPart) : S.date;
       const id = uid(S.name, date);
       DATA.races.push({ id, name: S.name, date, ...(ap ? { approx: approxLabel(S.dMon, S.dPart) } : {}), type: S.dist === "trail" || (S.dist === "autre" && km > 42.2) ? "trail" : "route", status: "inscrit", distance: String(km).replace(".", ",") + " km", role: "objectif" });
-      if (S.t10 && parseTime(S.t10) > 0) DATA.refs = Object.assign({}, DATA.refs, { 10: S.t10 });
+      if (S.t10 && parseTime(fixTime(S.t10, 10)) > 0) DATA.refs = Object.assign({}, DATA.refs, { 10: fixTime(S.t10, 10) });
       delete DATA.free;
       persist(true); render();
       // Le plan est créé par le générateur habituel, avec les réponses de la personne
