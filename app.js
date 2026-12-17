@@ -703,7 +703,7 @@ function pacesText(P, type, mode) {
   }
   return out.join(" · ");
 }
-const REFS = [[5, "5 km", "mm:ss"], [10, "10 km", "mm:ss"], [21.0975, "Semi", "h:mm:ss"], [42.195, "Marathon", "h:mm:ss"]];
+const REFS = [[5, "5 km", "Ex. 24.30"], [10, "10 km", "Ex. 52.10"], [21.0975, "Semi", "Ex. 1.55.00"], [42.195, "Marathon", "Ex. 4.10.00"]];
 function renderPredict() {
   $("predAdj").innerHTML = ADJ.map(a => `<button type="button" class="chip" data-adj="${a.k}" aria-pressed="${!!UI.adj[a.k]}">${a.l}</button>`).join("");
   const R = DATA.refs || {};
@@ -727,7 +727,7 @@ function renderPredict() {
     return `<div class="pt"><div class="k">${l}</div><div class="v">${hms(t)}</div><div class="p">${pace(t / d)} /km</div>${src ? `<div class="src">${src}</div>` : ""}</div>`;
   }).join("");
 }
-document.addEventListener("change", e => { const el = e.target.closest && e.target.closest("[data-ref]"); if (!el) return; const v = el.value.trim(); if (v && !(parseTime(v) > 0)) { el.value = (DATA.refs || {})[el.dataset.ref] || ""; el.classList.add("err"); const m = $("refsErr"); m.textContent = "« " + v + " » n'est pas un temps : écris par exemple 48:00 ou 1:45:00."; m.hidden = false; setTimeout(() => { el.classList.remove("err"); m.hidden = true; }, 5000); return; } DATA.refs = Object.assign({}, DATA.refs, { [el.dataset.ref]: v }); if (!v) delete DATA.refs[el.dataset.ref]; persist(true); el.blur(); renderPredict(); });
+document.addEventListener("change", e => { const el = e.target.closest && e.target.closest("[data-ref]"); if (!el) return; const v = timeTxt(el.value.trim()); el.value = v; if (v && !(parseTime(v) > 0)) { el.value = (DATA.refs || {})[el.dataset.ref] || ""; el.classList.add("err"); const m = $("refsErr"); m.textContent = "« " + v + " » n'est pas un temps : écris par exemple 48.30, 4830 ou 1:45:00."; m.hidden = false; setTimeout(() => { el.classList.remove("err"); m.hidden = true; }, 5000); return; } DATA.refs = Object.assign({}, DATA.refs, { [el.dataset.ref]: v }); if (!v) delete DATA.refs[el.dataset.ref]; persist(true); el.blur(); renderPredict(); });
 function renderPaceCalc() {
   const d = parseFloat(String($("pcDist").value).replace(",", ".")), t = parseTime($("pcTime").value);
   if (!(d > 0) || !(t > 0)) { $("pcOut").innerHTML = "Indique une distance et un temps (par exemple 3:45:00)."; return; }
