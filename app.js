@@ -31,7 +31,7 @@ const isObj = r => r.role === "objectif";
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
 
 /* ---------- Stockage local ---------- */
-const K = { data: "cr.data", acts: "cr.acts", set: "cr.settings", ui: "cr.ui", imp: "cr.imports" };
+const K = { data: "cr.data", acts: "cr.acts", set: "cr.settings", ui: "cr.ui", imp: "cr.imports", cor: "cr.coros" };
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast("Stockage plein ou bloqué : pense à exporter tes données."); } };
 
@@ -169,11 +169,15 @@ async function syncStrava(manual) {
 }
 // Sorties importées depuis des fichiers (secours) : gardées à part pour ne pas être écrasées par la synchro Strava
 let IMP = load(K.imp, []);
-const allActs = () => { const L = ACTS.list || []; return L.concat(IMP.filter(i => !L.some(a => a.date === i.date && Math.abs(a.km - i.km) <= Math.max(0.3, i.km * 0.03)))); };
-const hasActs = () => !!ACTS.at || IMP.length > 0;
+// Sorties Coros (lues par le serveur), elles aussi gardées à part
+let COR = load(K.cor, { list: [], at: 0 });
+const same = (a, b) => a.date === b.date && Math.abs(a.km - b.km) <= Math.max(0.3, b.km * 0.03);
+// Fusion sans doublons : Strava d'abord, puis Coros, puis les fichiers importés
+const allActs = () => { const out = (ACTS.list || []).slice(); for (const x of (COR.list || []).concat(IMP)) if (!out.some(a => same(a, x))) out.push(x); return out; };
+const hasActs = () => !!ACTS.at || IMP.length > 0 || (COR.list || []).length > 0;
 const runs = () => allActs().filter(a => a.type === "Run" || a.type === "TrailRun" || a.type === "VirtualRun");
 const rides = () => allActs().filter(a => /Ride/.test(a.type || ""));
-const vos = id => /^imp-/.test(String(id)) ? "" : `<a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
+const vos = id => /^(imp|coros)-/.test(String(id)) ? "" : `<a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
 function weekRides(start) { const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7); return rides().filter(r => { const d = pd(r.date); return d >= a && d < b; }); }
 const BIKE_PRESETS = ["1h facile", "1h30 en endurance", "2h sortie longue vélo", "1 footing remplacé par 1h de vélo", "Home trainer 45 min en ERG"];
 function weekRuns(start) { const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7); return runs().filter(r => { const d = pd(r.date); return d >= a && d < b; }); }
@@ -922,12 +926,12 @@ $("stravaConnect").onclick = async () => {
 };
 $("stravaSync").onclick = () => syncStrava(true);
 $("exportBtn").onclick = () => {
-  const blob = new Blob([JSON.stringify({ data: DATA, acts: ACTS, imports: IMP }, null, 1)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ data: DATA, acts: ACTS, imports: IMP, coros: COR }, null, 1)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "cockpit-running-" + iso(today()) + ".json"; document.body.appendChild(a); a.click(); a.remove();
 };
 $("importFile").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const j = JSON.parse(await f.text()); const d = j.data || j; if (!Array.isArray(d.races)) throw 0; DATA = Object.assign(d, {}); if (j.acts) { ACTS = j.acts; save(K.acts, ACTS); } if (Array.isArray(j.imports)) { IMP = j.imports; save(K.imp, IMP); } persist(true); render(); toast("Données importées."); }
+  try { const j = JSON.parse(await f.text()); const d = j.data || j; if (!Array.isArray(d.races)) throw 0; DATA = Object.assign(d, {}); if (j.acts) { ACTS = j.acts; save(K.acts, ACTS); } if (j.coros) { COR = j.coros; save(K.cor, COR); } if (Array.isArray(j.imports)) { IMP = j.imports; save(K.imp, IMP); } persist(true); render(); toast("Données importées."); }
   catch (err) { toast("Ce fichier n'est pas une sauvegarde Gary."); }
   e.target.value = "";
 };
@@ -1032,7 +1036,7 @@ async function boot() {
   if (!DATA) { try { DATA = await fetch("seed.json").then(r => r.json()); persist(false); } catch (e) { DATA = { version: 1, races: [], plans: [] }; } }
   DATA.races = DATA.races || []; DATA.plans = DATA.plans || [];
   renderGuide(); renderSettings(); route(); render();
-  if (hasServer()) { syncData(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); }
+  if (hasServer()) { syncData(); if (Date.now() - (ACTS.at || 0) > 30 * 60e3) syncStrava(false); if (Date.now() - (COR.at || 0) > 30 * 60e3) syncCoros(false); corosStatus(); }
   else setSync("", "Local");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
@@ -1070,6 +1074,46 @@ $("impClear").addEventListener("click", e => {
   const b = e.currentTarget; if (!b.dataset.c) { b.dataset.c = "1"; b.textContent = "Confirmer : tout retirer"; setTimeout(() => { delete b.dataset.c; b.textContent = "Retirer les sorties importées"; }, 4000); return; }
   delete b.dataset.c; b.textContent = "Retirer les sorties importées"; IMP = []; save(K.imp, IMP); renderImports(); render(); toast("Sorties importées retirées.");
 });
+
+/* ---------- Coros : connexion via le serveur ---------- */
+async function corosStatus() {
+  const el = $("corosState"); if (!el) return;
+  if (!hasServer()) { el.textContent = GUEST_MSG + "."; return; }
+  try {
+    const st = await api("/coros/status"), on = st.body.connected;
+    $("corosConnect").hidden = on; $("corosSync").hidden = !on; $("corosDisc").hidden = !on;
+    const m = st.body.meta;
+    el.textContent = !on ? "Pas encore connecté." : m && m.at ? `Connecté. ${m.count} sortie${m.count > 1 ? "s" : ""} lue${m.count > 1 ? "s" : ""}, dernière mise à jour le ${new Date(m.at).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.` + (m.count === 0 ? " Si tu as des sorties sur Coros, touche « Diagnostic »." : "") : "Connecté. Première lecture en cours…";
+  } catch (e) { el.textContent = e.status === 404 ? "Ton serveur n'a pas encore la connexion Coros : recolle le nouveau code du Worker dans Cloudflare." : "Serveur injoignable."; }
+}
+async function syncCoros(manual) {
+  if (!hasServer() || !navigator.onLine) return;
+  try {
+    const st = await api("/coros/status"); if (!st.body.connected) { if (manual) toast("Connecte Coros d'abord."); return; }
+    if (manual) $("corosState").textContent = "Lecture de tes sorties Coros…";
+    const r = await api("/coros/acts" + (manual ? "?force=1" : ""));
+    const before = (COR.list || []).length; COR = { list: r.body.list || [], at: Date.now() }; save(K.cor, COR);
+    render(); corosStatus();
+    if (manual) toast(COR.list.length ? COR.list.length + " sorties Coros" + (COR.list.length > before ? ", dont " + (COR.list.length - before) + " nouvelles." : ".") : "Aucune sortie lue : touche « Diagnostic » et envoie une capture.");
+  } catch (e) { if (manual) toast("Coros ne répond pas pour le moment."); corosStatus(); }
+}
+$("corosConnect").onclick = async () => {
+  if (!hasServer()) { toast(GUEST_MSG + "."); return; }
+  try { const r = await api("/coros/link", { method: "POST" }); if (r.body && r.body.url) location.href = r.body.url; }
+  catch (e) { toast(e.status === 404 ? "Recolle d'abord le nouveau code du Worker dans Cloudflare." : "Serveur injoignable."); }
+};
+$("corosSync").onclick = () => syncCoros(true);
+$("corosDisc").addEventListener("click", async e => {
+  const b = e.currentTarget; if (!b.dataset.c) { b.dataset.c = "1"; b.textContent = "Confirmer la déconnexion"; setTimeout(() => { delete b.dataset.c; b.textContent = "Déconnecter Coros"; }, 4000); return; }
+  delete b.dataset.c; b.textContent = "Déconnecter Coros";
+  try { await api("/coros/disconnect", { method: "POST" }); } catch (x) { toast("Serveur injoignable."); return; }
+  COR = { list: [], at: 0 }; save(K.cor, COR); render(); corosStatus(); toast("Coros déconnecté : sorties Coros effacées du serveur.");
+});
+$("corosDiag").onclick = async () => {
+  const box = $("corosDiagOut"); box.hidden = false; box.textContent = "Lecture…";
+  try { const r = await api("/coros/debug"); box.textContent = JSON.stringify(r.body.meta) + "\n\n" + (r.body.raw || "Rien pour l'instant : touche « Mettre à jour » d'abord."); }
+  catch (e) { box.textContent = "Serveur injoignable."; }
+};
 
 /* ---------- Bilan de la semaine passée, par Gary ---------- */
 // Durée de la sortie longue prévue, lue dans le texte du week end (« Sortie longue de 2h10 », « Sortie de 45 min »)

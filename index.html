@@ -616,6 +616,7 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 .wd-paces{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.wd-paces summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--muted);list-style:none}.wd-paces summary::-webkit-details-marker{display:none}.wd-paces ul{margin:8px 0 0;padding-left:18px;font-size:14px}
 .wd-act{display:flex}
 @media (max-width:600px){.dn-row{grid-template-columns:auto minmax(0,1fr);row-gap:0}.dn-k{grid-column:2;font-size:13px}}
+.diag{white-space:pre-wrap;word-break:break-word;font-size:12px;max-height:260px;overflow:auto;background:var(--sunk);border-radius:10px;padding:10px;margin:8px 0 0}
 </style>
 <script>
 /* Apparence : auto (réglage du téléphone), clair ou sombre. On réécrit les conditions des règles « sombre ». */
@@ -736,6 +737,12 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
       <div class="actions strava-actions"><button class="btn ghost" type="button" id="stravaSync">Mettre à jour mes sorties</button><button class="btn ghost" type="button" id="stravaDisc" hidden>Déconnecter Strava</button><button class="strava-btn" type="button" id="stravaConnect" aria-label="Connect with Strava"><img class="on-light" src="img/strava/btn_strava_connect_with_orange.svg" alt="Connect with Strava" height="48"><img class="on-dark" src="img/strava/btn_strava_connect_with_white.svg" alt="Connect with Strava" height="48"></button></div>
       <div class="pwrd"><img class="on-light" src="img/strava/api_logo_pwrdBy_strava_horiz_orange.svg" alt="Powered by Strava" height="20"><img class="on-dark" src="img/strava/api_logo_pwrdBy_strava_horiz_white.svg" alt="Powered by Strava" height="20"><a href="privacy.html">Confidentialité et données</a></div>
     </section>
+    <section class="card form coros-card">
+      <h3><i data-ic="pulse"></i>Coros</h3>
+      <div id="corosState" class="sub">Pas encore connecté.</div>
+      <div class="actions"><button class="btn ghost" type="button" id="corosDiag">Diagnostic</button><button class="btn ghost" type="button" id="corosDisc" hidden>Déconnecter Coros</button><button class="btn ghost" type="button" id="corosSync" hidden>Mettre à jour</button><button class="btn primary" type="button" id="corosConnect">Se connecter avec Coros</button></div>
+      <pre id="corosDiagOut" class="diag" hidden></pre>
+    </section>
     <section class="card form imp-card">
       <h3><i data-ic="save"></i>Importer des sorties</h3>
       <div class="sub">Solution de secours si ta montre ne se connecte pas : exporte tes sorties en fichier (FIT, GPX, ou le .zip de « Exporter l'original » sur Garmin Connect) et ajoute les ici. Tout reste sur cet appareil.</div>
@@ -767,10 +774,10 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=58"></script>
-<script src="body.js?v=58"></script>
-<script src="anim.js?v=58"></script>
-<script src="importer.js?v=58"></script>
-<script src="app.js?v=58"></script>
+<script src="knowledge.js?v=59"></script>
+<script src="body.js?v=59"></script>
+<script src="anim.js?v=59"></script>
+<script src="importer.js?v=59"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>

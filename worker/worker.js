@@ -4,6 +4,7 @@
 //   2. faire le lien avec Strava (la clé secrète Strava ne doit jamais être dans l'appli).
 //
 // Secrets à définir (voir README) : APP_TOKEN, STRAVA_CLIENT_ID, STRAVA_CLIENT_SECRET
+// Coros : rien à définir, l'appli s'enregistre toute seule auprès de Coros (variable COROS_MCP facultative).
 // Variable : APP_URL (adresse de ton appli, par exemple https://romain.github.io/cockpit-running/)
 // Stockage : un espace KV relié sous le nom STORE.
 
@@ -33,6 +34,9 @@ export default {
         return json({ url: url.origin + "/strava/connect?code=" + code }, 200, cors);
       }
       if (url.pathname === "/strava/callback") return stravaCallback(url, env, ctx);
+      // Coros : pages ouvertes dans le navigateur (connexion OAuth)
+      if (url.pathname === "/coros/connect") return corosConnect(url, env);
+      if (url.pathname === "/coros/callback") return corosCallback(url, env);
 
       if (!authorized(req, env)) return json({ error: "unauthorized" }, 401, cors);
 
@@ -52,6 +56,21 @@ export default {
         body.updatedAt = Date.now();
         await env.STORE.put("data", JSON.stringify(body));
         return json({ ok: true, updatedAt: body.updatedAt }, 200, cors);
+      }
+      if (url.pathname === "/coros/link" && req.method === "POST") {
+        const code = crypto.randomUUID();
+        await env.STORE.put("link:" + code, "coros", { expirationTtl: 300 });
+        return json({ url: url.origin + "/coros/connect?code=" + code }, 200, cors);
+      }
+      if (url.pathname === "/coros/status") {
+        const t = await env.STORE.get("coros", "json"), m = await env.STORE.get("coros_cache_meta", "json");
+        return json({ connected: !!t, meta: m || null }, 200, cors);
+      }
+      if (url.pathname === "/coros/acts" && req.method === "GET") return json(await corosActs(env, url.searchParams.get("force") === "1"), 200, cors);
+      if (url.pathname === "/coros/debug") return json({ raw: await env.STORE.get("coros_raw"), meta: await env.STORE.get("coros_cache_meta", "json") }, 200, cors);
+      if (url.pathname === "/coros/disconnect" && req.method === "POST") {
+        await Promise.all(["coros", "coros_acts", "coros_cache_meta", "coros_raw"].map(k => env.STORE.delete(k)));
+        return json({ ok: true }, 200, cors);
       }
       if (url.pathname === "/strava/status") {
         const t = await env.STORE.get("strava", "json");
@@ -515,4 +534,206 @@ async function readEvent(target) {
   }
   if (/complet|sold out|liste d'attente/i.test(text.slice(0, 30000)) && !out.reg) out.reg = "Page indiquant complet ou liste d'attente : à vérifier";
   return out;
+}
+
+
+/* ---------- Coros : connexion par le serveur MCP officiel (OAuth 2.0, libre service) ----------
+   Coros recommande cette voie aux projets qui n'ont pas l'API partenaire. Le serveur découvre la configuration OAuth,
+   s'enregistre comme client (une fois), puis appelle l'outil querySportRecords pour lire les sorties. */
+const COROS_MCP = "https://mcp.coros.com/mcp";
+const mcpUrl = env => env.COROS_MCP || COROS_MCP;
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const MCP_V = "2025-06-18";
+
+async function corosMeta(env) {
+  const cached = await env.STORE.get("coros_oauth", "json"); if (cached && cached.token_endpoint) return cached;
+  const mcp = mcpUrl(env), u = new URL(mcp);
+  let rm = null;
+  try {
+    const probe = await fetch(mcp, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 0, method: "initialize", params: { protocolVersion: MCP_V, capabilities: {}, clientInfo: { name: "Gary", version: "1.0" } } }) });
+    const m = (probe.headers.get("WWW-Authenticate") || "").match(/resource_metadata="?([^",\s]+)"?/);
+    for (const c of [m && m[1], u.origin + "/.well-known/oauth-protected-resource" + u.pathname, u.origin + "/.well-known/oauth-protected-resource"].filter(Boolean)) {
+      try { const r = await fetch(c); if (r.ok) { rm = await r.json(); break; } } catch (e) { /* suivant */ }
+    }
+  } catch (e) { /* on tente la suite */ }
+  const as = (rm && rm.authorization_servers && rm.authorization_servers[0]) || u.origin;
+  const asu = new URL(as), p = asu.pathname.replace(/\/$/, "");
+  let asm = null;
+  for (const c of [asu.origin + "/.well-known/oauth-authorization-server" + p, asu.origin + "/.well-known/openid-configuration" + p, asu.origin + p + "/.well-known/openid-configuration", asu.origin + "/.well-known/oauth-authorization-server"]) {
+    try { const r = await fetch(c); if (r.ok) { asm = await r.json(); if (asm.token_endpoint) break; } } catch (e) { /* suivant */ }
+  }
+  if (!asm || !asm.authorization_endpoint) throw new Error("Configuration OAuth Coros introuvable");
+  const meta = { authorization_endpoint: asm.authorization_endpoint, token_endpoint: asm.token_endpoint, registration_endpoint: asm.registration_endpoint || null, resource: (rm && rm.resource) || mcp, scopes: (rm && rm.scopes_supported) || asm.scopes_supported || [] };
+  await env.STORE.put("coros_oauth", JSON.stringify(meta), { expirationTtl: 7 * 86400 });
+  return meta;
+}
+
+async function corosClient(env, redirect) {
+  if (env.COROS_CLIENT_ID) return { client_id: env.COROS_CLIENT_ID, client_secret: env.COROS_CLIENT_SECRET || "" };
+  const c = await env.STORE.get("coros_client", "json"); if (c && c.redirect === redirect) return c;
+  const m = await corosMeta(env);
+  if (!m.registration_endpoint) throw new Error("Coros ne propose pas d'enregistrement automatique");
+  const r = await fetch(m.registration_endpoint, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client_name: "Gary", redirect_uris: [redirect], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) });
+  if (!r.ok) throw new Error("Enregistrement Coros refusé (" + r.status + ") " + (await r.text()).slice(0, 200));
+  const j = await r.json(), out = { client_id: j.client_id, client_secret: j.client_secret || "", redirect };
+  await env.STORE.put("coros_client", JSON.stringify(out));
+  return out;
+}
+
+const errPage = (msg, back) => new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font-family:system-ui;padding:24px;max-width:520px"><h2>Connexion Coros impossible</h2><p>${String(msg).replace(/[<>&]/g, "")}</p><p>Envoie une capture de cette page pour qu'on corrige.</p><p><a href="${back}#reglages">Revenir à Gary</a></p>`, { status: 502, headers: { "Content-Type": "text/html; charset=utf-8" } });
+
+async function corosConnect(url, env) {
+  const back = (env.APP_URL || "/").replace(/#.*$/, "");
+  const code = (url.searchParams.get("code") || "").replace(/[^a-f0-9-]/gi, "");
+  if (!code || (await env.STORE.get("link:" + code)) !== "coros") return new Response("Lien expiré : relance la connexion depuis l'appli.", { status: 401 });
+  await env.STORE.delete("link:" + code);
+  try {
+    const redirect = url.origin + "/coros/callback", m = await corosMeta(env), c = await corosClient(env, redirect);
+    const verifier = b64url(crypto.getRandomValues(new Uint8Array(32))), challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+    const state = crypto.randomUUID();
+    await env.STORE.put("coros_state:" + state, JSON.stringify({ verifier, redirect }), { expirationTtl: 600 });
+    const a = new URL(m.authorization_endpoint);
+    const q = { response_type: "code", client_id: c.client_id, redirect_uri: redirect, code_challenge: challenge, code_challenge_method: "S256", state, resource: m.resource };
+    if (m.scopes && m.scopes.length) q.scope = m.scopes.join(" ");
+    Object.entries(q).forEach(([k, v]) => a.searchParams.set(k, v));
+    return Response.redirect(a.toString(), 302);
+  } catch (e) { return errPage(e.message, back); }
+}
+
+async function corosToken(env, params) {
+  const m = await corosMeta(env), c = await corosClient(env, params.redirect_uri || (await env.STORE.get("coros_client", "json") || {}).redirect);
+  const body = new URLSearchParams(Object.assign({ client_id: c.client_id, resource: m.resource }, params));
+  if (c.client_secret) body.set("client_secret", c.client_secret);
+  const r = await fetch(m.token_endpoint, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body });
+  if (!r.ok) throw new Error("Coros a refusé le jeton (" + r.status + ") " + (await r.text()).slice(0, 200));
+  const t = await r.json();
+  return { access_token: t.access_token, refresh_token: t.refresh_token || params.refresh_token || null, expires_at: t.expires_in ? Math.floor(Date.now() / 1000) + t.expires_in : null };
+}
+
+async function corosCallback(url, env) {
+  const back = (env.APP_URL || "/").replace(/#.*$/, "");
+  const state = url.searchParams.get("state") || "", st = state && await env.STORE.get("coros_state:" + state, "json");
+  if (!st) return Response.redirect(back + "#reglages", 302);
+  await env.STORE.delete("coros_state:" + state);
+  if (url.searchParams.get("error")) return Response.redirect(back + "#reglages", 302);
+  try {
+    const t = await corosToken(env, { grant_type: "authorization_code", code: url.searchParams.get("code"), redirect_uri: st.redirect, code_verifier: st.verifier });
+    await env.STORE.put("coros", JSON.stringify(t));
+    await env.STORE.delete("coros_cache_meta");
+    return Response.redirect(back + "#reglages", 302);
+  } catch (e) { return errPage(e.message, back); }
+}
+
+async function corosAccess(env, force) {
+  const t = await env.STORE.get("coros", "json"); if (!t) throw Object.assign(new Error("Coros non connecté"), { status: 404 });
+  if (!force && (!t.expires_at || t.expires_at > Date.now() / 1000 + 120)) return t.access_token;
+  if (!t.refresh_token) throw Object.assign(new Error("Connexion Coros expirée : reconnecte toi"), { status: 401 });
+  const n = await corosToken(env, { grant_type: "refresh_token", refresh_token: t.refresh_token });
+  await env.STORE.put("coros", JSON.stringify(n)); return n.access_token;
+}
+
+async function mcpPost(env, tok, sid, body) {
+  const h = { Authorization: "Bearer " + tok, "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": MCP_V };
+  if (sid) h["Mcp-Session-Id"] = sid;
+  const r = await fetch(mcpUrl(env), { method: "POST", headers: h, body: JSON.stringify(body) });
+  if (r.status === 401) throw Object.assign(new Error("unauthorized"), { status: 401 });
+  let msg = null;
+  if (body.id != null) {
+    const txt = await r.text(), ct = r.headers.get("content-type") || "";
+    if (ct.includes("event-stream")) { for (const line of txt.split(/\r?\n/)) if (line.startsWith("data:")) { try { const j = JSON.parse(line.slice(5).trim()); if (j.id === body.id) msg = j; } catch (e) { /* ligne ignorée */ } } }
+    else { try { msg = JSON.parse(txt); } catch (e) { msg = { error: { message: txt.slice(0, 200) } }; } }
+    if (!r.ok && !msg) throw new Error("MCP Coros " + r.status);
+  }
+  return { msg, sid: r.headers.get("mcp-session-id") || sid };
+}
+
+async function mcpOpen(env, tok) {
+  const a = await mcpPost(env, tok, null, { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: MCP_V, capabilities: {}, clientInfo: { name: "Gary", version: "1.0" } } });
+  if (a.msg && a.msg.error) throw new Error("Coros : " + (a.msg.error.message || "initialisation refusée"));
+  await mcpPost(env, tok, a.sid, { jsonrpc: "2.0", method: "notifications/initialized" });
+  let id = 10;
+  return async (name, args) => {
+    const r = await mcpPost(env, tok, a.sid, { jsonrpc: "2.0", id: ++id, method: "tools/call", params: { name, arguments: args } });
+    if (!r.msg) throw new Error("Pas de réponse de Coros");
+    if (r.msg.error) throw new Error("Coros : " + (r.msg.error.message || "erreur"));
+    return r.msg.result || {};
+  };
+}
+
+// Conversion souple : les noms de champs Coros ne sont pas publiés, on reconnaît les variantes courantes.
+const pickK = (o, keys) => { for (const k of Object.keys(o)) if (keys.includes(k.toLowerCase())) return o[k]; return undefined; };
+function corosDate(v) {
+  if (v == null || v === "") return null;
+  if (typeof v === "number" || /^\d+$/.test(String(v))) {
+    const n = +v; if (String(v).length === 8) return String(v).slice(0, 4) + "-" + String(v).slice(4, 6) + "-" + String(v).slice(6, 8);
+    const ms = n > 1e12 ? n : n * 1000; return new Date(ms).toISOString().slice(0, 10);
+  }
+  const m = String(v).match(/(\d{4})[-/.](\d{2})[-/.](\d{2})/); return m ? m[1] + "-" + m[2] + "-" + m[3] : null;
+}
+function corosSec(v) {
+  if (v == null) return 0;
+  if (typeof v === "string" && v.includes(":")) { const p = v.split(":").map(Number); return p.reduce((s, x) => s * 60 + (x || 0), 0); }
+  const n = parseFloat(v); if (!n) return 0; return n > 200000 ? Math.round(n / 1000) : Math.round(n);
+}
+function corosKm(v, key) {
+  if (v == null) return 0;
+  if (typeof v === "string") { const n = parseFloat(v.replace(",", ".")); return /km/i.test(v) ? n : /\bm\b/.test(v) ? n / 1000 : n > 400 ? n / 1000 : n; }
+  if (/km/i.test(key || "")) return v; return v > 400 ? v / 1000 : v;
+}
+function corosType(code, name) {
+  const c = +code, t = String(name || "").toLowerCase();
+  if (c === 102 || /trail/.test(t)) return "TrailRun";
+  if (c === 101 || /tapis|treadmill|indoor run/.test(t)) return "VirtualRun";
+  if ((c >= 100 && c <= 103) || /run|course|footing/.test(t)) return "Run";
+  if (c === 104 || c === 105 || /hik|rando|walk|marche/.test(t)) return "Hike";
+  if ((c >= 200 && c < 300) || /bike|vélo|velo|cycl|ride/.test(t)) return "Ride";
+  return "Workout";
+}
+function corosRecords(result) {
+  const found = [];
+  const walk = x => { if (Array.isArray(x)) { if (x.length && typeof x[0] === "object" && x[0] && !Array.isArray(x[0])) found.push(...x); else x.forEach(walk); } else if (x && typeof x === "object") Object.values(x).forEach(walk); };
+  if (result.structuredContent) walk(result.structuredContent);
+  for (const c of result.content || []) if (c.type === "text") { try { walk(JSON.parse(c.text)); } catch (e) { /* texte libre */ } }
+  return found.map(o => {
+    const lk = Object.keys(o).find(k => /dist/i.test(k)) || "";
+    const name = pickK(o, ["name", "title", "sportname", "sport", "activityname"]);
+    const a = {
+      id: "coros-" + (pickK(o, ["labelid", "label_id", "id", "activityid"]) || ""),
+      labelId: pickK(o, ["labelid", "label_id"]) || null,
+      sportType: pickK(o, ["sporttype", "sport_type", "mode"]) ?? null,
+      date: corosDate(pickK(o, ["date", "starttime", "start_time", "starttimestamp", "begintime", "day", "time"])),
+      km: Math.round(corosKm(lk ? o[lk] : 0, lk) * 100) / 100,
+      sec: corosSec(pickK(o, ["duration", "totaltime", "total_time", "workouttime", "movingtime", "time_seconds", "durationseconds"])),
+      dplus: Math.round(parseFloat(pickK(o, ["elevgain", "ascent", "totalascent", "elevationgain", "elev_gain"])) || 0),
+      src: "coros"
+    };
+    a.type = corosType(a.sportType, name);
+    a.name = typeof name === "string" && !/^\d+$/.test(name) ? name : ({ Run: "Course à pied", TrailRun: "Trail", VirtualRun: "Tapis", Ride: "Vélo", Hike: "Randonnée" }[a.type] || "Sortie") + " (Coros)";
+    return a;
+  }).filter(a => a.date && (a.km > 0 || a.sec > 0) && a.id !== "coros-");
+}
+const ymd = d => d.toISOString().slice(0, 10).replace(/-/g, "");
+
+async function corosActs(env, force) {
+  const meta = (await env.STORE.get("coros_cache_meta", "json")) || {};
+  let list = (await env.STORE.get("coros_acts", "json")) || [];
+  if (!force && meta.at && Date.now() - meta.at < 20 * 60e3) return { list, meta };
+  let tok = await corosAccess(env), call;
+  try { call = await mcpOpen(env, tok); } catch (e) { if (e.status !== 401) throw e; tok = await corosAccess(env, true); call = await mcpOpen(env, tok); }
+  // Première fois : 6 mois d'historique ; ensuite, depuis la dernière synchro moins 3 jours.
+  const end = new Date(), from = meta.at ? new Date(meta.at - 3 * 864e5) : new Date(Date.now() - 182 * 864e5);
+  const map = new Map(list.map(a => [a.id, a])); let calls = 0, rawSaved = false, errors = 0;
+  for (let b = new Date(end); b > from && calls < 14; calls++) {
+    const a = new Date(Math.max(from.getTime(), b.getTime() - 13 * 864e5));
+    try {
+      const res = await call("querySportRecords", { startDate: ymd(a), endDate: ymd(b), sportTypeCodes: [65535], minDistanceKm: 0, maxDistanceKm: 0, minDurationMinutes: 0, maxDurationMinutes: 0, maxAveragePace: "", locationKeyword: "", limit: 100 });
+      if (!rawSaved) { await env.STORE.put("coros_raw", JSON.stringify(res).slice(0, 8000)); rawSaved = true; }
+      for (const x of corosRecords(res)) map.set(x.id, x);
+    } catch (e) { errors++; if (!rawSaved) { await env.STORE.put("coros_raw", "ERREUR " + e.message); rawSaved = true; } }
+    b = new Date(a.getTime() - 864e5);
+  }
+  list = [...map.values()].sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  const m2 = { at: Date.now(), count: list.length, errors, parsed: list.length > 0 };
+  await env.STORE.put("coros_acts", JSON.stringify(list)); await env.STORE.put("coros_cache_meta", JSON.stringify(m2));
+  return { list, meta: m2 };
 }
