@@ -1102,7 +1102,7 @@ function applyGuest() {
   if (g) ["gNow"].forEach(id => { const el = $(id); if (el && el.placeholder === "Auto") el.placeholder = "Estimé"; });
   // iPhone : hors écran d'accueil, Safari peut effacer les données après 7 jours sans visite
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent), standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
-  let seen = false; try { seen = localStorage.getItem("cr.installTip") === "1"; } catch (e) {}
+  let seen = false; try { seen = localStorage.getItem("cr.installTip") === "1" || localStorage.getItem("cr.onboarded") === "1"; } catch (e) {}
   if (g && ios && !standalone && !seen && !$("installTip")) {
     const t = document.createElement("div"); t.id = "installTip"; t.className = "install-tip";
     t.innerHTML = `<span>${icon("phone")}Ajoute Gary à ton écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil ») : sinon Safari peut effacer tes courses après 7 jours sans visite.</span><button type="button" aria-label="Fermer" id="installTipX">✕</button>`;
@@ -1266,7 +1266,7 @@ function onboarding(force) {
     if (k === "watch") body = `<h2>${S.why === "bike" ? "Tu roules avec quoi ?" : "Tu cours avec quoi ?"}</h2><p>Pour que je voie tes sorties tout seul.</p>${chips("watch", [["garmin", "Garmin"], ["coros", "Coros"], ["suunto", "Suunto"], ["polar", "Polar"], ["decathlon", "Decathlon"], ["phone", "Mon téléphone"], ["strava", "Strava"], ["autre", S.why === "bike" ? "Autre compteur" : "Autre montre"], ["none", "Rien du tout"]])}${S.watch ? gary(WATCH[S.watch]) : ""}`;
     if (k === "install") body = `<h2>Mets Gary sur ton écran d'accueil</h2><p>Comme une vraie appli, en plein écran. Tu as quel téléphone ?</p>${chips("os", [["ios", "iPhone"], ["android", "Android"], ["desk", "Ordinateur"]])}
       ${S.os === "android" && installEvt ? `<button type="button" class="btn primary ob-inst" id="obInstall">Installer Gary</button>` : ""}
-      ${MOCK[S.os] ? `<div class="mk-row">${MOCK[S.os].map(([t, h], j) => `<figure class="mk"><div class="mk-ph">${h}</div><figcaption><b>${j + 1}</b>${esc(t)}</figcaption></figure>`).join("")}</div><p class="ob-note">Illustrations simplifiées : ton écran peut être un peu différent.</p>` : `<ol class="ob-steps">${INSTALL.desk.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`;
+      ${MOCK[S.os] ? `<div class="mk-row">${MOCK[S.os].map(([t, h], j) => `<figure class="mk"><div class="mk-ph">${h}</div><figcaption><b>${j + 1}</b>${esc(t)}</figcaption></figure>`).join("")}</div>${S.os === "ios" ? `<p class="ob-note"><b>Important sur iPhone :</b> sans ça, Safari peut effacer tes courses après 7 jours sans visite.</p>` : ""}<p class="ob-note">Illustrations simplifiées : ton écran peut être un peu différent.</p>` : `<ol class="ob-steps">${INSTALL.desk.map(x => `<li>${esc(x)}</li>`).join("")}</ol>`}`;
     if (k === "ready") {
       const say = S.why === "race" ? "Ton plan est prêt. Pas de dispense !" : S.why === "bike" && S.cyclo === "oui" ? "Ton plan vélo est prêt. En selle !" : "Ton objectif de la semaine est posé. On s'y tient !";
       body = gary(say) + `<h2>C'est parti !</h2><p>Avant de te lâcher, je te fais faire le tour du propriétaire. Trente secondes, promis.</p>`; next = "Faire la visite"; skip = "";
@@ -1281,6 +1281,7 @@ function onboarding(force) {
   }
   function finish(made) {
     try { localStorage.setItem("cr.onboarded", "1"); } catch (e) { /* rien */ }
+    const it = $("installTip"); if (it) it.remove();
     el.classList.add("out"); document.body.classList.remove("ob-open"); setTimeout(() => el.remove(), 300);
     if (made) setTimeout(() => garyTour(S.why === "race" ? "#plan" : "#plan"), 350);
   }
