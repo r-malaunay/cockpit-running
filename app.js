@@ -5,7 +5,7 @@
 
 /* ---------- Outils ---------- */
 const $ = id => document.getElementById(id);
-const ICONS = {"calendar":'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',"list":'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',"chart":'<path d="M5 20V11M10.5 20V5M16 20v-7M21 20H3"/>',"trophy":'<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5A3 3 0 0 0 8 10M16 6h3.5A3 3 0 0 1 16 10M12 13v4M8.5 20h7"/>',"pulse":'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',"shoe":'<path d="M3 17V9.5l3 .5 2 2.5 4 1 6.3 1.2A2.8 2.8 0 0 1 21 17.4v.6H3zM10 12.5l1-2M13 13.5l1-2"/>',"gauge":'<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 13.5l4-4"/><circle cx="12" cy="13.5" r="1.2"/>',"timer":'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/>',"pencil":'<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>',"server":'<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/>',"link":'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',"theme":'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',"save":'<path d="M12 4v10M7.5 10 12 14.5 16.5 10M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',"flag":'<path d="M5 21V4h11l-2 4 2 4H5"/>',"target":'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9"/>',"bell":'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',"sun":'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',"pin":'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',"bike":'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.5 6.5H7M12 16l3-7"/>',"award":'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.3 7 21l5-2.5 5 2.5-1.5-7.7"/>',"mountain":'<path d="M3 19 9.5 8l3.5 6 2.5-3.5L21 19z"/>',"ruler":'<path d="M4 15.5 15.5 4 20 8.5 8.5 20zM8 11.5l2 2M11 8.5l2 2M14 5.5l2 2"/>',"compass":'<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',"user":'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',"refresh":'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/>',"plus":'<path d="M12 5v14M5 12h14"/>',"alert":'<path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2h.01"/>',"body":'<circle cx="12" cy="4.5" r="2"/><path d="M7.5 8.5h9M12 8.5v6l-3 6.5M12 14.5l3 6.5M7.5 8.5 6 13M16.5 8.5 18 13"/>',"drop":'<path d="M12 3.5s6 6.5 6 10.5a6 6 0 0 1-12 0c0-4 6-10.5 6-10.5z"/>',"phone":'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',"luggage":'<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/>',"moon":'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',"info":'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>',"dumbbell":'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',"cloud":'<path d="M7 18.5h10a4 4 0 0 0 .6-7.96A5.5 5.5 0 0 0 7 11a3.75 3.75 0 0 0 0 7.5z"/>',"cloudsun":'<path d="M9 5.5V4M4.6 7.1l-1-1M13.4 7.1l1-1M3 11.5H1.8"/><path d="M5.3 12a4 4 0 0 1 7.6-2.3"/><path d="M9 20h9a3.5 3.5 0 0 0 .4-7 4.8 4.8 0 0 0-9.2 1A3 3 0 0 0 9 20z"/>',"fog":'<path d="M4 9h16M3 13h18M5 17h14M8 21h8"/>',"rain":'<path d="M7 15h10a3.75 3.75 0 0 0 .5-7.47A5 5 0 0 0 7.8 8 3.5 3.5 0 0 0 7 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',"snow":'<path d="M7 14h10a3.75 3.75 0 0 0 .5-7.47A5 5 0 0 0 7.8 7 3.5 3.5 0 0 0 7 14zM8 18h.01M12 20h.01M16 18h.01M10 22h.01M14 22h.01"/>',"storm":'<path d="M7 14h10a3.75 3.75 0 0 0 .5-7.47A5 5 0 0 0 7.8 7 3.5 3.5 0 0 0 7 14zM13 14l-3 4h4l-3 4"/>',"ticket":'<path d="M3.5 8a2 2 0 0 0 0 4v4.5h17V12a2 2 0 0 1 0-4V3.5h-17zM14 4v2M14 9v2M14 14v2"/>',"train":'<rect x="5.5" y="3" width="13" height="14" rx="3"/><path d="M5.5 10h13M9 13.5h.01M15 13.5h.01M8 21l2-4M16 21l-2-4"/>',"bed":'<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12.5a1.8 1.8 0 1 0 0-.01"/>',"bolt":'<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',"wind":'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/>',"home":'<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',"bulb":'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',"lock":'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/>',"check":'<path d="M4.5 12.5 9.5 17.5 19.5 6.5"/>',"circle":'<circle cx="12" cy="12" r="7.5"/>',"run":'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3.5-6 3 2.5V22M8 10l3-3 3.5 2 2 3 3 .5M11 7l-1.5 5 3 3"/>'};
+const ICONS = {"calendar":'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',"list":'<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',"chart":'<path d="M5 20V11M10.5 20V5M16 20v-7M21 20H3"/>',"trophy":'<path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5A3 3 0 0 0 8 10M16 6h3.5A3 3 0 0 1 16 10M12 13v4M8.5 20h7"/>',"pulse":'<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',"shoe":'<path d="M3 17V9.5l3 .5 2 2.5 4 1 6.3 1.2A2.8 2.8 0 0 1 21 17.4v.6H3zM10 12.5l1-2M13 13.5l1-2"/>',"gauge":'<path d="M4.5 17a8.5 8.5 0 1 1 15 0M12 13.5l4-4"/><circle cx="12" cy="13.5" r="1.2"/>',"timer":'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5M12 2.5V6"/>',"pencil":'<path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/>',"server":'<rect x="3.5" y="4" width="17" height="7" rx="2"/><rect x="3.5" y="13" width="17" height="7" rx="2"/><path d="M7.5 7.5h.01M7.5 16.5h.01"/>',"link":'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',"theme":'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',"save":'<path d="M12 4v10M7.5 10 12 14.5 16.5 10M4.5 15v3.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V15"/>',"flag":'<path d="M5 21V4h11l-2 4 2 4H5"/>',"target":'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9"/>',"bell":'<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',"sun":'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',"pin":'<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',"bike":'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9 8.5 6.5H7M12 16l3-7"/>',"award":'<circle cx="12" cy="9" r="5.5"/><path d="M8.5 13.3 7 21l5-2.5 5 2.5-1.5-7.7"/>',"mountain":'<path d="M3 19 9.5 8l3.5 6 2.5-3.5L21 19z"/>',"ruler":'<path d="M4 15.5 15.5 4 20 8.5 8.5 20zM8 11.5l2 2M11 8.5l2 2M14 5.5l2 2"/>',"compass":'<circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',"user":'<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',"refresh":'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v3.5h3.5M4 13a8 8 0 0 0 14.5 4.5M20 20v-3.5h-3.5"/>',"plus":'<path d="M12 5v14M5 12h14"/>',"alert":'<path d="M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2h.01"/>',"body":'<circle cx="12" cy="4.5" r="2"/><path d="M7.5 8.5h9M12 8.5v6l-3 6.5M12 14.5l3 6.5M7.5 8.5 6 13M16.5 8.5 18 13"/>',"drop":'<path d="M12 3.5s6 6.5 6 10.5a6 6 0 0 1-12 0c0-4 6-10.5 6-10.5z"/>',"phone":'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',"luggage":'<rect x="5" y="7" width="14" height="13" rx="2"/><path d="M9 7V4.5h6V7M9 11v5M15 11v5"/>',"moon":'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',"info":'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/>',"dumbbell":'<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>',"cloud":'<path d="M7 18.5h10a4 4 0 0 0 .6-7.96A5.5 5.5 0 0 0 7 11a3.75 3.75 0 0 0 0 7.5z"/>',"cloudsun":'<path d="M9 5.5V4M4.6 7.1l-1-1M13.4 7.1l1-1M3 11.5H1.8"/><path d="M5.3 12a4 4 0 0 1 7.6-2.3"/><path d="M9 20h9a3.5 3.5 0 0 0 .4-7 4.8 4.8 0 0 0-9.2 1A3 3 0 0 0 9 20z"/>',"fog":'<path d="M4 9h16M3 13h18M5 17h14M8 21h8"/>',"rain":'<path d="M7 15h10a3.75 3.75 0 0 0 .5-7.47A5 5 0 0 0 7.8 8 3.5 3.5 0 0 0 7 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',"snow":'<path d="M7 14h10a3.75 3.75 0 0 0 .5-7.47A5 5 0 0 0 7.8 7 3.5 3.5 0 0 0 7 14zM8 18h.01M12 20h.01M16 18h.01M10 22h.01M14 22h.01"/>',"storm":'<path d="M7 14h10a3.75 3.75 0 0 0 .5-7.47A5 5 0 0 0 7.8 7 3.5 3.5 0 0 0 7 14zM13 14l-3 4h4l-3 4"/>',"ticket":'<path d="M3.5 8a2 2 0 0 0 0 4v4.5h17V12a2 2 0 0 1 0-4V3.5h-17zM14 4v2M14 9v2M14 14v2"/>',"train":'<rect x="5.5" y="3" width="13" height="14" rx="3"/><path d="M5.5 10h13M9 13.5h.01M15 13.5h.01M8 21l2-4M16 21l-2-4"/>',"bed":'<path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6M7 12.5a1.8 1.8 0 1 0 0-.01"/>',"bolt":'<path d="M13 2.5 5 13.5h6l-1 8 8-11h-6z"/>',"wind":'<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/>',"home":'<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',"bulb":'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',"lock":'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/>',"check":'<path d="M4.5 12.5 9.5 17.5 19.5 6.5"/>',"circle":'<circle cx="12" cy="12" r="7.5"/>',"share":'<path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M5 12v7.5h14V12"/>',"run":'<circle cx="14" cy="4.5" r="2"/><path d="M6 21l3.5-6 3 2.5V22M8 10l3-3 3.5 2 2 3 3 .5M11 7l-1.5 5 3 3"/>'};
 const icon = (n, c = "hi") => ICONS[n] ? `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]}</svg>` : "";
 document.querySelectorAll("i[data-ic]").forEach(i => { i.outerHTML = icon(i.dataset.ic); });
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -475,7 +475,7 @@ function weekDetail(p, x) {
     <div class="wd-act"><button type="button" class="btn ghost" data-editweek="${esc(x.id)}">Modifier cette semaine</button></div></div>`;
 }
 function renderPlan() {
-  renderPlan0(); const p = curPlan(), t = $("planTop"); if (p && t) { const a = planAlert(p); if (a) t.insertAdjacentHTML("afterbegin", a); }
+  renderPlan0(); const p = curPlan(), t = $("planTop"); if (p && t) { const a = planAlert(p) + finishCard(p); if (a) t.insertAdjacentHTML("afterbegin", a); }
 }
 function renderPlan0() {
   const ps = DATA.plans || [];
@@ -575,7 +575,7 @@ function renderFame() {
   const card = (a, big, extra) => { const d = pd(a.date); return `<div class="fame-it"><b>${esc(a.name)}</b> ${vos(a.id)}<span>${d ? d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() : ""} · ${a.km.toFixed(1).replace(".", ",")} km${a.dplus >= 300 ? " · " + Math.round(a.dplus) + " m D+" : ""}${extra ? " · " + extra : ""}</span></div>`; };
   let need = [];
   if (Y === "all") noteRecords(RECS.map(([l, d, key]) => [l, d, key, recFor(all, d, key).best]));
-  const recs = RECS.map(([l, d, key, e]) => { const R = recFor(all, d, key); need = need.concat(R.toFetch); const x = R.best; return x ? `<div class="rec"><span class="rl">${icon(e)}${l}</span><span class="rt">${x.exact ? "" : "≈ "}${hms(x.t)}</span><span class="rs">${pace(x.t / d)} /km · ${pd(x.a.date).getFullYear()} · ${esc(x.a.name)}</span>${vos(x.a.id)}</div>` : `<div class="rec off"><span class="rl">${icon(e)}${l}</span><span class="rs">Pas encore de chrono</span></div>`; }).join("");
+  const recs = RECS.map(([l, d, key, e]) => { const R = recFor(all, d, key); need = need.concat(R.toFetch); const x = R.best; const real = x && (x.exact || Math.abs(x.a.km - d) / d < 0.02); if (real) SHARE_REC[key] = { l, d, x }; return x ? `<div class="rec">${real ? `<button type="button" class="rec-sh" data-share-rec="${key}" aria-label="Partager mon record sur ${l}">${icon("share")}</button>` : ""}<span class="rl">${icon(e)}${l}</span><span class="rt">${x.exact ? "" : "≈ "}${hms(x.t)}</span><span class="rs">${pace(x.t / d)} /km · ${pd(x.a.date).getFullYear()} · ${esc(x.a.name)}</span>${vos(x.a.id)}</div>` : `<div class="rec off"><span class="rl">${icon(e)}${l}</span><span class="rs">Pas encore de chrono</span></div>`; }).join("");
   setTimeout(() => fetchBest([...new Map(need.map(a => [a.id, a])).values()]), 0);
   const longest = [...pool].sort((a, b) => b.km - a.km)[0], climb = [...pool].sort((a, b) => b.dplus - a.dplus)[0];
   const top = all.filter(a => a.type !== "TrailRun" && a.km >= 5 && a.km <= 43.5 && chrono(a) > 0).map(a => ({ a, eq: chrono(a) * Math.pow(42.195 / a.km, 1.06) })).sort((x, y) => x.eq - y.eq);
@@ -1433,6 +1433,141 @@ document.addEventListener("click", e => {
   const g = e.target.closest("[data-regen]"); if (g) { const p = (DATA.plans || []).find(x => x.id === g.dataset.regen); if (p && regenPlan(p)) toast("Plan recalé sur la nouvelle date."); }
 });
 
+
+/* ---------- Visuels de réussite à partager : story 9:16, carré 1:1, portrait 4:5 ---------- */
+const SHARE_FMT = { story: [1080, 1920, "Story"], carre: [1080, 1080, "Carré"], portrait: [1080, 1350, "Portrait"] };
+const SHARE_REC = {};
+const shareImg = {};
+function shareLoad(src) {
+  if (!shareImg[src]) shareImg[src] = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
+  return shareImg[src];
+}
+async function shareTopo() {
+  if (!shareImg.topo) shareImg.topo = fetch("img/topo-card.svg").then(r => r.text()).then(t => shareLoad("data:image/svg+xml;charset=utf-8," + encodeURIComponent(t.replace('stroke-opacity=".065"', 'stroke-opacity=".2" stroke-width="2.2"')))).catch(() => null);
+  return shareImg.topo;
+}
+const SHARE_FONT = '-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",system-ui,sans-serif';
+// Taille de police la plus grande qui tient sur la largeur, sans jamais couper un mot
+function shFit(c, text, maxW, size, weight, min) {
+  let s = size; do { c.font = `${weight} ${s}px ${SHARE_FONT}`; if (c.measureText(text).width <= maxW) return s; s -= 4; } while (s > (min || 20)); return s;
+}
+// Retour à la ligne par mots ; si un mot seul dépasse, on réduit la police
+function shWrap(c, text, maxW, size, weight, maxLines) {
+  let s = size;
+  for (; s > 18; s -= 2) {
+    c.font = `${weight} ${s}px ${SHARE_FONT}`;
+    const words = String(text).split(" "); if (words.some(w => c.measureText(w).width > maxW)) continue;
+    const lines = []; let cur = "";
+    words.forEach(w => { const t = cur ? cur + " " + w : w; if (c.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; });
+    if (cur) lines.push(cur);
+    if (lines.length <= maxLines) return { s, lines };
+  }
+  c.font = `${weight} ${s}px ${SHARE_FONT}`; return { s, lines: [text] };
+}
+function shRound(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+async function drawShare(cv, card0, fmt) {
+  const card = Object.fromEntries(Object.entries(card0).map(([k, v]) => [k, nbsp(String(v || ""))]));
+  const [W, H] = SHARE_FMT[fmt], c = cv.getContext("2d"); cv.width = W; cv.height = H;
+  const [gary, logo, topo] = await Promise.all([shareLoad("img/gary-share.webp"), shareLoad("icon-192-v8.png"), shareTopo()]);
+  const story = fmt === "story", sq = fmt === "carre", pad = 84, ink = "#1C1C1E";
+  // Fond safran et relief topo
+  const g = c.createLinearGradient(0, 0, W * 0.3, H); g.addColorStop(0, "#FFC93C"); g.addColorStop(1, "#F08A00");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  if (topo) { const s = Math.max(W, H) * 1.15; c.drawImage(topo, (W - s) / 2, (H - s) / 2, s, s); }
+  // Marges de sécurité des stories (barres d'Instagram en haut et en bas)
+  let y = story ? 230 : pad;
+  if (logo) { c.save(); shRound(c, pad, y, 92, 92, 22); c.clip(); c.drawImage(logo, pad, y, 92, 92); c.restore(); }
+  c.fillStyle = ink; c.font = `800 54px ${SHARE_FONT}`; c.textBaseline = "middle"; c.fillText("Gary", pad + 116, y + 48);
+  y += 92 + (story ? 120 : sq ? 40 : 70);
+  // Étiquette
+  c.textBaseline = "alphabetic"; c.font = `700 40px ${SHARE_FONT}`;
+  const kw = c.measureText(card.kicker).width + 56; shRound(c, pad, y, kw, 72, 36); c.fillStyle = ink; c.fill();
+  c.fillStyle = "#FFC93C"; c.fillText(card.kicker, pad + 28, y + 50);
+  y += 72 + (story ? 40 : 24);
+  // Le chiffre
+  const hs = shFit(c, card.hero, W - pad * 2, story ? 300 : sq ? 190 : 240, 800, 80);
+  c.fillStyle = ink; c.font = `800 ${hs}px ${SHARE_FONT}`; y += hs * 0.88; c.fillText(card.hero, pad - hs * 0.04, y);
+  // Le détail
+  const sub = shWrap(c, card.sub, W - pad * 2, story ? 52 : sq ? 40 : 46, 600, 2);
+  c.fillStyle = "rgba(28,28,30,.82)"; y += sub.s * 0.5 + 14;
+  sub.lines.forEach(l => { y += sub.s * 1.18; c.fillText(l, pad, y); });
+  // Gary en bas à droite, avec sa bulle ; sa taille s'adapte à la place qui reste sous le texte
+  const footY = H - (story ? 250 : pad);
+  const ratio = gary ? gary.width / gary.height : 0.82;
+  // En story, la bulle passe au dessus de Gary, sur toute la largeur ; ailleurs, à sa gauche
+  const top = story, qTop = top ? shWrap(c, card.quote, W - pad * 2 - 64, 50, 700, 2) : null;
+  const bhTop = qTop ? qTop.lines.length * qTop.s * 1.25 + 56 + 60 : 0;
+  const room = footY + 30 - (y + 40 + bhTop);
+  const gh = Math.max(300, Math.min(story ? H * 0.42 : sq ? H * 0.5 : H * 0.44, room)), gw = gh * ratio;
+  const gy = footY + 30 - gh, gx = W - gw - (story ? 20 : 10);
+  if (gary) c.drawImage(gary, gx, gy, gw, gh);
+  const bw = top ? W - pad * 2 : Math.max(300, gx - pad + 10);
+  const q = qTop || shWrap(c, card.quote, bw - 64, 40, 700, 4);
+  const bh = q.lines.length * q.s * 1.25 + 56;
+  const by = top ? gy - bh - 10 : Math.max(y + 30, Math.min(gy + gh * 0.3, footY - bh - 70));
+  c.fillStyle = "#FFFDF8"; shRound(c, pad, by, bw, bh, 34); c.fill();
+  c.beginPath();
+  if (top) { const tx = gx + gw * 0.45; c.moveTo(tx - 26, by + bh - 2); c.lineTo(tx + 10, by + bh + 34); c.lineTo(tx + 22, by + bh - 2); }
+  else { c.moveTo(pad + bw - 6, by + bh * 0.45); c.lineTo(pad + bw + 30, by + bh * 0.62); c.lineTo(pad + bw - 6, by + bh * 0.72); }
+  c.fill();
+  c.fillStyle = ink; c.font = `700 ${q.s}px ${SHARE_FONT}`;
+  q.lines.forEach((l, i) => c.fillText(l, pad + 32, by + 28 + q.s * 0.95 + i * q.s * 1.25));
+  // Pied : date ou contexte
+  const ft = shWrap(c, card.foot, gx - pad - 10, 32, 600, 2);
+  c.fillStyle = "rgba(28,28,30,.72)";
+  ft.lines.forEach((l, i) => c.fillText(l, pad, footY - (ft.lines.length - 1 - i) * ft.s * 1.25));
+}
+function shareCard(card) {
+  document.querySelectorAll(".shr").forEach(x => x.remove());
+  let fmt = "story"; try { fmt = localStorage.getItem("cr.shareFmt") || "story"; } catch (e) { /* rien */ }
+  if (!SHARE_FMT[fmt]) fmt = "story";
+  const el = document.createElement("div"); el.className = "shr"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", "Partager");
+  el.innerHTML = `<div class="shr-card"><div class="shr-h"><h3>Partager</h3><button type="button" class="shr-x" aria-label="Fermer">×</button></div>
+    <div class="shr-prev"><canvas></canvas></div>
+    <div class="chips shr-f">${Object.entries(SHARE_FMT).map(([k, v]) => `<button type="button" class="chip" data-fmt="${k}" aria-pressed="${k === fmt}">${v[2]} ${k === "story" ? "9:16" : k === "carre" ? "1:1" : "4:5"}</button>`).join("")}</div>
+    <div class="shr-a"><button type="button" class="btn ghost" data-sh="save">Enregistrer l'image</button><button type="button" class="btn primary" data-sh="share">Partager</button></div>
+    <p class="shr-msg" role="status"></p></div>`;
+  document.body.appendChild(el); document.body.classList.add("ob-open");
+  const cv = el.querySelector("canvas"), msg = el.querySelector(".shr-msg");
+  const draw = () => { el.querySelector(".shr-prev").dataset.fmt = fmt; return drawShare(cv, card, fmt); };
+  let ready = draw();
+  const close = () => { el.remove(); document.body.classList.remove("ob-open"); };
+  const blob = () => new Promise(ok => cv.toBlob(ok, "image/png"));
+  const name = () => "gary-" + slug(card.kicker) + "-" + fmt + ".png";
+  el.addEventListener("click", async e => {
+    if (e.target === el || e.target.closest(".shr-x")) { close(); return; }
+    const f = e.target.closest("[data-fmt]");
+    if (f) { fmt = f.dataset.fmt; try { localStorage.setItem("cr.shareFmt", fmt); } catch (x) { /* rien */ } el.querySelectorAll("[data-fmt]").forEach(b => b.setAttribute("aria-pressed", b === f)); ready = draw(); return; }
+    const a = e.target.closest("[data-sh]"); if (!a) return;
+    await ready; const b = await blob(); if (!b) { msg.textContent = "Image impossible à créer sur cet appareil."; return; }
+    const file = new File([b], name(), { type: "image/png" });
+    if (a.dataset.sh === "share" && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); close(); } catch (x) { if (x && x.name !== "AbortError") msg.textContent = "Le partage n'a pas marché : enregistre l'image et publie la depuis ta galerie."; }
+      return;
+    }
+    const u = URL.createObjectURL(b), l = document.createElement("a"); l.href = u; l.download = name(); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    msg.textContent = a.dataset.sh === "share" ? "Ton téléphone ne propose pas le partage direct : l'image est enregistrée, publie la depuis ta galerie." : "Image enregistrée.";
+  });
+}
+const shDate = s => { const d = pd(s); return d ? d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() : ""; };
+const SH_QUOTES = { record: ["Là, je suis fier de toi.", "Record battu. Je range le sifflet deux minutes.", "Ça, c'est un chrono !"], week: ["Semaine dans la boîte. On remet ça lundi !", "Pas de dispense, et tu n'en as pas demandé.", "Voilà le travail. Je ne dis rien de plus."], finish: ["Le plus dur est fait. Maintenant, profite !", "Tu as fait le boulot. Le jour J, c'est la fête.", "Prépa bouclée. Je suis fier de toi."] };
+const shQuote = k => SH_QUOTES[k][Math.floor(Math.random() * SH_QUOTES[k].length)];
+function shareRecord(key) {
+  const R = SHARE_REC[key]; if (!R) return;
+  shareCard({ kicker: "Nouveau record", hero: hms(R.x.t), sub: `sur ${R.l === "Semi" ? "semi marathon" : R.l === "Marathon" ? "marathon" : R.l} · ${pace(R.x.t / R.d)} /km`, quote: shQuote("record"), foot: shDate(R.x.a.date) });
+}
+document.addEventListener("click", e => {
+  const r = e.target.closest("[data-share-rec]"); if (r) { e.stopPropagation(); shareRecord(r.dataset.shareRec); return; }
+  const w = e.target.closest("[data-share-week]"); if (w) { e.stopPropagation(); const p = curPlan(), R = weekReview(p); if (R) shareCard({ kicker: "Semaine validée", hero: Math.round(R.km) + " km", sub: `sur ${Math.round(R.tgt)} visés · ${R.n} sortie${R.n > 1 ? "s" : ""}${R.longOk && R.longPlan ? ", sortie longue comprise" : ""}`, quote: shQuote("week"), foot: `${R.w.label} · ${p.name}` }); return; }
+  const f = e.target.closest("[data-share-free]"); if (f) { e.stopPropagation(); const fr = DATA.free; const a = monday(today()), b = new Date(a); b.setDate(b.getDate() + 7); const list = (fr.sport === "bike" ? rides() : runs()).filter(x => { const d = pd(x.date); return d >= a && d < b; }); const km = list.reduce((s, x) => s + (+x.km || 0), 0); shareCard({ kicker: "Semaine remplie", hero: list.length + " / " + fr.n, sub: `${fr.sport === "bike" ? "sorties vélo" : "sorties"} cette semaine${km ? " · " + fr1(km) + " km" : ""}`, quote: shQuote("week"), foot: "Semaine du " + shDate(iso(a)) }); return; }
+  const z = e.target.closest("[data-share-finish]"); if (z) { e.stopPropagation(); const p = (DATA.plans || []).find(x => x.id === z.dataset.shareFinish); if (p) { const r = races().find(x => x.id === p.race); const km = hasActs() ? p.weeks.reduce((s, w) => s + weekRuns(w.start, p.type).reduce((t, x) => t + x.km, 0), 0) : 0; shareCard({ kicker: "Prépa bouclée", hero: p.weeks.length + " semaines", sub: `de prépa pour ${r ? r.name : p.name.replace(/^Plan /, "")}${km ? " · " + Math.round(km) + " km" : ""}`, quote: shQuote("finish"), foot: r ? shDate(r.date) : "" }); } }
+}, true);
+function finishCard(p) {
+  const r = races().find(x => x.id === p.race); if (!r || !r.date) return "";
+  const d = daysTo(r.date); if (d == null || d > 0 || d < -30) return "";
+  return `<section class="card finish-card"><img src="img/gary.png" alt=""><div><b>Prépa bouclée pour ${esc(r.name)}</b><span>${p.weeks.length} semaines de boulot. Partage le, tu l'as mérité.</span></div><button type="button" class="btn primary" data-share-finish="${esc(p.id)}">${icon("share")}Partager</button></section>`;
+}
+
 /* ---------- Objectif de la semaine, sans course à préparer ---------- */
 function freeCard() {
   const f = DATA.free; if (!f) return "";
@@ -1441,7 +1576,7 @@ function freeCard() {
   const n = list.length, km = list.reduce((s, x) => s + (+x.km || 0), 0), left = Math.max(0, f.n - n);
   const dots = Array.from({ length: Math.max(f.n, n) }, (_, j) => `<i class="${j < n ? "on" : ""}"></i>`).join("");
   const say = n >= f.n ? "Semaine remplie. Bravo !" : n === 0 ? `${f.n} ${f.sport === "bike" ? "sorties vélo" : "sorties"} cette semaine, c'est l'objectif.` : `Encore ${left} pour remplir la semaine.`;
-  return `<div class="card free-card"><div class="lab">Cette semaine · objectif ${f.n} sorties${f.sport === "bike" ? " vélo" : ""}</div><div class="free-big">${n}<span> / ${f.n}</span></div><div class="free-dots">${dots}</div><p>${esc(say)}${km ? ` ${fr1(km)} km au compteur.` : ""}</p><div class="free-n"><span>Sorties par semaine</span>${[2, 3, 4, 5].map(v => `<button type="button" class="chip" data-free="${v}" aria-pressed="${f.n === v}">${v}</button>`).join("")}</div></div>`;
+  return `<div class="card free-card"><div class="lab">Cette semaine · objectif ${f.n} sorties${f.sport === "bike" ? " vélo" : ""}</div><div class="free-big">${n}<span> / ${f.n}</span></div><div class="free-dots">${dots}</div><p>${esc(say)}${km ? ` ${fr1(km)} km au compteur.` : ""}</p>${n >= f.n ? `<button type="button" class="btn primary free-share" data-share-free="1">${icon("share")}Partager ma semaine</button>` : ""}<div class="free-n"><span>Sorties par semaine</span>${[2, 3, 4, 5].map(v => `<button type="button" class="chip" data-free="${v}" aria-pressed="${f.n === v}">${v}</button>`).join("")}</div></div>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-free]"); if (!b || !DATA.free) return;
@@ -1480,13 +1615,14 @@ function renderReview(p) {
   el.innerHTML = `<section class="card review review-${R.lvl}"><div class="rv-head"><img src="img/gary.png" alt="" class="rv-gary"><div><div class="sub">Bilan de la semaine dernière · ${esc(R.w.label)}</div><p class="rv-say"></p></div></div>
   <div class="rv-bar" role="img" aria-label="${Math.round(R.km)} km faits sur ${Math.round(R.tgt)}"><i style="width:${pct}%"></i></div>
   <div class="rv-stats"><span><b>${fr1(R.km)}</b> / ${R.tgt} km</span><span><b>${R.n}</b>${R.runs ? " / " + R.runs : ""} sorties</span>${R.longPlan ? `<span class="${R.longOk ? "ok" : "ko"}">${icon(R.longOk ? "flag" : "alert")}Sortie longue ${R.longDone ? hT(R.longDone) : "non faite"} / ${hT(R.longPlan)}</span>` : ""}</div></section>`;
-  el.querySelector(".rv-say").textContent = R.say;
+  el.querySelector(".rv-say").textContent = nbsp(R.say);
+  if (R.lvl === "ok") el.querySelector(".review").insertAdjacentHTML("beforeend", `<button type="button" class="btn ghost rv-share" data-share-week="1">${icon("share")}Partager ma semaine</button>`);
 }
 function reviewCheer() {
   const p = curPlan(), R = weekReview(p); if (!R) return;
   if (UI.reviewSeen === R.w.start) return;
   UI.reviewSeen = R.w.start; saveUI();
-  setTimeout(() => garyCheer(R.say, 5200), calm() ? 300 : 2100);
+  setTimeout(() => garyCheer(R.say, R.lvl === "ok" ? 7000 : 5200, R.lvl === "ok" ? { label: "Partager", fn: () => document.querySelector("[data-share-week]") ? document.querySelector("[data-share-week]").click() : null } : null), calm() ? 300 : 2100);
 }
 
 /* ---------- Gary fête les nouveaux records ---------- */
@@ -1498,12 +1634,12 @@ function noteRecords(list) {
     if (!x) return; const prev = ACTS.recSeen[key];
     if (prev == null || x.t < prev - 1) {
       // On ne fête que les vrais chronos : meilleur effort Strava ou sortie de la bonne distance, pas une estimation
-      if (!first && prev != null && pd(x.a.date) >= lim && (x.exact || Math.abs(x.a.km - d) / d < 0.02)) msgs.push(`Nouveau record sur ${l} : ${hms(x.t)} ! Là, je suis fier de toi.`);
+      if (!first && prev != null && pd(x.a.date) >= lim && (x.exact || Math.abs(x.a.km - d) / d < 0.02)) { SHARE_REC[key] = { l, d, x }; msgs.push([`Nouveau record sur ${l} : ${hms(x.t)} ! Là, je suis fier de toi.`, key]); }
       ACTS.recSeen[key] = x.t;
     }
   });
   save(K.acts, ACTS);
-  if (msgs.length) setTimeout(() => garyCheer(msgs[0], 5200), calm() ? 300 : 2100);
+  if (msgs.length) setTimeout(() => garyCheer(msgs[0][0], 7000, { label: "Partager", fn: () => shareRecord(msgs[0][1]) }), calm() ? 300 : 2100);
 }
 
 /* ---------- Gary, le coach : écran d'ouverture et encouragements ---------- */
@@ -1514,14 +1650,15 @@ const GARY = {
 const garyHtml = () => `<div class="gw" aria-hidden="true"><img class="gb" src="img/gary.png" alt=""><img class="gx" src="img/gary-blast.png" alt=""></div>`;
 const calm = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 let garyBusy = 0;
-function garyCheer(kind, ms) {
+function garyCheer(kind, ms, act) {
   const list = GARY[kind] || [kind], msg = list[Math.floor(Math.random() * list.length)], dur = ms || 2800;
   // Une bulle à la fois : la suivante attend que la précédente soit partie
   const wait = Math.max(0, garyBusy - Date.now()); garyBusy = Date.now() + wait + dur + 450;
   setTimeout(() => {
     document.querySelectorAll(".gary-cheer").forEach(x => x.remove());
     const el = document.createElement("div"); el.className = "gary-cheer"; el.setAttribute("role", "status");
-    el.innerHTML = `<div class="say"></div>${garyHtml()}`; el.querySelector(".say").textContent = msg;
+    el.innerHTML = `<div class="say"></div>${garyHtml()}`; el.querySelector(".say").textContent = nbsp(msg);
+    if (act) { const b = document.createElement("button"); b.type = "button"; b.className = "say-act"; b.innerHTML = icon("share") + esc(act.label); b.addEventListener("click", e => { e.stopPropagation(); el.remove(); act.fn(); }); el.querySelector(".say").appendChild(b); }
     el.addEventListener("click", () => el.remove());
     document.body.appendChild(el); buzz();
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 320); }, dur);
