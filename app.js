@@ -359,7 +359,7 @@ function openRace(id) {
   sheet = { kind: "race", id: r ? r.id : null, logi: r ? logiOf(r) : {} };
   $("sheetTitle").innerHTML = r ? esc(r.name) : icon("plus") + "Nouvelle course";
   const fv = ([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : r ? r[k] : (k === "status" ? "idee" : ""));
-  const PAIR = { type: "status", distance: "dplus" }, skip = new Set(Object.values(PAIR));
+  const PAIR = { date: "place", type: "status", distance: "dplus" }, skip = new Set(Object.values(PAIR));
   $("sheetBody").innerHTML = RF.filter(f => !skip.has(f[0])).map(f => PAIR[f[0]] ? `<div class="f-pair">${fv(f)}${fv(RF.find(x => x[0] === PAIR[f[0]]))}</div>` : fv(f)).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + logiHtml(r);
   showSheet(!!r);
   if (r && r.approx) { const n = document.createElement("div"); n.className = "plan-alert"; n.innerHTML = `${icon("alert")}<div><b>Date approximative : ${esc(r.approx)}</b><span>Remplace la par la date exacte dès que tu la connais : je recalerai ton plan.</span></div>`; $("sheetBody").prepend(n); }
