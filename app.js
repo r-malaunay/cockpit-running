@@ -1354,7 +1354,7 @@ $("impClear").addEventListener("click", e => {
 /* ---------- Coros : connexion via le serveur ---------- */
 async function corosStatus() {
   const el = $("corosState"); if (!el) return;
-  $("corosInvite").hidden = !hasServer(); const pill = $("corosPill");
+  $("inviteCard").hidden = !hasServer(); const pill = $("corosPill");
   const setPill = on => { pill.hidden = false; pill.className = "cr-pill" + (on ? " on" : ""); pill.textContent = on ? "Connecté" : "Non connecté"; };
   if (!corosOK()) { el.textContent = "Pour brancher ta montre Coros, demande un lien d'invitation à la personne qui t'a fait découvrir Gary."; $("corosConnect").hidden = true; $("corosDiag").hidden = true; pill.hidden = true; return; }
   $("corosDiag").hidden = false;
@@ -1388,10 +1388,10 @@ $("corosInvite").onclick = async () => {
     const r = await api("/invite", { method: "POST" });
     const link = (location.origin + location.pathname).replace(/index\.html$/, "") + "?invite=" + r.body.code + "&srv=" + encodeURIComponent(SET.url.replace(/\/$/, ""));
     box.hidden = false;
-    box.innerHTML = `<p class="sub">Envoie ce lien à ton ami : il pourra brancher sa montre Coros. Valable 30 jours, ${30 - r.body.friends} place${30 - r.body.friends > 1 ? "s" : ""} restante${30 - r.body.friends > 1 ? "s" : ""}. Il n'aura accès ni à tes courses, ni à tes plans, ni à ton Strava.</p><input type="text" readonly id="corosInviteLink" aria-label="Lien d'invitation"><div class="actions"><button type="button" class="btn ghost" id="corosInviteCopy">Copier</button>${navigator.share ? '<button type="button" class="btn primary" id="corosInviteShare">Envoyer</button>' : ""}</div>`;
+    box.innerHTML = `<p class="sub">Envoie ce lien à ton ami. S'il n'a pas encore Gary, il l'ouvre et c'est tout. S'il a déjà Gary, il le colle dans Réglages, carte Strava. Il pourra ensuite brancher son Strava ou sa montre Coros. Valable 30 jours, ${30 - r.body.friends} place${30 - r.body.friends > 1 ? "s" : ""} restante${30 - r.body.friends > 1 ? "s" : ""}.</p><input type="text" readonly id="corosInviteLink" aria-label="Lien d'invitation"><div class="actions"><button type="button" class="btn ghost" id="corosInviteCopy">Copier</button>${navigator.share ? '<button type="button" class="btn primary" id="corosInviteShare">Envoyer</button>' : ""}</div>`;
     $("corosInviteLink").value = link;
     $("corosInviteCopy").onclick = async () => { try { await navigator.clipboard.writeText(link); toast("Lien copié."); } catch (e) { $("corosInviteLink").select(); toast("Sélectionne le lien et copie le."); } };
-    if ($("corosInviteShare")) $("corosInviteShare").onclick = () => navigator.share({ title: "Gary", text: "Viens t'entraîner avec Gary, ton coach de course à pied :", url: link }).catch(() => {});
+    if ($("corosInviteShare")) $("corosInviteShare").onclick = () => navigator.share({ title: "Gary", text: "Viens t'entraîner avec Gary, ton coach de course à pied. Si tu as déjà Gary, colle ce lien dans Réglages, carte Strava :", url: link }).catch(() => {});
   } catch (e) { toast(e.status === 404 ? "Recolle d'abord le nouveau code du Worker dans Cloudflare." : "Serveur injoignable."); }
 };
 $("corosDisc").addEventListener("click", async e => {

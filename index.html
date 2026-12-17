@@ -884,6 +884,12 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
   <main class="view" id="v-guide" hidden><div id="guide" style="display:grid;gap:12px"></div></main>
 
   <main class="view" id="v-reglages" hidden>
+    <section class="card form" id="inviteCard" hidden>
+      <h3><i data-ic="user"></i>Inviter des amis</h3>
+      <div class="sub">Crée un lien pour un ami : il pourra brancher son Strava ou sa montre Coros dans son propre Gary. Il ne verra jamais tes courses, tes plans ni tes sorties.</div>
+      <div class="actions"><button class="btn primary" type="button" id="corosInvite">Créer un lien d'invitation</button></div>
+      <div id="corosInviteOut" class="invite-out" hidden></div>
+    </section>
     <section class="card form" id="srvCard">
       <h3><i data-ic="server"></i>Serveur personnel</h3>
       <div class="note" id="srvNote">L'appli marche sans serveur, tout est gardé sur cet appareil. Le serveur sert à synchroniser téléphone et ordi, et à lire Strava. Voir le guide d'installation.</div>
@@ -902,8 +908,7 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
       <div class="cr-head"><h3 class="cr-h">Coros</h3><img class="cr-logo cr-l" src="img/coros-logo.png" alt="COROS" width="320" height="81"><img class="cr-logo cr-d" src="img/coros-logo-white.png" alt="" width="320" height="81"><span id="corosPill" class="cr-pill" hidden></span></div>
       <div id="corosState" class="sub cr-state">Pas encore connecté.</div>
       <button class="btn cr-connect" type="button" id="corosConnect"><img src="img/coros-mark.png" alt="" width="72" height="81">Se connecter avec COROS</button>
-      <div class="cr-row"><button class="btn primary" type="button" id="corosSync" hidden>Mettre à jour</button><button class="btn ghost" type="button" id="corosInvite" hidden>Inviter un ami</button></div>
-      <div id="corosInviteOut" class="invite-out" hidden></div>
+      <div class="cr-row"><button class="btn primary" type="button" id="corosSync" hidden>Mettre à jour</button></div>
       <div class="cr-foot"><button class="cr-link" type="button" id="corosDiag">Diagnostic</button><button class="cr-link" type="button" id="corosDisc" hidden>Déconnecter Coros</button></div>
       <pre id="corosDiagOut" class="diag" hidden></pre>
     </section>
@@ -952,6 +957,6 @@ a.gl{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transp
 <script src="body.js?v=96"></script>
 <script src="anim.js?v=94"></script>
 <script src="importer.js?v=94"></script>
-<script src="app.js?v=116"></script>
+<script src="app.js?v=117"></script>
 </body>
 </html>
