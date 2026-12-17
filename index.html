@@ -731,6 +731,9 @@ body.ob-open .gary-cheer{display:none}
 @keyframes lqDrop{60%{opacity:1}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
 @keyframes lqShine{to{left:120%}}
 @media (prefers-reduced-motion:reduce){#addRace,#addRace.lq-down{transition:none;transform:none}.lq-drop,.lq-shine{display:none}}
+@keyframes rowFlash{0%,40%{background:color-mix(in srgb,#F4A300 26%,transparent)}100%{background:transparent}}
+.row.flash{animation:rowFlash 1.8s ease-out}
+@media (prefers-reduced-motion:reduce){.row.flash{animation:none;outline:2px solid #F4A300}}
 </style>
 <script>
 /* Mode essai (?essai) : un bac à sable. Toutes les données vont dans des clés à part, rien ne touche aux vraies,
@@ -915,10 +918,10 @@ body.ob-open .gary-cheer{display:none}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=82"></script>
-<script src="body.js?v=82"></script>
-<script src="anim.js?v=82"></script>
-<script src="importer.js?v=82"></script>
-<script src="app.js?v=82"></script>
+<script src="knowledge.js?v=83"></script>
+<script src="body.js?v=83"></script>
+<script src="anim.js?v=83"></script>
+<script src="importer.js?v=83"></script>
+<script src="app.js?v=83"></script>
 </body>
 </html>

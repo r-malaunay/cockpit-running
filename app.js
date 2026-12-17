@@ -391,6 +391,7 @@ $("sheet").addEventListener("submit", e => {
       if (p.name === "Plan " + prev.name) p.name = "Plan " + body.name;
       p.weeks.forEach(w => ["weekend", "week"].forEach(k => { if (w[k]) w[k] = w[k].split(prev.name).join(body.name); }));
     });
+    if (prev && prev.status !== body.status) sheet.moved = { id: prev.id, st: body.status };
     if (prev) Object.assign(prev, body);
     else {
       let id = slug(body.name) + "-" + (body.date || "").slice(0, 4); while (races().some(r => r.id === id)) id += "x"; body.id = id; DATA.races.push(body);
@@ -412,7 +413,16 @@ $("sheet").addEventListener("submit", e => {
     w.phase = $("f-phase").value; w.km = +$("f-km").value || 0; w.weekend = $("f-weekend").value.trim(); w.week = $("f-week").value.trim(); w.bike = $("f-bike").value.trim();
   }
   const newRace = sheet.kind === "race" && !sheet.id;
-  persist(true); closeSheet(); render(); newRace ? garyCheer("race") : toast("Enregistré.");
+  const moved = sheet && sheet.moved;
+  persist(true); closeSheet(); render();
+  if (moved) {
+    // La course change de statut : si le filtre en cours la cache, on revient sur « À venir » et on la montre
+    if (!document.querySelector(`#raceList [data-race="${moved.id}"]`)) { UI.filter = "avenir"; saveUI(); renderRaces(); }
+    const row = document.querySelector(`#raceList [data-race="${moved.id}"]`);
+    if (row) { row.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" }); row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash"); }
+    toast("Statut : " + (SL[moved.st] || moved.st) + ".");
+    if (moved.st === "inscrit") garyCheer("race");
+  } else newRace ? garyCheer("race") : toast("Enregistré.");
 });
 $("delBtn").onclick = () => {
   const b = $("delBtn"); if (!b.dataset.c) { b.dataset.c = "1"; b.textContent = "Confirmer la suppression"; return; }
