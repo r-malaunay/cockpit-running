@@ -26,7 +26,11 @@ const monday = d => { const x = new Date(d); x.setDate(x.getDate() - (x.getDay()
 const fr1 = n => n.toFixed(1).replace(".", ",");
 const hms = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + "h" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
 const pace = secPerKm => { if (!isFinite(secPerKm) || secPerKm <= 0) return "–"; const m = Math.floor(secPerKm / 60), s = Math.round(secPerKm % 60); return (s === 60 ? (m + 1) + ":00" : m + ":" + String(s).padStart(2, "0")); };
-const parseTime = t => { const p = String(t).trim().split(/[:h]/).map(Number); if (p.some(isNaN)) return NaN; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60; };
+// Saisie d'un temps : « 55:10 », « 55.10 », « 55,10 », « 55 10 », « 5510 » (chiffres seuls : secondes, minutes, heures par paires), « 2h10 », « 45 » (minutes)
+const timeTxt = t => { let x = String(t || "").trim().replace(/[.,;'’"\s]+/g, ":").replace(/:+$/, ""); if (/^\d{3,6}$/.test(x)) { const d = x.padStart(x.length + (x.length % 2), "0"); x = d.match(/../g).map((v, i) => i ? v : String(+v)).join(":"); } return x; };
+const parseTime = t => { const p = timeTxt(t).split(/[:h]/).map(Number); if (!p.length || p.some(isNaN)) return NaN; return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : p[0] * 60; };
+// À la sortie d'un champ de temps, on réécrit proprement ce qui a été tapé (5510 devient 55:10)
+document.addEventListener("focusout", e => { const el = e.target; if (!el.matches || !el.matches("[data-time]")) return; const v = el.value.trim(); if (!v || /h/i.test(v)) return; const n = timeTxt(v); if (n !== v && !isNaN(parseTime(n))) { el.value = n; el.dispatchEvent(new Event("input", { bubbles: true })); } });
 const isObj = r => r.role === "objectif";
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
 
@@ -703,7 +707,7 @@ const REFS = [[5, "5 km", "mm:ss"], [10, "10 km", "mm:ss"], [21.0975, "Semi", "h
 function renderPredict() {
   $("predAdj").innerHTML = ADJ.map(a => `<button type="button" class="chip" data-adj="${a.k}" aria-pressed="${!!UI.adj[a.k]}">${a.l}</button>`).join("");
   const R = DATA.refs || {};
-  if (!$("predRefs").contains(document.activeElement)) $("predRefs").innerHTML = `<div class="refs-h">Tes derniers chronos (facultatif, ceux que tu connais)</div><div class="refs-err" id="refsErr" role="alert" hidden></div>` + REFS.map(([d, l, ph]) => `<label>${l}<input type="text" inputmode="numeric" data-ref="${d}" placeholder="${ph}" value="${esc(R[d] || "")}"></label>`).join("");
+  if (!$("predRefs").contains(document.activeElement)) $("predRefs").innerHTML = `<div class="refs-h">Tes derniers chronos (facultatif, ceux que tu connais)</div><div class="refs-err" id="refsErr" role="alert" hidden></div>` + REFS.map(([d, l, ph]) => `<label>${l}<input type="text" inputmode="decimal" data-time data-ref="${d}" placeholder="${ph}" value="${esc(R[d] || "")}"></label>`).join("");
   const refs = REFS.map(([d, l]) => ({ km: d, l, sec: parseTime(R[d] || "") })).filter(r => r.sec > 0);
   const lim = today() - 90 * 864e5;
   const efforts = runs().filter(r => pd(r.date) >= lim && r.km >= 5 && r.km <= 43 && r.type !== "TrailRun" && r.sec > 0);
@@ -1309,7 +1313,7 @@ function onboarding(force) {
   const approxDate = (mon, part) => { const [y, m] = mon.split("-").map(Number), d = new Date(y, m - 1, { debut: 5, mi: 15, fin: 24 }[part] || 15); d.setDate(d.getDate() + (7 - d.getDay()) % 7); if (d.getMonth() !== m - 1) d.setDate(d.getDate() - 7); return iso(d); };
   const approxLabel = (mon, part) => ({ debut: "début", mi: "mi", fin: "fin" }[part] || "mi") + " " + (MONTHS.find(x => x[0] === mon) || ["", mon])[1];
   const dateBlock = (p, val, idDate) => `<div class="ob-l">Sa date</div>${chips(p + "M", [["exact", "Je connais la date"], ["approx", "À peu près"]])}
-      ${S[p + "M"] === "approx" ? `<label class="ob-f">Le mois<select id="ob${p}Mon"><option value="">Choisis le mois</option>${MONTHS.map(([v, l]) => `<option value="${v}"${S[p + "Mon"] === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>${chips(p + "Part", [["debut", "Début"], ["mi", "Milieu"], ["fin", "Fin"]])}<p class="ob-note">Je fais un plan sur cette base. Un petit triangle te rappellera de mettre la date exacte.</p>` : `<input id="${idDate}" type="date" class="ob-date" aria-label="Date de la course" value="${esc(val)}">`}`;
+      ${S[p + "M"] === "approx" ? `<label class="ob-f">Le mois<select id="ob${p}Mon"><option value="">Choisis le mois</option>${MONTHS.map(([v, l]) => `<option value="${v}"${S[p + "Mon"] === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>${chips(p + "Part", [["debut", "Début"], ["mi", "Milieu"], ["fin", "Fin"]])}<p class="ob-note">Je fais un plan sur cette base. Un petit triangle te rappellera de mettre la date exacte.</p>` : `<label class="ob-datebox${val ? " on" : ""}"><span class="ob-dtxt">${val ? fmtD(val) : "Choisir la date"}</span>${icon("calendar")}<input id="${idDate}" type="date" aria-label="Date de la course" value="${esc(val)}"></label>`}`;
   const dateErr = (p, exact) => S[p + "M"] === "approx" ? (!S[p + "Mon"] ? "Choisis le mois de la course." : pd(approxDate(S[p + "Mon"], S[p + "Part"])) < today() ? "Ce moment est déjà passé." : "") : !exact ? "Indique sa date, ou choisis « À peu près »." : pd(exact) < today() ? "Cette date est passée." : "";
   const MOCK = {
     ios: [["Touche le bouton Partager. Sur les iPhone récents, il est dans le menu « ··· » en bas.", `<div class="mk-scr"><div class="mk-page"></div><div class="mk-bar"><i></i><i></i><b class="mk-hit">${'<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9h14v-9"/></svg>'}</b><i></i><i></i></div></div>`],
@@ -1337,7 +1341,7 @@ function onboarding(force) {
       <div class="ob-err" id="obErr" role="alert"></div>`;
     if (k === "level") body = `<h2>Ton rythme aujourd'hui</h2><div class="ob-l">Tu cours combien de fois par semaine ?</div>${chips("runs", nOpts)}
       <div class="ob-l">Ton objectif</div>${chips("goal", [["finisher", "Finir en profitant"], ["chrono", "Faire un chrono"]])}
-      <label class="ob-f">Ton dernier 10 km, si tu le connais<input id="obT10" type="text" inputmode="numeric" placeholder="Ex. 52:30 (facultatif)" value="${esc(S.t10)}"></label>`;
+      <label class="ob-f">Ton dernier 10 km, si tu le connais<input id="obT10" type="text" inputmode="decimal" data-time placeholder="Ex. 52.30 ou 5230 (facultatif)" value="${esc(S.t10)}"></label>`;
     if (k === "fun") body = gary("Le plaisir, c'est la meilleure raison de courir.") + `<h2>Ton rythme idéal</h2><div class="ob-l">Combien de sorties par semaine te feraient plaisir ?</div>${chips("n", nOpts)}<p class="ob-note">Je te suis chaque semaine et je te dis où tu en es. Si une course te tente un jour, on fera un plan.</p>`;
     if (k === "bike") body = `<h2>Ton vélo</h2><div class="ob-l">Combien de sorties par semaine ?</div>${chips("n", nOpts)}
       <div class="ob-l">Une cyclo ou un objectif en vue ?</div>${chips("cyclo", [["oui", "Oui"], ["non", "Pas pour l'instant"]])}
@@ -1388,6 +1392,8 @@ function onboarding(force) {
     persist(true); render();
     if (cy) { renderGen(); const g = $("gRace"); g.value = cy; g.dispatchEvent(new Event("change")); $("gType").value = "velo"; $("gGoal").value = "finisher"; $("gRuns").value = S.n; $("gGoal").dispatchEvent(new Event("input")); if (genWeeks()) $("gSave").click(); }
   }
+  // Date : on affiche la date choisie en clair (sur iPhone, le champ natif vide est presque invisible)
+  el.addEventListener("input", e => { const b = e.target.closest(".ob-datebox"); if (!b) return; const v = e.target.value; b.classList.toggle("on", !!v); b.querySelector(".ob-dtxt").textContent = v ? fmtD(v) : "Choisir la date"; });
   el.addEventListener("click", async e => {
     const c = e.target.closest(".ob-chip");
     if (c) { save(); S[c.dataset.k] = c.dataset.v; buzz(); view(); return; }

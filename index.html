@@ -734,6 +734,11 @@ body.ob-open .gary-cheer{display:none}
 @keyframes rowFlash{0%,40%{background:color-mix(in srgb,#F4A300 26%,transparent)}100%{background:transparent}}
 .row.flash{animation:rowFlash 1.8s ease-out}
 @media (prefers-reduced-motion:reduce){.row.flash{animation:none;outline:2px solid #F4A300}}
+.ob-datebox{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;min-height:54px;padding:0 16px;border-radius:12px;border:1.5px solid #E5DCCF;background:#fff;color:#8E867C;font-size:17px;font-weight:600;cursor:pointer}
+.ob-datebox.on{color:#1C1C1E;border-color:#1C1C1E}
+.ob-datebox svg{width:22px;height:22px;flex:none;color:#1C1C1E}
+.ob-datebox input{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;margin:0;padding:0;font-size:16px;cursor:pointer;-webkit-appearance:none;appearance:none}
+.ob-datebox:focus-within{outline:2px solid #F4A300;outline-offset:1px}
 </style>
 <script>
 /* Mode essai (?essai) : un bac à sable. Toutes les données vont dans des clés à part, rien ne touche aux vraies,
@@ -843,7 +848,7 @@ body.ob-open .gary-cheer{display:none}
         <h3><i data-ic="timer"></i>Allure et temps de passage</h3>
         <label>Distance (km)<input type="text" id="pcDist" value="42,195" inputmode="decimal"></label>
         <div class="dslider"><input type="range" id="pcRange" min="0" max="4" step="1" value="4" aria-label="Distances toutes prêtes"><div class="ticks"><span>5 km</span><span>10 km</span><span>20 km</span><span>Semi</span><span>Marathon</span></div></div>
-        <label>Temps visé (h:mm:ss)<input type="text" id="pcTime" value="3:45:00"></label>
+        <label>Temps visé (h:mm:ss)<input type="text" id="pcTime" value="3:45:00" inputmode="decimal" data-time></label>
         <div class="result" id="pcOut"></div>
       </section>
       <section class="card form">
@@ -853,7 +858,7 @@ body.ob-open .gary-cheer{display:none}
         <label>Début du plan<input type="date" id="gStart"></label>
         <label>Sorties par semaine<select id="gRuns"><option value="">Auto</option><option value="2">2 sorties</option><option value="3">3 sorties</option><option value="4">4 sorties</option><option value="5">5 sorties</option><option value="6">6 sorties</option><option value="7">7 sorties</option></select></label>
         <label>Objectif<select id="gGoal"><option value="finisher">Juste finir, en profitant</option><option value="chrono">Faire un chrono</option></select></label>
-        <div class="two" id="gAmbRow" hidden><label>Ambition<select id="gAmb"><option value="prudent">Prudent (3 % plus lent que ta forme)</option><option value="realiste" selected>Réaliste (ta forme actuelle)</option><option value="ambitieux">Ambitieux (3 % plus rapide)</option></select></label><label>Ou un temps cible précis<input type="text" id="gTarget" placeholder="Ex. 1:55:00" inputmode="numeric"></label></div>
+        <div class="two" id="gAmbRow" hidden><label>Ambition<select id="gAmb"><option value="prudent">Prudent (3 % plus lent que ta forme)</option><option value="realiste" selected>Réaliste (ta forme actuelle)</option><option value="ambitieux">Ambitieux (3 % plus rapide)</option></select></label><label>Ou un temps cible précis<input type="text" id="gTarget" placeholder="Ex. 1:55:00 ou 15500" inputmode="decimal" data-time></label></div>
         <fieldset class="xtra"><legend>En plus de la course</legend><input type="hidden" id="gCross" value=""><div class="chips"><button type="button" class="chip" data-cross="bike" data-for="gCross" aria-pressed="false"><i data-ic="bike"></i>Vélo</button><button type="button" class="chip" data-cross="swim" data-for="gCross" aria-pressed="false"><i data-ic="drop"></i>Piscine</button><button type="button" class="chip" data-cross="gym" data-for="gCross" aria-pressed="false"><i data-ic="dumbbell"></i>Renfo en salle</button></div></fieldset>
         <div class="result" id="gOut"></div>
         <button class="btn primary" type="button" id="gSave">Créer ce plan</button>
@@ -918,10 +923,10 @@ body.ob-open .gary-cheer{display:none}
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="knowledge.js?v=83"></script>
-<script src="body.js?v=83"></script>
-<script src="anim.js?v=83"></script>
-<script src="importer.js?v=83"></script>
-<script src="app.js?v=83"></script>
+<script src="knowledge.js?v=84"></script>
+<script src="body.js?v=84"></script>
+<script src="anim.js?v=84"></script>
+<script src="importer.js?v=84"></script>
+<script src="app.js?v=84"></script>
 </body>
 </html>
