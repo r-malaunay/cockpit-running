@@ -1117,10 +1117,17 @@ function renderGuide() {
   renderZone();
 }
 /* Carte du corps : on touche une zone douloureuse, on obtient les exercices maison et salle */
+// Redessine seulement le schéma du corps : la rubrique reste ouverte (avant, tout le guide se repliait)
+function renderBodyMap() {
+  const d = document.querySelector('#guide details[data-gid="corps"]'); if (!d) { renderGuide(); return; }
+  const sm = d.querySelector("summary"), open = d.open;
+  d.innerHTML = sm.outerHTML + bodyMapHtml(); d.open = open || true;
+  if (UI.zone) renderZone();
+}
 function bodyMapHtml() {
   const B = window.BODY; if (!B) return "";
-  const v = UI.bodyView || "front";
-  return `<div class="bodymap"><div class="bm-fig"><div class="seg" role="tablist"><button type="button" data-bview="front" aria-pressed="${v === "front"}">De face</button><button type="button" data-bview="back" aria-pressed="${v === "back"}">De dos</button></div><div class="bm-row">${window.bodySvg(v)}<div class="bm-list" role="list">${Object.entries(B.zones).filter(([, z]) => z.side === v).map(([k, z]) => `<button type="button" class="bm-z" role="listitem" data-zone="${k}">${esc(z.name)}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join("")}</div></div><div class="sub bm-hint" style="text-align:center">Touche la zone qui te fait mal</div></div><div class="bm-panel" id="zonePanel"></div></div>
+  const v = UI.bodyView || "front", sx = UI.bodySex === "f" ? "f" : "h";
+  return `<div class="bodymap"><div class="bm-fig"><div class="bm-ctl"><div class="seg" role="tablist"><button type="button" data-bview="front" aria-pressed="${v === "front"}">De face</button><button type="button" data-bview="back" aria-pressed="${v === "back"}">De dos</button></div><div class="seg bm-sex" role="group" aria-label="Silhouette"><button type="button" data-bsex="h" aria-pressed="${sx === "h"}" aria-label="Homme" title="Homme">♂</button><button type="button" data-bsex="f" aria-pressed="${sx === "f"}" aria-label="Femme" title="Femme">♀</button></div></div><div class="bm-row">${window.bodySvg(v, sx)}<div class="bm-list" role="list">${Object.entries(B.zones).filter(([, z]) => z.side === v).map(([k, z]) => `<button type="button" class="bm-z" role="listitem" data-zone="${k}">${esc(z.name)}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>`).join("")}</div></div><div class="sub bm-hint" style="text-align:center">Touche la zone qui te fait mal</div></div><div class="bm-panel" id="zonePanel"></div></div>
   <div class="chips bm-chips">${Object.entries(B.zones).map(([k, z]) => `<button type="button" class="chip" data-zone="${k}" aria-pressed="${UI.zone === k}">${esc(z.name)}</button>`).join("")}</div>
   <details class="g bm-rules"><summary>${icon("ruler")}Les règles du renfo</summary><dl class="kv">${B.rules.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl><div class="sub">Sources : La Clinique du Coureur (fiches « Douleur au genou » et « Stress mécanique »), Major Mouvement (Xavier Dufour, kiné), Fullphysio. À valider avec ton kiné si la douleur persiste.</div></details>`;
 }
@@ -1140,11 +1147,12 @@ document.addEventListener("click", e => {
   if (e.target.id === "installTipX") { try { localStorage.setItem("cr.installTip", "1"); } catch (x) {} $("installTip").remove(); return; }
   const th = e.target.closest("[data-theme-set]"); if (th) { try { localStorage.setItem("cr.theme", th.dataset.themeSet); } catch (x) {} window.applyTheme(th.dataset.themeSet); markTheme(); return; }
   const lg = e.target.closest("[data-logi]"); if (lg && sheet && sheet.kind === "race") { sheet.logi[lg.dataset.logi] = lg.dataset.v; lg.parentNode.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === lg)); return; }
-  const bv = e.target.closest("[data-bview]"); if (bv) { UI.bodyView = bv.dataset.bview; saveUI(); renderGuide(); return; }
+  const bv = e.target.closest("[data-bview]"); if (bv) { UI.bodyView = bv.dataset.bview; saveUI(); renderBodyMap(); return; }
+  const bs = e.target.closest("[data-bsex]"); if (bs) { UI.bodySex = bs.dataset.bsex; saveUI(); renderBodyMap(); return; }
   const zt = e.target.closest("[data-ztab]"); if (zt) { UI.zoneTab = zt.dataset.ztab; saveUI(); renderZone(); return; }
   const zn = e.target.closest("[data-zone]"); if (zn) {
     UI.zone = zn.dataset.zone; const z = window.BODY.zones[UI.zone];
-    if (zn.classList.contains("chip") && z.side !== (UI.bodyView || "front") && !document.querySelector(`.bodysvg [data-zone="${UI.zone}"]`)) { UI.bodyView = z.side; saveUI(); renderGuide(); }
+    if (zn.classList.contains("chip") && z.side !== (UI.bodyView || "front") && !document.querySelector(`.bodysvg [data-zone="${UI.zone}"]`)) { UI.bodyView = z.side; saveUI(); renderBodyMap(); }
     else { saveUI(); renderZone(); }
     if (innerWidth < 760) { sheet = { kind: "zone" }; showSheet(false); $("saveBtn").hidden = true; renderZone(); $("sheetBody").scrollTop = 0; $("sheet").scrollTop = 0; }
   }

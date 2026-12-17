@@ -211,31 +211,23 @@ window.BODY = {
       tip: "Fais rouler une bouteille d'eau gelée sous la voûte le soir. Surveille l'usure de tes chaussures (repère à 1 000 km)."
     }
   },
-  // Points cliquables sur le schéma (vue de face et de dos), coordonnées dans un repère de 200 × 440
+  // Points cliquables sur les illustrations (homme, femme ; de face, de dos), coordonnées dans l'image de 360 × 1070
   spots: {
-    front: [["cou", 100, 60], ["epaule", 60, 80], ["epaule", 140, 80], ["hanche", 80, 196], ["hanche", 120, 196], ["quadri", 84, 250], ["quadri", 116, 250], ["genou", 85, 296], ["genou", 115, 296], ["tibia", 86, 344], ["tibia", 114, 344], ["cheville", 89, 394], ["cheville", 111, 394]],
-    back: [["cou", 100, 56], ["dos", 100, 105], ["lombaires", 100, 165], ["fessier", 84, 212], ["fessier", 116, 212], ["ischios", 83, 255], ["ischios", 117, 255], ["itb", 76, 292], ["itb", 124, 292], ["mollet", 86, 334], ["mollet", 114, 334], ["achille", 89, 388], ["achille", 111, 388], ["pied", 87, 414], ["pied", 113, 414]]
+    h: {
+      front: [["cou", 180, 178], ["epaule", 58, 252], ["epaule", 302, 252], ["hanche", 124, 545], ["hanche", 236, 545], ["quadri", 130, 690], ["quadri", 230, 690], ["genou", 130, 780], ["genou", 230, 780], ["tibia", 130, 880], ["tibia", 232, 880], ["cheville", 124, 988], ["cheville", 238, 988]],
+      back: [["cou", 180, 172], ["dos", 180, 285], ["lombaires", 180, 420], ["fessier", 130, 560], ["fessier", 230, 560], ["ischios", 130, 690], ["ischios", 230, 690], ["itb", 92, 780], ["itb", 268, 780], ["mollet", 126, 860], ["mollet", 234, 860], ["achille", 130, 985], ["achille", 230, 985], ["pied", 116, 1030], ["pied", 244, 1030]]
+    },
+    f: {
+      front: [["cou", 180, 182], ["epaule", 62, 245], ["epaule", 298, 245], ["hanche", 124, 548], ["hanche", 236, 548], ["quadri", 130, 690], ["quadri", 230, 690], ["genou", 130, 778], ["genou", 230, 778], ["tibia", 128, 880], ["tibia", 232, 880], ["cheville", 124, 988], ["cheville", 236, 988]],
+      back: [["cou", 180, 232], ["dos", 180, 300], ["lombaires", 180, 420], ["fessier", 130, 560], ["fessier", 232, 560], ["ischios", 130, 690], ["ischios", 232, 690], ["itb", 90, 780], ["itb", 272, 780], ["mollet", 128, 860], ["mollet", 232, 860], ["achille", 130, 985], ["achille", 230, 985], ["pied", 118, 1030], ["pied", 242, 1030]]
+    }
   }
 };
 
-/* Silhouette : contour lissé (demi corps en miroir), proportions d'un adulte */
-const HALF = [[108,47],[111,60],[124,66],[137,71],[146,82],[149,102],[151,128],[153,152],[156,182],[158,210],[161,224],[158,240],[151,240],[149,226],[147,210],[142,182],[139,154],[135,124],[131,106],[128,124],[123,158],[127,186],[130,214],[129,252],[123,292],[125,330],[120,362],[114,392],[123,410],[121,419],[104,419],[104,404],[106,390],[106,360],[108,330],[106,296],[106,262],[103,228]];
-function smooth(pts) {
-  const n = pts.length, p = i => pts[(i + n) % n];
-  let d = `M${pts[0][0]} ${pts[0][1]}`;
-  for (let i = 0; i < n; i++) {
-    const [x0, y0] = p(i - 1), [x1, y1] = p(i), [x2, y2] = p(i + 1), [x3, y3] = p(i + 2);
-    d += ` C${(x1 + (x2 - x0) / 6).toFixed(1)} ${(y1 + (y2 - y0) / 6).toFixed(1)} ${(x2 - (x3 - x1) / 6).toFixed(1)} ${(y2 - (y3 - y1) / 6).toFixed(1)} ${x2} ${y2}`;
-  }
-  return d + "Z";
-}
-const OUTLINE = smooth([...HALF, ...HALF.slice().reverse().map(([x, y]) => [200 - x, y])]);
-window.bodySvg = function (view) {
-  const S = window.BODY.spots[view];
-  const ln = d => `<path d="${d}" fill="none" stroke="var(--body-line)" stroke-width="1.4" stroke-linecap="round"/>`;
-  const detail = view === "back"
-    ? ln("M100 66 L100 200") + ln("M82 86 Q90 100 86 120 M118 86 Q110 100 114 120") + ln("M84 176 Q92 182 100 180 Q108 182 116 176") + ln("M80 222 Q90 230 100 226 Q110 230 120 222") + ln("M88 306 Q92 330 90 352 M112 306 Q108 330 110 352")
-    : ln("M80 100 Q90 108 100 104 Q110 108 120 100") + ln("M100 108 L100 176") + ln("M90 130 L110 130 M91 146 L109 146 M92 162 L108 162") + ln("M76 190 Q88 214 98 226 M124 190 Q112 214 102 226") + `<ellipse cx="85" cy="296" rx="7" ry="8" fill="none" stroke="var(--body-line)" stroke-width="1.4"/><ellipse cx="115" cy="296" rx="7" ry="8" fill="none" stroke="var(--body-line)" stroke-width="1.4"/>`;
-  const dots = S.map(([z, x, y]) => `<g class="spot" data-zone="${z}" tabindex="0" role="button" aria-label="${window.BODY.zones[z].name}"><circle class="halo" cx="${x}" cy="${y}" r="13"/><circle class="dot" cx="${x}" cy="${y}" r="6"/></g>`).join("");
-  return `<svg viewBox="0 0 200 440" class="bodysvg" role="img" aria-label="Schéma du corps, vue ${view === "back" ? "de dos" : "de face"}"><ellipse cx="100" cy="27" rx="16" ry="20" fill="var(--body)"/><path d="${OUTLINE}" fill="var(--body)"/>${detail}${dots}</svg>`;
+/* Illustration du corps (homme ou femme), avec les zones cliquables posées par dessus */
+window.bodySvg = function (view, sex) {
+  const g = sex === "f" ? "f" : "h", S = window.BODY.spots[g][view];
+  const src = "img/body/" + (g === "f" ? "femme" : "homme") + "-" + (view === "back" ? "dos" : "face") + ".webp";
+  const dots = S.map(([z, x, y]) => `<g class="spot" data-zone="${z}" tabindex="0" role="button" aria-label="${window.BODY.zones[z].name}"><circle class="halo" cx="${x}" cy="${y}" r="30"/><circle class="dot" cx="${x}" cy="${y}" r="13"/></g>`).join("");
+  return `<svg viewBox="0 0 360 1070" class="bodysvg bodyimg" role="img" aria-label="Schéma du corps, ${g === "f" ? "femme" : "homme"}, vue ${view === "back" ? "de dos" : "de face"}"><image href="${src}" x="0" y="0" width="360" height="1070"/>${dots}</svg>`;
 };
