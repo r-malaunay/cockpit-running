@@ -444,6 +444,38 @@ document.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === 
 // Un tap peut provoquer un micro défilement sur téléphone : la bulle ne se ferme que si on fait vraiment défiler la page
 addEventListener("scroll", () => { const b = $("glPop"); if (b && b.classList.contains("on") && Date.now() - (showGloss.at || 0) > 400 && Math.abs(scrollY - (showGloss.y || 0)) > 60) b.classList.remove("on"); }, { passive: true });
 function renderNoteLinks() { const box = $("f-links"), ta = $("f-notes"); if (!box || !ta) return; const ls = findLinks(ta.value); box.hidden = !ls.length; box.innerHTML = ls.map(u => `<a href="${esc(hrefOf(u))}" target="_blank" rel="noopener">${icon("link")}<span>${esc(linkLabel(u))}</span></a>`).join(""); }
+// Dicter une course : la dictée du téléphone (Google ou Apple) donne le texte, voice.js le découpe en champs, la personne vérifie avant d'enregistrer
+ICONS.mic = '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>';
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function voiceBarHtml() {
+  return `<div class="vbar" id="vbar"><div class="vbar-row"><input type="text" id="vText" placeholder="Dis ou écris ta course" autocomplete="off" enterkeyhint="done">${SR ? `<button type="button" class="vbar-mic" id="vMic" aria-label="Dicter la course">${icon("mic")}</button>` : ""}<button type="button" class="vbar-go" id="vGo">Remplir</button></div><div class="vbar-hint" id="vHint">Par exemple : « Semi de Paris le 7 mars, inscrit » ou « Trail des Templiers fin octobre à Millau, 1 500 mètres de dénivelé ».</div></div>`;
+}
+function voiceApply(text) {
+  const o = window.parseRaceSpeech(text), done = [];
+  const put = (k, v, lab) => { const f = $("f-" + k); if (!f || v == null || v === "") return; f.value = v; f.classList.remove("vfill"); void f.offsetWidth; f.classList.add("vfill"); done.push(lab); };
+  put("name", o.name, "nom"); put("date", o.date, o.approx ? "date (à peu près : " + o.approx + ")" : "date");
+  put("type", o.type, "discipline"); put("status", o.status, "statut"); put("place", o.place, "lieu");
+  put("distance", o.distance, "distance"); put("dplus", o.dplus, "D+");
+  sheet.voice = { date: o.date, approx: o.approx };
+  const h = $("vHint"); h.classList.add("on");
+  h.textContent = done.length ? "J'ai rempli : " + done.join(", ") + ". Vérifie et corrige si besoin, puis enregistre." : "Je n'ai rien reconnu. Essaie avec le nom, la date et la distance, par exemple « 10 km de Vincennes le 12 avril ».";
+  const fl = $("f-" + (o.date ? "date" : "name")); if (fl) fl.dispatchEvent(new Event("input", { bubbles: true }));
+  buzz();
+}
+let vRec = null;
+document.addEventListener("click", e => {
+  if (e.target.closest && e.target.closest("#vGo")) { const v = $("vText").value.trim(); if (v) voiceApply(v); return; }
+  const mic = e.target.closest && e.target.closest("#vMic"); if (!mic || !SR) return;
+  if (vRec) { vRec.stop(); return; }
+  const rec = new SR(); vRec = rec; rec.lang = "fr-FR"; rec.interimResults = true; rec.maxAlternatives = 1;
+  const bar = $("vbar"), hint = $("vHint"), inp = $("vText"); let final = "";
+  bar.classList.add("rec"); hint.classList.remove("on"); hint.textContent = "Je t'écoute… parle normalement, puis attends une seconde.";
+  rec.onresult = ev => { let s = ""; for (let i = 0; i < ev.results.length; i++) s += ev.results[i][0].transcript; inp.value = s; if (ev.results[ev.results.length - 1].isFinal) final = s; };
+  rec.onerror = ev => { hint.textContent = ev.error === "not-allowed" || ev.error === "service-not-allowed" ? "Le micro est bloqué : autorise le dans les réglages du navigateur, ou utilise le micro de ton clavier dans la case." : ev.error === "no-speech" ? "Je n'ai rien entendu. Touche le micro et réessaie." : "La dictée ne répond pas. Utilise le micro de ton clavier dans la case, puis Remplir."; };
+  rec.onend = () => { vRec = null; bar.classList.remove("rec"); const v = (final || inp.value).trim(); if (v) voiceApply(v); };
+  try { rec.start(); } catch (x) { vRec = null; bar.classList.remove("rec"); hint.textContent = "La dictée ne démarre pas ici. Utilise le micro de ton clavier dans la case, puis Remplir."; }
+});
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "vText") { e.preventDefault(); const v = e.target.value.trim(); if (v) voiceApply(v); } });
 function openRace(id) {
   const r = id ? races().find(x => x.id === id) : null;
   sheet = { kind: "race", id: r ? r.id : null, logi: r ? logiOf(r) : {} };
@@ -451,6 +483,7 @@ function openRace(id) {
   const fv = ([k, l, t]) => field(k, l, t, k === "type" ? (r ? discOf(r).k : "route") : k === "notes" && r ? notesWithLink(r) : r ? r[k] : (k === "status" ? "idee" : ""));
   const PAIR = { date: "place", type: "status", distance: "dplus" }, skip = new Set(Object.values(PAIR));
   $("sheetBody").innerHTML = RF.filter(f => !skip.has(f[0])).map(f => PAIR[f[0]] ? `<div class="f-pair">${fv(f)}${fv(RF.find(x => x[0] === PAIR[f[0]]))}</div>` : fv(f)).join("") + `<label class="check"><input type="checkbox" id="f-obj" ${r && isObj(r) ? "checked" : ""}>Objectif</label>` + logiHtml(r);
+  if (!r) $("sheetBody").insertAdjacentHTML("afterbegin", voiceBarHtml());
   const nl = $("f-notes").closest("label"); nl.insertAdjacentHTML("afterend", `<div class="note-links" id="f-links"></div>`); const ta = $("f-notes"), grow = () => { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight + 2, 260) + "px"; }; renderNoteLinks(); requestAnimationFrame(grow); ta.addEventListener("input", () => { renderNoteLinks(); grow(); });
   showSheet(!!r);
   if (r && r.approx) { const n = document.createElement("div"); n.className = "plan-alert"; n.innerHTML = `${icon("alert")}<div><b>Date approximative : ${esc(r.approx)}</b><span>Remplace la par la date exacte dès que tu la connais : je recalerai ton plan.</span></div>`; $("sheetBody").prepend(n); }
@@ -508,6 +541,7 @@ $("sheet").addEventListener("submit", e => {
     const prev = sheet.id ? races().find(x => x.id === sheet.id) : null;
     const body = Object.assign({}, prev || {});
     RF.forEach(([k]) => body[k] = $("f-" + k).value.trim()); delete body.link;
+    if (!prev && sheet.voice && sheet.voice.approx && body.date === sheet.voice.date) body.approx = sheet.voice.approx;
     if (!body.name) { $("sheetMsg").textContent = "Donne un nom à la course."; const f = $("f-name"); f.classList.add("err"); f.scrollIntoView({ block: "center", behavior: "smooth" }); f.focus({ preventScroll: true }); f.addEventListener("input", () => f.classList.remove("err"), { once: true }); return; }
     body.logi = Object.assign({}, sheet.logi);
     body.role = $("f-obj").checked ? "objectif" : (prev && prev.role !== "objectif" ? prev.role || "" : "");
