@@ -700,7 +700,7 @@ function planTune(p) {
   W.forEach((w, wi) => racesInWeek(w.start, p.race).forEach(r => list.push({ r, wi, wto: Math.round((rd - pd(w.start)) / (7 * 864e5)) })));
   return tuneResolve(list, tuneMap(p.params && p.params.gTune));
 }
-const tuneSeg = (id, mode, sug, attr) => `<div class="seg tune-seg" role="group" aria-label="Pépouze ou chrono">${[["prep", "sun", "Pépouze"], ["rp", "timer", "Chrono"]].map(([v, ic, l]) => `<button type="button" ${attr}="${esc(id)}" data-v="${v}" aria-pressed="${mode === v}">${icon(ic)}${l}${sug === v ? `<i class="tune-dot" title="Conseillé par Gary"></i>` : ""}</button>`).join("")}</div>`;
+const tuneSeg = (id, mode, sug, attr) => `<div class="seg tune-seg" role="group" aria-label="Endurance ou chrono">${[["prep", "sun", "Endurance"], ["rp", "timer", "Chrono"]].map(([v, ic, l]) => `<button type="button" ${attr}="${esc(id)}" data-v="${v}" aria-pressed="${mode === v}">${icon(ic)}${l}${sug === v ? `<i class="tune-dot" title="Conseillé par Gary"></i>` : ""}</button>`).join("")}</div>`;
 
 function weekDetail(p, x) {
   const a = pd(x.start), e = new Date(a); e.setDate(e.getDate() + 6);
@@ -1215,7 +1215,7 @@ function renderGen() {
   else if (G.target) { const gap = G.pred ? (G.target / G.pred - 1) * 100 : null; goalI = gi("target", hms(G.target), gap === null ? pace(G.target / G.D) + " /km" : gap < -5 ? "très ambitieux" : gap < -2 ? "ambitieux" : "atteignable"); }
   else goalI = gi("target", "Chrono", "indique un temps cible");
   const sum = `<div class="gsum">${gi("calendar", g.weeks.length + " semaines", "dès le " + fmtD(g.weeks[0].start).replace(/ \d{4}$/, ""))}${g.type === "velo" ? gi("bike", g.vol.hours[0] + " à " + g.vol.hours[1] + " h", "de vélo par semaine") : gi("chart", V.now + " → " + V.peak + " km", "par semaine")}${gi("mountain", g.type === "velo" ? g.vol.longKm + " km" : hfmt(V.longH), "sortie la plus longue")}${goalI}</div>`;
-  const bars = `<div class="gbars">${g.weeks.map(w => `<div class="gb" title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}"><div style="height:${Math.max(6, w.km / max * 100)}%"><i class="gb-bar" style="background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></i>${rpW[w.label] ? `<i class="gb-f gb-${rpW[w.label]}"></i>` : w === last ? `<i class="gb-f gb-goal"></i>` : ""}</div></div>`).join("")}</div><div class="gb-leg"><span><i class="gb-f gb-rp"></i>chrono</span><span><i class="gb-f gb-prep"></i>pépouze</span><span><i class="gb-f gb-goal"></i>objectif</span></div>`;
+  const bars = `<div class="gbars">${g.weeks.map(w => `<div class="gb" title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}"><div style="height:${Math.max(6, w.km / max * 100)}%"><i class="gb-bar" style="background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></i>${rpW[w.label] ? `<i class="gb-f gb-${rpW[w.label]}"></i>` : w === last ? `<i class="gb-f gb-goal"></i>` : ""}</div></div>`).join("")}</div><div class="gb-leg"><span><i class="gb-f gb-rp"></i>chrono</span><span><i class="gb-f gb-prep"></i>endurance</span><span><i class="gb-f gb-goal"></i>objectif</span></div>`;
   $("gOut").innerHTML = `${sum}${bars}<details class="gmore"><summary>Le détail du calcul</summary><div class="sub">${gl}</div>${P0 ? `<div class="sub" style="margin-top:6px">${esc(P0)}</div>` : ""}${autoTxt}</details>${tuneBox(g)}`;
 }
 // Les autres courses pendant le plan : Chrono ou Prépa pour chacune, avec la proposition de Gary
@@ -1223,13 +1223,13 @@ function tuneBox(g) {
   const w0 = pd(g.weeks[0].start), rd = pd(g.race.date), dm = d => d.getDate() + " " + MON[d.getMonth()];
   if (!g.notes.length) return `<div class="cp-none">${icon("flag")}Aucune autre course d'ici ${esc(g.race.name)}.</div>`;
   const rows = g.notes.map(j => { const t = j.tune || {}, d = pd(j.r.date), mode = t.mode || j.mode;
-    const ch = t.can ? `<div class="cp-ch" role="group" aria-label="Pépouze ou chrono">${[["prep", "sun", "Pépouze"], ["rp", "timer", "Chrono"]].map(([v, ic, l]) => `<button type="button" data-tune="${esc(j.r.id)}" data-v="${v}" aria-pressed="${mode === v}">${icon(ic)}${l}</button>`).join("")}</div>`
-      : `<div class="cp-ch cp-one"><button type="button" aria-pressed="true" disabled>${icon("sun")}Pépouze</button></div>`;
+    const ch = t.can ? `<div class="cp-ch" role="group" aria-label="Endurance ou chrono">${[["prep", "sun", "Endurance"], ["rp", "timer", "Chrono"]].map(([v, ic, l]) => `<button type="button" data-tune="${esc(j.r.id)}" data-v="${v}" aria-pressed="${mode === v}">${icon(ic)}${l}</button>`).join("")}</div>`
+      : `<div class="cp-ch cp-one"><button type="button" aria-pressed="true" disabled>${icon("sun")}Endurance</button></div>`;
     return `<li class="cp-r cp-${mode}"><i class="cp-dot">${icon(mode === "rp" ? "timer" : "flag")}</i><div class="cp-card">
       <div class="cp-n"><strong>${esc(j.r.name)}</strong><span class="sub">${[dm(d), j.r.distance, j.week].filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(" · ")}</span></div>
       ${ch}<div class="cp-eff${j.level !== "ok" ? " cp-" + j.level : ""}">${esc(j.eff)}</div>
-      ${t.why ? `<div class="cp-reco">${icon("bulb")}<span><b>Reco de Gary :</b> ${t.sug === "rp" ? "chrono" : "pépouze"}, ${esc(t.why)}.</span></div>` : ""}</div></li>`; }).join("");
-  return `<div class="cp" id="gTuneBox"><div class="cp-h"><b>${g.notes.length} dossard${g.notes.length > 1 ? "s" : ""} pendant ta prépa</b><span class="cp-q">Pour préparer ${esc(g.race.name)}, tu as ${g.notes.length > 1 ? g.notes.length + " autres courses" : "une autre course"} au programme. Que veux-tu en&nbsp;faire&nbsp;?</span><span class="sub"><b>Pépouze</b>&nbsp;: elle te sert d'entraînement. <b>Chrono</b>&nbsp;: tu vises ton meilleur temps.</span></div>
+      ${t.why ? `<div class="cp-reco">${icon("bulb")}<span><b>Reco de Gary :</b> ${t.sug === "rp" ? "chrono" : "endurance"}, ${esc(t.why)}.</span></div>` : ""}</div></li>`; }).join("");
+  return `<div class="cp" id="gTuneBox"><div class="cp-h"><b>${g.notes.length} dossard${g.notes.length > 1 ? "s" : ""} pendant ta prépa</b><span class="cp-q">Pour préparer ${esc(g.race.name)}, tu as ${g.notes.length > 1 ? g.notes.length + " autres courses" : "une autre course"} au programme. Que veux-tu en&nbsp;faire&nbsp;?</span><span class="sub"><b>Endurance</b>&nbsp;: tu la cours en EF, elle te sert d'entraînement. <b>Chrono</b>&nbsp;: tu vises ton meilleur temps.</span></div>
     <ol class="cp-line"><li class="cp-s"><i class="cp-dot"></i><span><b>Début</b> · ${dm(w0)}</span></li>${rows}<li class="cp-s cp-end"><i class="cp-dot">${icon("trophy")}</i><span><b>${esc(g.race.name)}</b> · ${dm(rd)}</span></li></ol></div>`;
 }
 document.addEventListener("click", e => {
@@ -1875,7 +1875,7 @@ function retune(p, id, v) {
   p.weeks = p.weeks.map(w => ids.has(w.id) ? g.weeks.find(x => x.id === w.id) || w : w);
   p.params = Object.assign({}, p.params, { gTune: tuneStr(Object.assign(m, g.tune)) });
   persist(true); renderPlan(); buzz();
-  toast((v === "rp" ? "Chrono" : "Pépouze") + " pour " + r.name + " : semaines autour recalculées.");
+  toast((v === "rp" ? "Chrono" : "Endurance") + " pour " + r.name + " : semaines autour recalculées.");
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-retune]"); if (!b || b.getAttribute("aria-pressed") === "true") return; e.stopPropagation(); const p = curPlan(); if (p) retune(p, b.dataset.retune, b.dataset.v); }, true);
 function planAlert(p) {
