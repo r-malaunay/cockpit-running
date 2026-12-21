@@ -786,7 +786,7 @@ function openPlanEdit() {
   $("sheetBody").innerHTML = field("pname", "Nom du plan", "text", p.name)
     + sel("gRace", "Course objectif") + sel("gType", "Type") + sel("gRuns", "Sorties par semaine")
     + sel("gGoal", "Objectif") + sel("gAmb", "Ambition (chrono)") + inp("gTarget", "Temps cible (chrono, facultatif)", "text", "Ex. 1:55:00")
-    + `<div class="two">${inp("gNow", "Km actuels / sem.", "number")}${inp("gStart", "Début du plan", "date")}</div>`
+    + `<div class="two">${inp("gNow", "Km actuels par semaine", "number")}${inp("gStart", "Début du plan", "date")}</div>`
     + $("gCross").closest("fieldset").outerHTML.replace(/id="gCross"/, 'id="f-gCross"').replace(/data-for="gCross"/g, 'data-for="f-gCross"')
     + `<input type="hidden" id="f-gTune"><label class="check"><input type="checkbox" id="f-regen" checked>Régénérer les semaines avec ces réglages</label><div class="sub">Les semaines que tu as modifiées à la main seront remplacées. Décoche pour ne changer que le nom.</div>`;
   GEN.forEach(id => { const el = $("f-" + id); if (el) el.value = P[id] ?? ""; }); syncCross("f-gCross");
