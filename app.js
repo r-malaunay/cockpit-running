@@ -1229,7 +1229,7 @@ function tuneBox(g) {
       <div class="cp-n"><strong>${esc(j.r.name)}</strong><span class="sub">${[dm(d), j.r.distance, j.week].filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(" · ")}</span></div>
       ${ch}<div class="cp-eff${j.level !== "ok" ? " cp-" + j.level : ""}">${esc(j.eff)}</div>
       ${t.why ? `<div class="cp-reco">${icon("bulb")}<span><b>Reco de Gary :</b> ${t.sug === "rp" ? "chrono" : "pépouze"}, ${esc(t.why)}.</span></div>` : ""}</div></li>`; }).join("");
-  return `<div class="cp" id="gTuneBox"><div class="cp-h"><b>Tes courses en route</b><span class="sub">Pour chacune : pépouze, elle sert d'entraînement, ou chrono, tu vises ton meilleur temps.</span></div>
+  return `<div class="cp" id="gTuneBox"><div class="cp-h"><b>${g.notes.length} dossard${g.notes.length > 1 ? "s" : ""} pendant ta prépa</b><span class="cp-q">Pour préparer ${esc(g.race.name)}, tu as ${g.notes.length > 1 ? g.notes.length + " autres courses" : "une autre course"} au programme. Que veux-tu en&nbsp;faire&nbsp;?</span><span class="sub"><b>Pépouze</b>&nbsp;: elle te sert d'entraînement. <b>Chrono</b>&nbsp;: tu vises ton meilleur temps.</span></div>
     <ol class="cp-line"><li class="cp-s"><i class="cp-dot"></i><span><b>Début</b> · ${dm(w0)}</span></li>${rows}<li class="cp-s cp-end"><i class="cp-dot">${icon("trophy")}</i><span><b>${esc(g.race.name)}</b> · ${dm(rd)}</span></li></ol></div>`;
 }
 document.addEventListener("click", e => {
