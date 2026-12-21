@@ -564,6 +564,13 @@ details.g summary{justify-content:flex-start!important;align-items:center}detail
   #zonePanel,.bm-chips{display:none!important}
 }
 .info-b{display:inline-grid;place-items:center;width:26px;height:26px;margin-left:6px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer;position:relative;vertical-align:middle}.info-b::after{content:"";position:absolute;inset:-9px}.info-b .hi{width:19px;height:19px;margin:0}.info-b[aria-expanded="true"]{color:var(--accent-ink,var(--ink));background:var(--sunk)}.info-n{margin-top:12px}h3 .info-b .hi{color:inherit;opacity:1}
+.tune{margin-top:12px;display:grid;gap:10px}.tune>b{font-size:14px;display:flex;align-items:center;gap:6px}.tune>p{margin:0;font-size:13px}
+.tune-r{display:grid;gap:6px;padding:12px;border-radius:14px;background:var(--sunk)}.wd-races .tune-r{margin-bottom:8px}
+.tune-top{display:flex;align-items:center;justify-content:space-between;gap:10px}.tune-n{display:grid;gap:2px;min-width:0}.tune-n strong{font-size:15px}.tune-n .sub{font-size:12px}.nw{white-space:nowrap}
+.tune-seg{flex:none;background:rgba(120,120,128,.14)}.tune-seg button{font-size:13px;padding:7px 12px;position:relative;white-space:nowrap}
+.tune-dot{position:absolute;top:4px;right:4px;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.tune-only{flex:none;font-size:12px;font-weight:600;color:var(--muted);padding:6px 10px}
+.tune-tip{font-size:13px;line-height:1.45}.tune-why{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:flex-start}.tune-why svg{width:14px;height:14px;flex:none;margin-top:1px}
 .xtra{border:0;padding:0;margin:0;min-width:0}.xtra legend{padding:0;margin-bottom:8px;font-size:13px;color:var(--muted);font-weight:500}.xtra .chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px}.xtra .chip .hi{color:inherit;opacity:1;margin-right:.4em}.xtra .chip[aria-pressed=true]::before{content:"✓";margin-right:.35em}
 .gary-splash{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:linear-gradient(135deg,#FFB81C,#F08C00);animation:gsOut .35s ease 1.35s forwards;cursor:pointer}
 .gs-in{display:grid;justify-items:center;gap:14px}
@@ -903,7 +910,7 @@ html[data-dir=back]::view-transition-new(root){animation-name:vtInB}
         <label>Sorties par semaine<select id="gRuns"><option value="">Auto</option><option value="2">2 sorties</option><option value="3">3 sorties</option><option value="4">4 sorties</option><option value="5">5 sorties</option><option value="6">6 sorties</option><option value="7">7 sorties</option></select></label>
         <label>Objectif<select id="gGoal"><option value="finisher">Juste finir, en profitant</option><option value="chrono">Faire un chrono</option></select></label>
         <div class="two" id="gAmbRow" hidden><label>Ambition<select id="gAmb"><option value="prudent">Prudent (3 % plus lent que ta forme)</option><option value="realiste" selected>Réaliste (ta forme actuelle)</option><option value="ambitieux">Ambitieux (3 % plus rapide)</option></select></label><label>Ou un temps cible précis<input type="text" id="gTarget" placeholder="hh:mm:ss" inputmode="numeric" data-time></label></div>
-        <fieldset class="xtra"><legend>En plus de la course</legend><input type="hidden" id="gCross" value=""><div class="chips"><button type="button" class="chip" data-cross="bike" data-for="gCross" aria-pressed="false"><i data-ic="bike"></i>Vélo</button><button type="button" class="chip" data-cross="swim" data-for="gCross" aria-pressed="false"><i data-ic="drop"></i>Piscine</button><button type="button" class="chip" data-cross="gym" data-for="gCross" aria-pressed="false"><i data-ic="dumbbell"></i>Renfo en salle</button></div></fieldset>
+        <input type="hidden" id="gTune" value=""><fieldset class="xtra"><legend>En plus de la course</legend><input type="hidden" id="gCross" value=""><div class="chips"><button type="button" class="chip" data-cross="bike" data-for="gCross" aria-pressed="false"><i data-ic="bike"></i>Vélo</button><button type="button" class="chip" data-cross="swim" data-for="gCross" aria-pressed="false"><i data-ic="drop"></i>Piscine</button><button type="button" class="chip" data-cross="gym" data-for="gCross" aria-pressed="false"><i data-ic="dumbbell"></i>Renfo en salle</button></div></fieldset>
         <div class="result" id="gOut"></div>
         <button class="btn primary" type="button" id="gSave">Créer ce plan</button>
       </section>
@@ -988,6 +995,6 @@ html[data-dir=back]::view-transition-new(root){animation-name:vtInB}
 <script src="anim.js?v=94"></script>
 <script src="importer.js?v=94"></script>
 <script src="voice.js?v=1"></script>
-<script src="app.js?v=125"></script>
+<script src="app.js?v=126"></script>
 </body>
 </html>

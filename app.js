@@ -567,7 +567,7 @@ $("sheet").addEventListener("submit", e => {
       const params = Object.fromEntries(GEN.map(id => [id, $("f-" + id).value])), keep = readGen();
       writeGen(params); const g = genWeeks(); writeGen(keep); syncCross("gCross"); renderGen();
       if (!g || g.err) { $("sheetMsg").textContent = g ? g.err : "Choisis une course."; return; }
-      Object.assign(p, { race: g.race.id, type: g.type, goal: g.goal, params, weeks: g.weeks }); UI.openWeek = undefined; saveUI();
+      Object.assign(p, { race: g.race.id, type: g.type, goal: g.goal, params: Object.assign(params, { gTune: tuneStr(g.tune || {}) }), weeks: g.weeks }); UI.openWeek = undefined; saveUI();
     }
   } else {
     const p = DATA.plans.find(x => x.id === sheet.plan); const w = p.weeks.find(x => x.id === sheet.id);
@@ -622,36 +622,81 @@ function racesInWeek(start, excludeId) {
 }
 function objType(p) { if (p.type) return p.type; const o = races().find(r => r.id === p.race); if (o && isBike(o)) return "velo"; const k = o ? raceKm(o) : 0; return k > 43 ? "trail" : k >= 40 ? "marathon" : "semi"; }
 // Renvoie un avis sur une course placée dans un plan : niveau (ok, warn, bad), conseil, effet sur la semaine.
-function judge(r, weeksToObj, phase, type) {
+/* Courses avant l'objectif : pour chacune, la personne choisit « Chrono » (on vise un record, le plan s'allège autour)
+   ou « Prépa » (elle sert d'entraînement pour l'objectif). Gary propose un choix.
+   Écarts avec l'objectif : un chrono sur 5 ou 10 km demande environ 10 jours pour récupérer, un semi 2 à 3 semaines
+   avant de retrouver toute sa fraîcheur, un marathon 4 à 6 semaines (Pfitzinger, Daniels). */
+const tuneMap = s => Object.fromEntries(String(s || "").split(",").filter(Boolean).map(x => x.split(":")));
+const tuneStr = m => Object.entries(m).map(([k, v]) => k + ":" + v).join(",");
+function tuneKind(r) { if (isBike(r)) return "bike"; const k = raceKm(r); return k >= 30 ? "long" : k >= 15 ? "semi" : "short"; }
+const TUNE_MIN = { short: 2, semi: 4, long: 8 }, TUNE_OK = { short: 3, semi: 5, long: 10 }, TUNE_GAP = { short: 2, semi: 4, long: 6 };
+const tuneCan = (r, wto) => { const k = tuneKind(r); return k !== "bike" && wto >= TUNE_MIN[k]; };
+// Choix de chaque course du plan, dans l'ordre : celui de la personne, sinon la proposition de Gary
+function tuneResolve(list, map) {
+  let last = null; const out = {};
+  list.forEach(({ r, wto, wi }) => {
+    const k = tuneKind(r), can = tuneCan(r, wto);
+    let sug = "prep", why;
+    if (k === "bike") why = "à vélo, elle compte comme entraînement";
+    else if (!can) why = "trop près de l'objectif pour viser un chrono";
+    else if (wto < TUNE_OK[k]) why = "un peu près de l'objectif, garde tes forces";
+    else if (last && wi - last.wi < TUNE_GAP[k]) why = "trop proche de " + last.r.name + ", déjà en chrono";
+    else { sug = "rp"; why = "assez loin de l'objectif pour aller chercher un temps"; }
+    const mode = can && map[r.id] ? map[r.id] : sug;
+    if (mode === "rp") last = { r, wi };
+    out[r.id] = { mode, sug, why, can };
+  });
+  return out;
+}
+function judge(r, weeksToObj, phase, type, mode) {
   const km = raceKm(r), d = pd(r.date), day = DAYSL[(d.getDay() + 6) % 7];
   const label = day.charAt(0).toUpperCase() + day.slice(1) + " : " + r.name + (r.distance && !String(r.name).includes(r.distance) ? " (" + r.distance + ")" : "");
   let level = "ok", tip, replaces = "long", recov = false;
+  if (mode === "rp" && tuneCan(r, weeksToObj)) {
+    const k = tuneKind(r), close = weeksToObj < TUNE_OK[k];
+    level = close ? "warn" : "ok";
+    if (k === "short") { replaces = "quality"; tip = "Objectif chrono : semaine un peu allégée, un rappel d'allure en début de semaine, rien de dur dans les 3 jours avant. Deux jours faciles après."; }
+    else if (k === "semi") { recov = true; tip = "Objectif chrono : semaine allégée avec un rappel d'allure le mardi et repos la veille. La semaine suivante sert à récupérer, puis le plan reprend."; }
+    else { recov = true; tip = "Objectif chrono : la semaine d'avant est allégée, et il faut deux semaines de récupération avant de reprendre le plan."; }
+    if (close) tip += " C'est un peu près de l'objectif : tu le paieras en fraîcheur.";
+    if (r.status === "idee") tip += " Course en idée, pas encore inscrite.";
+    return { r, level, tip, replaces, recov, label, mode: "rp" };
+  }
   if (isBike(r)) {
     level = weeksToObj <= 1 ? "bad" : weeksToObj <= 2 ? "warn" : "ok";
     tip = weeksToObj <= 2 ? "Trop près de l'objectif : en balade très tranquille, ou à laisser tomber." : "À vélo en endurance, sans forcer : elle remplace la sortie longue de la semaine.";
   } else if (km >= 30) {
     if (weeksToObj <= 3) { level = "bad"; tip = "Trop près de l'objectif (" + weeksToObj + " sem.) : à transformer en sortie facile, ou à abandonner."; }
-    else { level = "warn"; tip = "Grosse course : elle remplace la sortie longue, et la semaine suivante devient une semaine de récupération (environ 70 %, sans séance dure)."; recov = true; }
+    else { level = "warn"; tip = "En préparation : en endurance, sans chercher le chrono. Elle remplace la sortie longue, et la semaine suivante devient une semaine de récupération (environ 70 %, sans séance dure)."; recov = true; }
   } else if (km >= 15) {
     if (weeksToObj <= 0) { level = "bad"; tip = "Même semaine que l'objectif : à éviter."; }
     else if (weeksToObj === 1) { level = "warn"; tip = "La semaine avant l'objectif : footing strict et très lent, ou à éviter."; }
     else if (weeksToObj <= 2 || phase === "Affûtage") { level = "warn"; tip = "En affûtage : footing strict, aucune accélération."; }
-    else tip = type === "semi" ? "Bonne course test : à l'allure visée sur la fin." : "En endurance active, autour de l'allure marathon : elle compte comme sortie longue. Ajoute 20 à 40 min de footing si tu veux plus de volume.";
+    else tip = type === "semi" ? "En préparation : une répétition générale, à l'allure visée sur la fin." : type === "marathon" ? "En préparation : à l'allure marathon, sans la dépasser. Ajoute 20 à 40 min de footing avant ou après : c'est ta sortie longue de la semaine." : "En préparation : en endurance, sans te mettre dans le rouge. Ajoute 30 à 60 min de footing : c'est ta sortie longue de la semaine.";
   } else {
     replaces = "quality";
     if (weeksToObj <= 0) { level = "bad"; tip = "Même semaine que l'objectif : à éviter."; }
     else if (weeksToObj === 1) { level = "warn"; tip = "La semaine avant l'objectif : seulement si tu restes très en dedans."; replaces = "none"; }
-    else tip = "Course courte : tu peux la faire à fond, elle remplace la séance de qualité de la semaine.";
+    else tip = type === "trail" ? "En préparation : en tempo, sans finir à bloc. Elle remplace la séance de qualité de la semaine." : "En préparation : à l'allure seuil, en gardant une marge, sans finir à bloc. Elle remplace la séance de qualité de la semaine.";
   }
   if (r.status === "idee") tip += " Course en idée, pas encore inscrite.";
-  return { r, level, tip, replaces, recov, label };
+  return { r, level, tip, replaces, recov, label, mode: "prep" };
 }
 function weekJudgements(p, w) {
   const obj = races().find(r => r.id === p.race); if (!obj) return [];
   const wto = Math.round((monday(pd(obj.date)) - pd(w.start)) / (7 * 864e5));
-  return racesInWeek(w.start, p.race).map(r => judge(r, wto, w.phase, objType(p)));
+  const T = planTune(p);
+  return racesInWeek(w.start, p.race).map(r => Object.assign(judge(r, wto, w.phase, objType(p), (T[r.id] || {}).mode), { tune: T[r.id] }));
 }
 const LV = { ok: "Bien placée", warn: "À adapter", bad: "Mal placée" };
+// Choix Chrono ou Prépa des courses d'un plan enregistré
+function planTune(p) {
+  const obj = races().find(r => r.id === p.race); if (!obj || !p.weeks.length) return {};
+  const W = p.weeks.slice().sort((a, b) => a.start.localeCompare(b.start)), rd = monday(pd(obj.date)), list = [];
+  W.forEach((w, wi) => racesInWeek(w.start, p.race).forEach(r => list.push({ r, wi, wto: Math.round((rd - pd(w.start)) / (7 * 864e5)) })));
+  return tuneResolve(list, tuneMap(p.params && p.params.gTune));
+}
+const tuneSeg = (id, mode, sug, attr) => `<div class="seg tune-seg" role="group" aria-label="Chrono ou prépa">${[["rp", "Chrono"], ["prep", "Prépa"]].map(([v, l]) => `<button type="button" ${attr}="${esc(id)}" data-v="${v}" aria-pressed="${mode === v}">${l}${sug === v ? `<i class="tune-dot" title="Conseillé par Gary"></i>` : ""}</button>`).join("")}</div>`;
 
 function weekDetail(p, x) {
   const a = pd(x.start), e = new Date(a); e.setDate(e.getDate() + 6);
@@ -683,7 +728,7 @@ function weekDetail(p, x) {
   const done = `<div class="dn-head"><b>${fr1(km)}</b> / ${tgt} km${longDone ? ` · plus longue ${hT(longDone)}${longPlan ? " sur " + hT(longPlan) + " prévues" : ""}` : ""}</div>
     <div class="dn-bar"><i style="width:${pct}%"></i></div>${doneList ? `<ul class="dn">${doneList}</ul>` : `<div class="sub">${empty}</div>`}`;
   const js = weekJudgements(p, x);
-  const jHtml = js.length ? `<section class="wd-blk wd-races"><h4>${icon("flag")}Courses cette semaine</h4>${js.map(j => `<div style="margin-bottom:6px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.label)}</strong><br>${esc(j.tip)}</div>`).join("")}</section>` : "";
+  const jHtml = js.length ? `<section class="wd-blk wd-races"><h4>${icon("flag")}Courses cette semaine</h4>${js.map(j => `<div class="tune-r"><div class="tune-top"><div class="tune-n"><strong>${esc(j.r.name)}</strong><span class="sub">${[DAYSL[(pd(j.r.date).getDay() + 6) % 7], j.r.distance].filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(" · ")}</span></div>${j.tune && j.tune.can ? tuneSeg(j.r.id, j.tune.mode, j.tune.sug, "data-retune") : ""}</div><div class="tune-tip"><span class="lv lv-${j.level}">${LV[j.level]}</span> ${esc(j.tip)}</div></div>`).join("")}</section>` : "";
   const paces = px ? `<details class="wd-paces"><summary>${icon("gauge")}Tes allures pour cette semaine</summary><ul>${px.split(" · ").map(s => `<li>${esc(s)}</li>`).join("")}</ul></details>` : objType(p) === "velo" ? "" : `<div class="plan-alert pace-miss">${icon("gauge")}<div><b>Tes allures ne sont pas encore connues</b><span>Pour afficher ton allure de footing, de sortie longue, de seuil ou de fractionné, entre un de tes chronos récents sur 5 km, 10 km, semi ou marathon. Gary s'en sert comme repère pour tout le reste.</span></div><button type="button" class="btn ghost" data-goto-refs>Entrer mes chronos</button></div>`;
   const when = st === "next" ? "À venir" : st === "now" ? "Semaine en cours" : "Semaine terminée";
   return `<div class="wdet">${jHtml}
@@ -730,7 +775,7 @@ function openPlanEdit() {
   const p = curPlan(); if (!p) return;
   sheet = { kind: "plan", id: p.id };
   $("sheetTitle").innerHTML = icon("pencil") + "Modifier le plan";
-  const P = Object.assign({ gRace: p.race, gType: objType(p), gGoal: (p.goal && p.goal.mode) || "finisher", gAmb: (p.goal && p.goal.amb) || "realiste", gStart: p.weeks[0].start, gRuns: "", gNow: "", gTarget: "", gCross: "" }, p.params || {});
+  const P = Object.assign({ gRace: p.race, gType: objType(p), gGoal: (p.goal && p.goal.mode) || "finisher", gAmb: (p.goal && p.goal.amb) || "realiste", gStart: p.weeks[0].start, gRuns: "", gNow: "", gTarget: "", gCross: "", gTune: "" }, p.params || {});
   if (P.gCross === "" && P.gBike && P.gBike !== "none") P.gCross = "bike";
   const sel = (id, lab) => `<label>${lab}<select id="f-${id}">${$(id).innerHTML.replace(/ selected/g, "").replace(/ \([^)]*\)</g, "<")}</select></label>`;
   const inp = (id, lab, type, ph) => `<label>${lab}<input type="${type}" id="f-${id}" placeholder="${ph || "Auto"}"></label>`;
@@ -739,7 +784,7 @@ function openPlanEdit() {
     + sel("gGoal", "Objectif") + sel("gAmb", "Ambition (chrono)") + inp("gTarget", "Temps cible (chrono, facultatif)", "text", "Ex. 1:55:00")
     + `<div class="two">${inp("gNow", "Km actuels / sem.", "number")}${inp("gStart", "Début du plan", "date")}</div>`
     + $("gCross").closest("fieldset").outerHTML.replace(/id="gCross"/, 'id="f-gCross"').replace(/data-for="gCross"/g, 'data-for="f-gCross"')
-    + `<label class="check"><input type="checkbox" id="f-regen" checked>Régénérer les semaines avec ces réglages</label><div class="sub">Les semaines que tu as modifiées à la main seront remplacées. Décoche pour ne changer que le nom.</div>`;
+    + `<input type="hidden" id="f-gTune"><label class="check"><input type="checkbox" id="f-regen" checked>Régénérer les semaines avec ces réglages</label><div class="sub">Les semaines que tu as modifiées à la main seront remplacées. Décoche pour ne changer que le nom.</div>`;
   GEN.forEach(id => { const el = $("f-" + id); if (el) el.value = P[id] ?? ""; }); syncCross("f-gCross");
   showSheet(true); $("delBtn").textContent = "Supprimer le plan";
 }
@@ -1010,12 +1055,35 @@ function genWeeks() {
     weeks.push({ id: "w" + String(i + 1).padStart(2, "0"), label: "S" + (i + 1), start: iso(s), phase, km, weekend: we, week: fitRuns(tp.wk, RW.n, phase), runs: RW.n, paces });
   }
   // Jugement des autres courses du calendrier, et adaptation des semaines concernées.
-  const notes = [];
+  // Chaque course est soit un objectif chrono (le plan s'allège autour), soit une brique de la prépa.
+  const notes = [], inPlan = [];
+  weeks.forEach((w, i) => { if (w.phase !== "Course") racesInWeek(w.start, race.id).forEach(r => inPlan.push({ r, wi: i, wto: n - 1 - i })); });
+  const TU = tuneResolve(inPlan, tuneMap($("gTune").value));
+  const soft = ph => ph === "Base" || ph === "Construction" || ph === "Allégée";
   weeks.forEach((w, i) => {
     if (w.phase === "Course") return;
     const wto = n - 1 - i;
     racesInWeek(w.start, race.id).forEach(r => {
-      const j = judge(r, wto, w.phase, type); notes.push(Object.assign({ week: w.label }, j));
+      const t = TU[r.id], j = judge(r, wto, w.phase, type, t.mode); notes.push(Object.assign({ week: w.label, tune: t }, j));
+      if (j.mode === "rp") {
+        const k = tuneKind(r), nx = weeks[i + 1], nx2 = weeks[i + 2], pv = weeks[i - 1];
+        const pace = k === "short" ? "allure 10 km" : k === "semi" ? "allure semi" : "allure marathon";
+        if (k === "short") {
+          w.km = Math.round(w.km * .85);
+          w.weekend = j.label + " : objectif chrono, à fond. Pas de sortie longue cette semaine, ou 1h facile le lendemain.";
+          w.week = "1 footing avec 2 × 5 min à l'" + pace + " en début de semaine, footings faciles ensuite, rien de dur dans les 3 jours avant la course";
+          if (nx && nx.phase !== "Course" && nx.phase !== "Affûtage") nx.week = "2 jours faciles après " + r.name + ", puis " + nx.week;
+        } else {
+          w.km = Math.round(w.km * (k === "semi" ? .75 : .6));
+          w.weekend = j.label + " : objectif chrono, à fond. Mange et bois comme le jour J de l'objectif.";
+          w.week = "2 footings faciles, dont 1 avec 3 × 5 min à l'" + pace + " le mardi, repos la veille";
+          if (k === "long" && pv && soft(pv.phase)) { pv.km = Math.round(pv.km * .8); pv.weekend = pv.weekend.replace(/\.?$/, ". Sortie longue raccourcie d'un quart : chrono sur " + r.name + " la semaine prochaine."); }
+          const rec = (x, f, txt, wk) => { if (!x || x.phase === "Course" || x.phase === "Affûtage") return; if (soft(x.phase)) { x.phase = "Allégée"; x.km = Math.round(x.km * f); x.weekend = txt; x.week = wk; } else x.week = "Début de semaine facile après " + r.name + ", puis " + x.week; };
+          rec(nx, k === "semi" ? .75 : .6, "Récupération après " + r.name + " : sortie tranquille de 1h15 maximum", "2 footings faciles, pas de séance dure avant jeudi, vélo libre");
+          if (k === "long") rec(nx2, .8, "Reprise : sortie longue tranquille de 1h30 maximum", "2 footings faciles, 1 footing avec quelques lignes droites, renfo, vélo libre");
+        }
+        return;
+      }
       if (j.replaces === "long") w.weekend = j.label + ". " + j.tip;
       else if (j.replaces === "quality") w.week = w.week.replace(/1 séance de (côtes( courtes)?|piste|côtes ou de piste|piste ou d'allure marathon)/, "la course remplace la séance de qualité") + ". Course : " + r.name;
       const nx = weeks[i + 1];
@@ -1038,7 +1106,7 @@ function genWeeks() {
     if (X.has("swim")) add.push("Piscine : " + (SWIM[w.phase] || "45 min souple"));
     if (add.length) w.bike = add.join(". ");
   });
-  return { race, weeks, notes, type, auto, vol: { now, peak, longH }, goal: { mode, amb, target: targetSec ? Math.round(targetSec) : null, pred: predRace ? Math.round(predRace) : null, D } };
+  return { race, weeks, notes, type, auto, tune: Object.fromEntries(Object.entries(TU).filter(([, t]) => t.can).map(([id, t]) => [id, t.mode])), vol: { now, peak, longH }, goal: { mode, amb, target: targetSec ? Math.round(targetSec) : null, pred: predRace ? Math.round(predRace) : null, D } };
 }
 
 /* ---------- Plan vélo (cyclosportive, gran fondo)
@@ -1134,15 +1202,27 @@ function renderGen() {
   $("gRuns").options[0].textContent = "Auto : " + AU.runs.n + " par semaine";
   $("gStart").title = AU.start ? "Auto : " + fmtD(AU.startDate) : "";
   const autoTxt = (AU.start || AU.now || AU.peak || AU.longH) ? `<div class="sub" style="margin-top:8px"><b>Calculé pour toi :</b> ${AU.start ? `plan de ${g.weeks.length} semaines${g.weeks.length < AU.ideal ? ` (l'idéal serait ${AU.ideal}, il reste moins de temps)` : ""}, qui démarre le ${fmtD(AU.startDate)}${pd(AU.startDate) > today() ? " ; d'ici là, garde ton rythme actuel et tes autres courses" : ""}. ` : ""}${AU.now ? `Volume actuel ${V.now} km par semaine (${esc(AU.src)}). ` : ""}${AU.peak ? `Semaine la plus chargée : ${V.peak} km. ${esc(AU.why)} ` : ""}${AU.longH ? `Sortie la plus longue ${hfmt(V.longH)}. ` : ""}${AU.runs.auto ? `${AU.runs.n} sorties par semaine, ${esc(AU.runs.src)}.` : ""}</div>` : "";
-  $("gOut").innerHTML = `<div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${gl}${P0 ? `<div class="sub" style="margin-top:6px">${esc(P0)}</div>` : ""}${autoTxt}</div><div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>${g.notes.length ? `<div style="margin-top:10px;display:grid;gap:8px"><b style="font-size:13px">${icon("flag")}Les autres courses de ton calendrier</b>${g.notes.map(j => `<div style="font-size:13px"><span class="lv lv-${j.level}">${LV[j.level]}</span> <strong>${esc(j.week)} · ${esc(j.label)}</strong><br><span class="sub">${esc(j.tip)}</span></div>`).join("")}</div>` : `<div class="sub" style="margin-top:8px">Aucune autre course pendant ce plan.</div>`}`;
+  $("gOut").innerHTML = `<div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${gl}${P0 ? `<div class="sub" style="margin-top:6px">${esc(P0)}</div>` : ""}${autoTxt}</div><div class="sub">${g.weeks.length} semaines jusqu'à ${esc(g.race.name)}</div><div style="display:flex;gap:3px;align-items:flex-end;height:80px;margin-top:8px">${g.weeks.map(w => `<div title="${esc(w.label + " · " + w.phase + " · " + w.km + " km")}" style="flex:1;height:${Math.max(6, w.km / max * 100)}%;border-radius:4px 4px 0 0;background:${w.phase === "Pic" ? "var(--accent)" : w.phase === "Course" ? "var(--ok)" : "var(--todo)"};opacity:${w.phase === "Allégée" || w.phase === "Affûtage" ? .5 : 1}"></div>`).join("")}</div>${tuneBox(g)}`;
 }
-const GEN = ["gRace", "gType", "gNow", "gStart", "gRuns", "gGoal", "gAmb", "gTarget", "gCross"];
+// Les autres courses pendant le plan : Chrono ou Prépa pour chacune, avec la proposition de Gary
+function tuneBox(g) {
+  if (!g.notes.length) return `<div class="sub" style="margin-top:8px">Aucune autre course pendant ce plan.</div>`;
+  const rows = g.notes.map(j => { const t = j.tune || {}, d = pd(j.r.date);
+    return `<div class="tune-r"><div class="tune-top"><div class="tune-n"><strong>${esc(j.r.name)}</strong><span class="sub">${[j.week, DAYSL[(d.getDay() + 6) % 7] + " " + d.getDate() + " " + MON[d.getMonth()], j.r.distance].filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(" · ")}</span></div>${t.can ? tuneSeg(j.r.id, t.mode, t.sug, "data-tune") : `<span class="tune-only">Prépa</span>`}</div>
+      <div class="tune-tip"><span class="lv lv-${j.level}">${LV[j.level]}</span> ${esc(j.tip)}</div>${t.why ? `<div class="tune-why">${icon("bulb")}Gary conseille ${t.sug === "rp" ? "Chrono" : "Prépa"} : ${esc(t.why)}.</div>` : ""}</div>`; }).join("");
+  return `<div class="tune" id="gTuneBox"><b>${icon("flag")}Tes autres courses pendant ce plan</b><p class="sub"><b>Chrono</b> : tu vises ton meilleur temps, le plan s'allège autour. <b>Prépa</b> : elle sert d'entraînement pour ${esc(g.race.name)}. Le point orange marque le conseil de Gary.</p>${rows}</div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-tune]"); if (!b) return;
+  const m = tuneMap($("gTune").value); m[b.dataset.tune] = b.dataset.v; $("gTune").value = tuneStr(m); buzz(); renderGen();
+});
+const GEN = ["gRace", "gType", "gNow", "gStart", "gRuns", "gGoal", "gAmb", "gTarget", "gCross", "gTune"];
 const readGen = () => Object.fromEntries(GEN.map(id => [id, $(id).value]));
 const writeGen = o => GEN.forEach(id => { if (o[id] !== undefined) $(id).value = o[id]; });
 $("gSave").onclick = () => {
   const g = genWeeks(); if (!g || g.err) { toast(g ? g.err : "Choisis une course."); return; }
   let id = "plan-" + g.race.id; while ((DATA.plans || []).some(p => p.id === id)) id += "x";
-  DATA.plans = (DATA.plans || []).concat([{ id, name: "Plan " + g.race.name, race: g.race.id, type: g.type, goal: g.goal, params: readGen(), weeks: g.weeks }]);
+  DATA.plans = (DATA.plans || []).concat([{ id, name: "Plan " + g.race.name, race: g.race.id, type: g.type, goal: g.goal, params: Object.assign(readGen(), { gTune: tuneStr(g.tune || {}) }), weeks: g.weeks }]);
   UI.plan = id; UI.openWeek = undefined; saveUI(); persist(true); location.hash = "#plan"; render(); garyCheer("plan");
 };
 ["pcDist", "pcTime"].forEach(id => $(id).addEventListener("input", renderPaceCalc));
@@ -1159,7 +1239,7 @@ $("pcRange").addEventListener("input", () => { $("pcDist").value = String(PRESET
 $("pcDist").addEventListener("input", markPreset);
 markPreset();
 ["gRace", "gType", "gNow", "gStart", "gCross", "gGoal", "gAmb", "gTarget", "gRuns"].forEach(id => $(id).addEventListener("input", renderGen));
-$("gRace").addEventListener("change", () => { const r = races().find(x => x.id === $("gRace").value); if (r && raceKm(r)) { $("gType").value = objType({ race: r.id }); renderGen(); } });
+$("gRace").addEventListener("change", () => { $("gTune").value = ""; const r = races().find(x => x.id === $("gRace").value); if (r && raceKm(r)) { $("gType").value = objType({ race: r.id }); renderGen(); } });
 
 /* ---------- Guide ---------- */
 const exHtml = x => { const an = window.animFor && window.animFor(x.name), pic = an ? window.animSvg(an) : x.fig ? (window.FIGS || {})[x.fig] || "" : ""; return `<div class="ex ${pic ? "" : "nofig"}">${pic ? `<div class="exfig">${pic}</div>` : ""}<div><b>${esc(x.name)}</b> <span class="pill st-a_inscrire">${esc(x.reps)}</span><div class="sub" style="margin-top:4px">${esc(x.cue)}</div></div></div>`; };
@@ -1764,6 +1844,20 @@ function regenPlan(p) {
   Object.assign(p, { weeks: g.weeks, goal: g.goal }); UI.openWeek = undefined; saveUI(); persist(true); render();
   return true;
 }
+// Passer une course de Chrono à Prépa (ou l'inverse) depuis le plan : on recalcule les semaines autour d'elle seulement
+function retune(p, id, v) {
+  const keep = readGen(), m = tuneMap(p.params && p.params.gTune); m[id] = v;
+  writeGen(Object.assign({}, p.params || {}, { gRace: p.race, gStart: p.weeks.slice().sort((a, b) => a.start.localeCompare(b.start))[0].start, gTune: tuneStr(m) }));
+  const g = genWeeks(); writeGen(keep); syncCross("gCross"); renderGen();
+  if (!g || g.err) { toast(g ? g.err : "Impossible de recalculer ce plan."); return; }
+  const r = races().find(x => x.id === id), wi = g.weeks.findIndex(w => pd(r.date) >= pd(w.start) && pd(r.date) < new Date(pd(w.start).getTime() + 7 * 864e5));
+  const ids = new Set(g.weeks.slice(Math.max(0, wi - 1), wi + 3).map(w => w.id));
+  p.weeks = p.weeks.map(w => ids.has(w.id) ? g.weeks.find(x => x.id === w.id) || w : w);
+  p.params = Object.assign({}, p.params, { gTune: tuneStr(Object.assign(m, g.tune)) });
+  persist(true); renderPlan(); buzz();
+  toast((v === "rp" ? "Chrono" : "Prépa") + " pour " + r.name + " : semaines autour recalculées.");
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-retune]"); if (!b || b.getAttribute("aria-pressed") === "true") return; e.stopPropagation(); const p = curPlan(); if (p) retune(p, b.dataset.retune, b.dataset.v); }, true);
 function planAlert(p) {
   const r = races().find(x => x.id === p.race); if (!r || !r.date || !p.weeks.length) return "";
   const lastW = p.weeks.slice().sort((a, b) => a.start.localeCompare(b.start)).pop();
