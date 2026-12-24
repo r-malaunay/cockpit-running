@@ -814,7 +814,7 @@ $("newPlanBtn").onclick = () => { location.hash = "#outils"; setTimeout(() => $(
 /* ---------- Strava : écran ---------- */
 function bars(el, items, aria) {
   const W = 720, H = 220, L = 34, B = 26, T = 22, n = items.length, bw = (W - L - 6) / n;
-  const max = Math.max(40, ...items.map(i => i.v)); const step = max > 80 ? 20 : 10; const top = Math.ceil(max / step) * step;
+  const max = Math.max(40, ...items.map(i => Math.max(i.v, i.goal || 0))); const step = max > 80 ? 20 : 10; const top = Math.ceil(max / step) * step;
   let g = "";
   for (let v = 0; v <= top; v += step) { const y = H - B - (v / top) * (H - B - T); g += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)"/><text x="${L - 8}" y="${y + 4}" text-anchor="end">${v}</text>`; }
   items.forEach((it, i) => {
