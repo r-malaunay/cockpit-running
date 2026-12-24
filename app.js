@@ -244,9 +244,9 @@ function weekRides(start) { const a = pd(start); if (!a) return []; const b = ne
 const BIKE_PRESETS = ["1h facile", "1h30 en endurance", "2h sortie longue vélo", "1 footing remplacé par 1h de vélo", "Home trainer 45 min en ERG"];
 /* Km équivalents course, pour l'objectif de la semaine :
    le dénivelé compte (100 m de D+ = 1 km, convention du km effort en trail),
-   et le vélo aussi, compté prudemment (6 km de vélo = 1 km de course, choix de Romain ; la règle courante est 3 pour 1).
-   À vélo, 400 m de D+ = 1 km de plus, dans la même proportion. */
-const EQ = { runDp: 100, bike: 6, bikeDp: 400 };
+   et le vélo aussi, compté prudemment (10 km de vélo = 1 km de course, choix de Romain ; la règle courante est 3 pour 1).
+   À vélo, 700 m de D+ = 1 km de plus, à peu près dans la même proportion. */
+const EQ = { runDp: 100, bike: 10, bikeDp: 700 };
 function weekEq(start, t) {
   if (t === "velo") { const k = weekRuns(start, t).reduce((s, r) => s + (+r.km || 0), 0); return { total: k, run: k, dp: 0, bike: 0 }; }
   const rs = weekRuns(start), rd = weekRides(start);
