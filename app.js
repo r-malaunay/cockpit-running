@@ -242,6 +242,22 @@ const rides = () => allActs().filter(a => /Ride/.test(a.type || ""));
 const vos = id => /^(imp|coros)-/.test(String(id)) ? "" : `<a class="vos" title="View on Strava" aria-label="View on Strava" href="https://www.strava.com/activities/${esc(id)}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3h8v8M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>`;
 function weekRides(start) { const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7); return rides().filter(r => { const d = pd(r.date); return d >= a && d < b; }); }
 const BIKE_PRESETS = ["1h facile", "1h30 en endurance", "2h sortie longue vélo", "1 footing remplacé par 1h de vélo", "Home trainer 45 min en ERG"];
+/* Km équivalents course, pour l'objectif de la semaine :
+   le dénivelé compte (100 m de D+ = 1 km, convention du km effort en trail),
+   et le vélo aussi (3 km de vélo = 1 km de course, règle courante de l'entraînement croisé ;
+   à vélo, 200 m de D+ = 1 km de plus, choix de Gary : la montée coûte, mais moins qu'à pied). */
+const EQ = { runDp: 100, bike: 3, bikeDp: 200 };
+function weekEq(start, t) {
+  if (t === "velo") { const k = weekRuns(start, t).reduce((s, r) => s + (+r.km || 0), 0); return { total: k, run: k, dp: 0, bike: 0 }; }
+  const rs = weekRuns(start), rd = weekRides(start);
+  const run = rs.reduce((s, r) => s + (+r.km || 0), 0), dp = rs.reduce((s, r) => s + (+r.dplus || 0), 0) / EQ.runDp;
+  const bike = rd.reduce((s, r) => s + (+r.km || 0) / EQ.bike + (+r.dplus || 0) / EQ.bikeDp, 0);
+  return { total: run + dp + bike, run, dp, bike, dpM: Math.round(dp * EQ.runDp), bikeKm: rd.reduce((s, r) => s + (+r.km || 0), 0) };
+}
+// Détail : « 24 km courus, +5 km (510 m D+), +24 km (60 km vélo) »
+const eqParts = q => [["run", Math.round(q.run) + " km courus"], q.dp >= .5 && ["mountain", "+" + Math.round(q.dp) + " km (" + q.dpM + " m D+)"], q.bike >= .5 && ["bike", "+" + Math.round(q.bike) + " km (" + Math.round(q.bikeKm) + " km vélo)"]].filter(Boolean);
+const eqHtml = q => eqParts(q).map(([ic, t]) => `<span class="nw">${icon(ic)}${esc(t)}</span>`).join("");
+const eqTxt = q => eqParts(q).map(x => x[1]).join(", ");
 function weekRuns(start, t) { const a = pd(start); if (!a) return []; const b = new Date(a); b.setDate(b.getDate() + 7); return (t === "velo" ? rides() : runs()).filter(r => { const d = pd(r.date); return d >= a && d < b; }); }
 
 /* ---------- Courses ---------- */
@@ -709,7 +725,7 @@ function weekDetail(p, x) {
   const items = String(x.week || "").split(/[.,] /).map(s => s.replace(/\.$/, "").trim()).filter(Boolean);
   const rs = weekRuns(x.start, p.type).sort((p1, q) => String(p1.date).localeCompare(String(q.date)));
   const rd = weekRides(x.start);
-  const km = rs.reduce((s, r) => s + r.km, 0), tgt = +x.km || 0;
+  const q = weekEq(x.start, p.type), km = q.total, tgt = +x.km || 0;
   const longPlan = plannedLong(x.weekend), longDone = Math.max(0, ...rs.map(r => (r.sec || 0) / 3600));
   const hT = h => { const m = Math.round(h * 60); return m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : ""); };
   // État de chaque point du programme : fait, à faire, ou manqué (semaine passée)
@@ -727,10 +743,10 @@ function weekDetail(p, x) {
   </ul>`;
   const pct = tgt ? Math.min(100, km / tgt * 100) : 0;
   const doneList = rs.map(r => { const d = pd(r.date); return `<li class="dn-row"><span class="dn-d">${DAYS[(d.getDay() + 6) % 7]}</span><span class="dn-n">${esc(r.name)} ${vos(r.id)}</span><span class="dn-k">${fr1(r.km)} km${r.sec ? " · " + hT(r.sec / 3600) : ""}</span></li>`; })
-    .concat(rd.map(r => { const d = pd(r.date); return `<li class="dn-row bike"><span class="dn-d">${DAYS[(d.getDay() + 6) % 7]}</span><span class="dn-n">${icon("bike")}${esc(r.name)} ${vos(r.id)}</span><span class="dn-k">${Math.round(r.km)} km vélo</span></li>`; })).join("");
+    .concat(rd.map(r => { const d = pd(r.date); return `<li class="dn-row bike"><span class="dn-d">${DAYS[(d.getDay() + 6) % 7]}</span><span class="dn-n">${icon("bike")}${esc(r.name)} ${vos(r.id)}</span><span class="dn-k">${Math.round(r.km)} km vélo${p.type !== "velo" ? ` <small>= ${fr1(r.km / EQ.bike + (+r.dplus || 0) / EQ.bikeDp)} km</small>` : ""}</span></li>`; })).join("");
   const empty = st === "next" ? "La semaine n'a pas commencé." : !tracked ? (isGuest() ? "Tes sorties s'afficheront ici une fois ta montre ou Strava connectée." : "Strava pas encore synchronisé.") : "Aucune sortie pour l'instant.";
-  const done = `<div class="dn-head"><b>${fr1(km)}</b> / ${tgt} km${longDone ? ` · plus longue ${hT(longDone)}${longPlan ? " sur " + hT(longPlan) + " prévues" : ""}` : ""}</div>
-    <div class="dn-bar"><i style="width:${pct}%"></i></div>${doneList ? `<ul class="dn">${doneList}</ul>` : `<div class="sub">${empty}</div>`}`;
+  const done = `<div class="dn-head"><b>${fr1(km)}</b> / ${tgt} km${p.type !== "velo" && (q.dp >= .5 || q.bike >= .5) ? " équivalents" : ""}${longDone ? ` · plus longue ${hT(longDone)}${longPlan ? " sur " + hT(longPlan) + " prévues" : ""}` : ""}</div>
+    <div class="dn-bar"><i style="width:${pct}%"></i></div>${p.type !== "velo" && (q.dp >= .5 || q.bike >= .5) ? `<div class="eq-l">${eqHtml(q)}</div>` : ""}${doneList ? `<ul class="dn">${doneList}</ul>` : `<div class="sub">${empty}</div>`}`;
   const js = weekJudgements(p, x);
   const jHtml = js.length ? `<section class="wd-blk wd-races"><h4>${icon("flag")}Courses cette semaine</h4>${js.map(j => `<div class="tune-r"><div class="tune-top"><div class="tune-n"><strong>${esc(j.r.name)}</strong><span class="sub">${[DAYSL[(pd(j.r.date).getDay() + 6) % 7], j.r.distance].filter(Boolean).map(x => `<span class="nw">${esc(x)}</span>`).join(" · ")}</span></div>${j.tune && j.tune.can ? tuneSeg(j.r.id, j.tune.mode, j.tune.sug, "data-retune") : ""}</div><div class="tune-tip"><span class="lv lv-${j.level}">${LV[j.level]}</span> ${esc(j.tip)}</div></div>`).join("")}</section>` : "";
   const paces = px ? `<details class="wd-paces"><summary>${icon("gauge")}Tes allures pour cette semaine</summary><ul>${px.split(" · ").map(s => `<li>${esc(s)}</li>`).join("")}</ul></details>` : objType(p) === "velo" ? "" : `<div class="plan-alert pace-miss">${icon("gauge")}<div><b>Tes allures ne sont pas encore connues</b><span>Pour afficher ton allure de footing, de sortie longue, de seuil ou de fractionné, entre un de tes chronos récents sur 5 km, 10 km, semi ou marathon. Gary s'en sert comme repère pour tout le reste.</span></div><button type="button" class="btn ghost" data-goto-refs>Entrer mes chronos</button></div>`;
@@ -758,16 +774,16 @@ function renderPlan0() {
   const race = races().find(r => r.id === p.race);
   const w = cur >= 0 ? W[cur] : (today() < pd(W[0].start) ? W[0] : null);
   if (w) {
-    const done = weekRuns(w.start, p.type).reduce((s, r) => s + r.km, 0), tgt = +w.km || 0, pct = tgt ? Math.min(100, done / tgt * 100) : 0;
+    const q = weekEq(w.start, p.type), done = q.total, tgt = +w.km || 0, pct = tgt ? Math.min(100, done / tgt * 100) : 0;
     const a = pd(w.start), e = new Date(a); e.setDate(e.getDate() + 6); const jd = race ? daysTo(race.date) : null;
-    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${ACTS.at ? fr1(done) + (p.type === "velo" ? " km roulés" : " km courus") : hasActs() ? fr1(done) + (p.type === "velo" ? " km roulés" : " km courus") : isGuest() ? "Tes km apparaîtront ici une fois ta montre branchée" : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div></div><div class="wk-detail"><div class="blk"><b>${icon("sun")}Week end</b>${esc(w.weekend)}</div><div class="blk"><b>${icon("calendar")}En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>${icon("gauge")}Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
+    $("planTop").innerHTML = `<div class="wk-now"><div class="lab">${cur >= 0 ? "Cette semaine · " + esc(w.label) + " sur " + W.length : "Le plan commence le " + fmtD(w.start)}${jd != null && jd >= 0 ? " · " + (race ? esc(race.short || race.name) : "") + " " + (jd > 60 ? "dans " + Math.floor(jd / 7) + " semaines" : "J-" + jd) : ""}</div><h3>${esc(w.phase)} · ${tgt} km visés</h3><div class="bar"><i style="width:${pct.toFixed(0)}%"></i></div><div class="fig"><span>${hasActs() ? (p.type === "velo" ? fr1(done) + " km roulés" : fr1(done) + (q.dp >= .5 || q.bike >= .5 ? " km équivalents" : " km courus")) : isGuest() ? "Tes km apparaîtront ici une fois ta montre branchée" : "Strava pas encore synchronisé"}</span><span>du ${a.getDate()} ${MON[a.getMonth()]} au ${e.getDate()} ${MON[e.getMonth()]}</span></div>${hasActs() && p.type !== "velo" && (q.dp >= .5 || q.bike >= .5) ? `<div class="eq-l">${eqHtml(q)}</div>` : ""}</div><div class="wk-detail"><div class="blk"><b>${icon("sun")}Week end</b>${esc(w.weekend)}</div><div class="blk"><b>${icon("calendar")}En semaine</b>${esc(w.week)}</div>${w.paces ? `<div class="blk"><b>${icon("gauge")}Tes allures</b>${esc(w.paces.split(" · ").slice(0, 2).join(" · "))}</div>` : ""}</div>`;
   } else $("planTop").innerHTML = `<div class="card">Ce plan est terminé.</div>`;
   renderReview(p);
   const maxKm = Math.max(...W.map(x => +x.km || 0), 1);
   const rc = races().find(r => r.id === p.race), w0 = pd(W[0].start), wl = pd(W[W.length - 1].start);
   const nPast = W.filter((x, i) => pd(x.start).getTime() < m0 && i !== cur).length;
   $("planWeeks").innerHTML = `<div class="tl-cap tl-start">${icon("run")}<b>Début de la prépa</b> · ${w0.getDate()} ${MON[w0.getMonth()]}${nPast ? ` · ${nPast} semaine${nPast > 1 ? "s" : ""} passée${nPast > 1 ? "s" : ""}` : ""}</div>` + W.map((x, i) => {
-    const a = pd(x.start), past = a.getTime() <= m0, done = past && hasActs() ? weekRuns(x.start, p.type).reduce((s, r) => s + r.km, 0) : null, tgt = +x.km || 0, open = UI.openWeek === x.id;
+    const a = pd(x.start), past = a.getTime() <= m0, done = past && hasActs() ? weekEq(x.start, p.type).total : null, tgt = +x.km || 0, open = UI.openWeek === x.id;
     const gone = a.getTime() < m0 && i !== cur, last = i === W.length - 1;
     const st = gone ? "tl-past" : i === cur ? "tl-cur" : "tl-next";
     if (gone && !open) return `<div class="wrow tl ${st} mini" data-week="${esc(x.id)}" role="button" tabindex="0" aria-expanded="false"><div class="mini-l"><b>${esc(x.label)}</b> · ${a.getDate()} ${MON[a.getMonth()]} · ${esc(x.phase)}</div><div class="mini-r">${done != null ? done.toFixed(0) + " / " : ""}${tgt} km</div></div>`;
@@ -866,10 +882,10 @@ function renderTraining() {
   const y0 = new Date(today().getFullYear(), 0, 1); const ytd = rs.filter(r => pd(r.date) >= y0).reduce((s, r) => s + r.km, 0);
   const long = rs.filter(r => pd(r.date) >= d28).reduce((m, r) => Math.max(m, r.km), 0);
   // Un seul chiffre fort, les autres en ligne discrète
-  $("trainKpis").innerHTML = `<div class="kpi hero-kpi"><div class="v">${fr1(wk)}<small> km</small></div><div class="l">cette semaine</div><div class="kpi-line"><span><b>${Math.round(k28)}</b> km sur 4 semaines</span><span><b>${Math.round(ytd)}</b> km en ${today().getFullYear()}</span><span><b>${fr1(long)}</b> km, plus longue sortie (4 sem.)</span></div></div>`;
+  $("trainKpis").innerHTML = `<div class="kpi hero-kpi"><div class="v">${fr1(wk)}<small> km</small></div><div class="l">courus cette semaine</div><div class="kpi-line"><span><b>${Math.round(k28)}</b> km sur 4 semaines</span><span><b>${Math.round(ytd)}</b> km en ${today().getFullYear()}</span><span><b>${fr1(long)}</b> km, plus longue sortie (4 sem.)</span></div></div>`;
   const p = curPlan(); const goals = {}; if (p) p.weeks.forEach(w => goals[w.start] = +w.km || 0);
   const weeks = []; for (let i = 15; i >= 0; i--) { const a = new Date(m0); a.setDate(a.getDate() - 7 * i); weeks.push(a); }
-  bars($("weekChart"), weeks.map((a, i) => { const v = weekRuns(iso(a)).reduce((s, r) => s + r.km, 0); return { v, lab: a.getDate() + "/" + (a.getMonth() + 1), c: i === 15 ? "var(--accent)" : "var(--todo)", goal: goals[iso(a)] || 0, tip: `Semaine du ${a.getDate()} ${MON[a.getMonth()]} : ${fr1(v)} km${goals[iso(a)] ? ", " + goals[iso(a)] + " km visés" : ""}` }; }), "Kilomètres par semaine");
+  bars($("weekChart"), weeks.map((a, i) => { const q = weekEq(iso(a)), v = q.total; return { v, lab: a.getDate() + "/" + (a.getMonth() + 1), c: i === 15 ? "var(--accent)" : "var(--todo)", goal: goals[iso(a)] || 0, tip: `Semaine du ${a.getDate()} ${MON[a.getMonth()]} : ${fr1(v)} km équivalents (${eqTxt(q)})${goals[iso(a)] ? ", " + goals[iso(a)] + " km visés" : ""}` }; }), "Km équivalents par semaine (course, D+ et vélo)");
   $("recent").innerHTML = rs.length ? `<table><thead><tr><th>Date</th><th>Sortie</th><th class="r">Km</th><th class="r">Allure</th><th class="r">D+</th></tr></thead><tbody>${rs.slice(0, 12).map(r => { const d = pd(r.date); return `<tr><td>${d.getDate()} ${MON[d.getMonth()]}</td><td>${esc(r.name)} ${vos(r.id)}</td><td class="r">${fr1(r.km)}</td><td class="r">${pace(r.sec / r.km)}</td><td class="r">${Math.round(r.dplus)}</td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">Pas encore de sorties.</div>`;
   const shoes = (ACTS.shoes || []).filter(s => !s.retired).sort((a, b) => b.km - a.km);
   $("shoes").innerHTML = shoes.length ? shoes.map(s => `<div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;margin-bottom:12px"><span style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</span><b>${Math.round(s.km)} km</b><div class="trk" style="grid-column:1/-1;height:9px"><i style="width:${Math.min(100, s.km / 1500 * 100)}%;background:${s.km > 1000 ? "var(--wait)" : "var(--ok)"}"></i></div></div>`).join("") : `<div class="empty">Les chaussures arrivent avec la synchro Strava.</div>`;
@@ -1914,7 +1930,7 @@ function weekReview(p) {
   if (!p || !hasActs()) return null;
   const last = monday(today()); last.setDate(last.getDate() - 7);
   const w = p.weeks.find(x => x.start === iso(last)); if (!w || w.phase === "Course") return null;
-  const rs = weekRuns(w.start, p.type), km = rs.reduce((s, r) => s + r.km, 0), tgt = +w.km || 0;
+  const rs = weekRuns(w.start, p.type), km = weekEq(w.start, p.type).total, tgt = +w.km || 0;
   const longDone = Math.max(0, ...rs.map(r => (r.sec || 0) / 3600)), longPlan = plannedLong(w.weekend);
   const ratio = tgt ? km / tgt : 1;
   const lvl = ratio > 1.15 ? "trop" : ratio >= 0.9 ? "ok" : ratio >= 0.7 ? "moyen" : "bas";
