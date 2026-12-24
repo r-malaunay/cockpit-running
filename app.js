@@ -1930,7 +1930,8 @@ function weekReview(p) {
   if (!p || !hasActs()) return null;
   const last = monday(today()); last.setDate(last.getDate() - 7);
   const w = p.weeks.find(x => x.start === iso(last)); if (!w || w.phase === "Course") return null;
-  const rs = weekRuns(w.start, p.type), km = weekEq(w.start, p.type).total, tgt = +w.km || 0;
+  // Le bilan juge la course seule (km + D+) : le vélo est un bonus, il ne valide pas la semaine et ne déclenche jamais « trop de km »
+  const q = weekEq(w.start, p.type), rs = weekRuns(w.start, p.type), km = q.total - q.bike, tgt = +w.km || 0;
   const longDone = Math.max(0, ...rs.map(r => (r.sec || 0) / 3600)), longPlan = plannedLong(w.weekend);
   const ratio = tgt ? km / tgt : 1;
   const lvl = ratio > 1.15 ? "trop" : ratio >= 0.9 ? "ok" : ratio >= 0.7 ? "moyen" : "bas";
@@ -1942,7 +1943,7 @@ function weekReview(p) {
     moyen: `${K} km sur ${T}. Pas mal, mais cette semaine on ne lâche rien !` + (longOk ? "" : " Et on n'oublie pas la sortie longue."),
     bas: `${K} km sur ${T}. Ça a coincé ? On reprend tranquillement, sans chercher à rattraper.`
   }[lvl];
-  return { w, km, tgt, n: rs.length, runs: w.runs || 0, longDone, longPlan, longOk, lvl, say };
+  return { w, km, tgt, bike: q.bike, bikeKm: q.bikeKm || 0, n: rs.length, runs: w.runs || 0, longDone, longPlan, longOk, lvl, say };
 }
 function renderReview(p) {
   const el = $("planReview"); if (!el) return;
@@ -1951,7 +1952,7 @@ function renderReview(p) {
   const hT = h => { const m = Math.round(h * 60); return m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : ""); };
   el.innerHTML = `<section class="card review review-${R.lvl}"><div class="rv-head"><img src="img/gary.png" alt="" class="rv-gary"><div><div class="sub">Bilan de la semaine dernière · ${esc(R.w.label)}</div><p class="rv-say"></p></div></div>
   <div class="rv-bar" role="img" aria-label="${Math.round(R.km)} km faits sur ${Math.round(R.tgt)}"><i style="width:${pct}%"></i></div>
-  <div class="rv-stats"><span><b>${fr1(R.km)}</b> / ${R.tgt} km</span><span><b>${R.n}</b>${R.runs ? " / " + R.runs : ""} sorties</span>${R.longPlan ? `<span class="${R.longOk ? "ok" : "ko"}">${icon(R.longOk ? "flag" : "alert")}Sortie longue ${R.longDone ? hT(R.longDone) : "non faite"} / ${hT(R.longPlan)}</span>` : ""}</div></section>`;
+  <div class="rv-stats"><span><b>${fr1(R.km)}</b> / ${R.tgt} km</span><span><b>${R.n}</b>${R.runs ? " / " + R.runs : ""} sorties</span>${R.bike >= .5 ? `<span>${icon("bike")}${Math.round(R.bikeKm)} km de vélo en bonus</span>` : ""}${R.longPlan ? `<span class="${R.longOk ? "ok" : "ko"}">${icon(R.longOk ? "flag" : "alert")}Sortie longue ${R.longDone ? hT(R.longDone) : "non faite"} / ${hT(R.longPlan)}</span>` : ""}</div></section>`;
   el.querySelector(".rv-say").textContent = nbsp(R.say);
 }
 function reviewCheer() {
